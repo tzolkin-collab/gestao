@@ -1,0 +1,97 @@
+<style>
+  .mesa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); max-width: 1020px; margin: 0 auto; }
+  h1 { grid-column: 1 / -1; margin: 0; }
+  label { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  label > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  label output { font: 600 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  input[type="range"] { display: block; width: 100%; height: 24px; accent-color: #1f7a5a; }
+  .conta { align-self: start; padding: 26px; border-radius: 14px; background: #123f31; color: #f3efe2; }
+  .conta .preco { font: 700 clamp(38px, 6vw, 60px)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .conta .nota { color: #b9cdc2; }
+  .barra { display: flex; height: 18px; margin: 24px 0 14px; border-radius: 4px; overflow: hidden; }
+  .barra i { display: block; }
+  .conta ul { list-style: none; }
+  .conta li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-variant-numeric: tabular-nums; }
+  .conta li i { width: 10px; height: 10px; border-radius: 2px; }
+  .conta li b { margin-left: auto; font-weight: 600; }
+  .guardar { display: flex; gap: 8px; margin-top: 18px; }
+  .guardar input { flex: 1; min-width: 0; }
+  h2 { margin-top: 26px; }
+  .linhas b { margin-left: auto; font-variant-numeric: tabular-nums; }
+  @media (max-width: 767px) {
+    .mesa { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .mesa h1 { display: none; }
+    .lado { order: -1; }
+    .conta { padding: 20px; }
+  }
+</style>
+<div class="mesa">
+  <h1>Quanto cobrar por isso?</h1>
+  <form id="campos"></form>
+  <div class="lado">
+    <section class="conta">
+      <p class="nota">Cobre pelo menos</p>
+      <p class="preco" id="preco"></p>
+      <p class="nota" id="hora"></p>
+      <div class="barra" id="barra" aria-hidden="true"></div>
+      <ul id="partes"></ul>
+    </section>
+    <form class="guardar" id="guardar"><input id="nome" placeholder="Nome do trabalho" maxlength="80" required aria-label="Nome do trabalho"><button class="principal">Guardar</button></form>
+    <h2 id="titulo" hidden>Guardados</h2>
+    <ul class="linhas" id="feitos"></ul>
+  </div>
+</div>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const novo = (tag, texto = "") => Object.assign(document.createElement(tag), { textContent: texto });
+  const brl = (v) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  const CAMPOS = [
+    ["horas", "Horas de trabalho", 1, 300, 1, 40, (v) => `${v} h`],
+    ["hora", "Quanto você quer ganhar por hora", 20, 500, 5, 90, brl],
+    ["custos", "Gastos deste trabalho", 0, 10000, 50, 600, brl],
+    ["folga", "Folga para imprevistos", 0, 60, 5, 15, (v) => `${v}%`],
+    ["imposto", "Impostos e taxas", 0, 35, 0.5, 6, (v) => `${String(v).replace(".", ",")}%`],
+    ["lucro", "Lucro da empresa", 0, 60, 5, 20, (v) => `${v}%`],
+  ];
+  const v = JSON.parse(localStorage.getItem("valores") || "null") || Object.fromEntries(CAMPOS.map((c) => [c[0], c[5]]));
+  let preco = 0;
+
+  function contar() {
+    const trabalho = v.horas * v.hora, folga = trabalho * v.folga / 100;
+    // Imposto e lucro saem do preço cheio: por isso a divisão, e não uma soma de porcentagens.
+    preco = Math.ceil((trabalho + folga + v.custos) / (1 - (v.imposto + v.lucro) / 100) / 10) * 10;
+    const imposto = preco * v.imposto / 100;
+    const partes = [["Seu trabalho", trabalho, "#f3b94d"], ["Gastos", v.custos, "#e07a4f"], ["Imprevistos", folga, "#8fb8a6"], ["Impostos", imposto, "#c9c2ae"], ["Lucro", preco - trabalho - folga - v.custos - imposto, "#5fc08f"]].filter((p) => p[1] >= 1);
+    $("preco").textContent = brl(preco);
+    $("hora").textContent = `${brl(preco / v.horas)} por hora trabalhada`;
+    $("barra").replaceChildren(...partes.map(([, valor, cor]) => { const i = novo("i"); i.style.cssText = `flex:${valor};background:${cor}`; return i; }));
+    $("partes").replaceChildren(...partes.map(([nome, valor, cor]) => { const li = novo("li"), i = novo("i"); i.style.background = cor; li.append(i, nome, novo("b", brl(valor))); return li; }));
+  }
+  $("campos").append(...CAMPOS.map(([chave, nome, min, max, step, , mostra]) => {
+    const rotulo = novo("label"), topo = novo("span", nome), saida = novo("output", mostra(v[chave]));
+    const barra = Object.assign(novo("input"), { type: "range", min, max, step });
+    barra.value = v[chave];
+    barra.oninput = () => { v[chave] = Number(barra.value); saida.textContent = mostra(v[chave]); localStorage.setItem("valores", JSON.stringify(v)); contar(); };
+    topo.append(saida);
+    rotulo.append(topo, barra);
+    return rotulo;
+  }));
+  async function ler() {
+    const { registros } = await gestao.listar("precos");
+    registros.sort((a, b) => b.criado.localeCompare(a.criado));
+    $("titulo").hidden = !registros.length;
+    $("feitos").replaceChildren(...registros.slice(0, 6).map((r) => { const li = novo("li", r.titulo); li.append(novo("b", r.textos.valor)); return li; }));
+  }
+  $("guardar").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await gestao.criar("precos", { title: $("nome").value.trim(), valor: preco, horas: v.horas });
+      $("nome").value = "";
+      gestao.avisar("Preço guardado.");
+    } catch { /* o gestão já mostrou o motivo */ }
+    await ler();
+  };
+  gestao.aoMudar(ler);
+  contar();
+  await ler();
+</script>

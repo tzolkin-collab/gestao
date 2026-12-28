@@ -1,0 +1,167 @@
+<!-- Quadro de referência: o padrão visual do sistema aplicado a uma explicação interativa.
+     As peças q-* e as variáveis vêm da folha que todo quadro recebe (atom_kit.py); o CSS
+     daqui é só o desenho do assunto. Copie a estrutura, não o assunto. -->
+<style>
+  /* Duas colunas que viram uma em janela estreita. */
+  .palco { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; flex: 1; min-height: 0; }
+  @media (max-width: 900px) { .palco { grid-template-columns: 1fr; } }
+  .rotulo { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--texto-3); font-size: 12px; font-weight: 500; }
+  .rotulo .q-mono { margin-left: auto; color: var(--texto-3); font-size: 11.5px; font-weight: 400; white-space: nowrap; }
+  .relacao td, .relacao th { white-space: nowrap; }
+
+  /* O desenho: duas tabelas e os fios que ligam cada pedido ao cliente dele. */
+  .relacao { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1.2fr); align-items: start; }
+  .relacao svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .fio { fill: none; stroke: var(--linha-forte); stroke-width: 1.25; transition: stroke .2s, opacity .2s; }
+  .fio.is-on { stroke: var(--marca); stroke-width: 1.75; }
+  .relacao.tem-foco .fio:not(.is-on) { opacity: .25; }
+  .q-table tr { cursor: pointer; transition: background .15s, opacity .2s; }
+  .relacao.tem-foco tbody tr:not(.is-on) { opacity: .38; }
+  .chave { color: var(--texto-3); font-family: var(--mono); font-size: 12px; }
+  tr.is-on .chave { color: var(--marca-clara); }
+
+  /* A consulta: os passos, o SQL e o resultado. */
+  .consulta { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding-left: 28px; border-left: 1px solid var(--linha); }
+  @media (max-width: 900px) { .consulta { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--linha); } }
+  .resultado { min-height: 0; overflow: auto; }
+  .entra { animation: entra .28s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes entra { from { opacity: 0; transform: translateY(4px); } }
+</style>
+
+<div class="q-page">
+  <header class="q-head">
+    <div>
+      <h1>Como funciona um banco de dados SQL</h1>
+      <p>Tabelas ligadas por chaves. Clique num cliente para ver os pedidos dele, ou troque a consulta.</p>
+    </div>
+    <div class="q-row">
+      <div class="q-stat"><b id="n-clientes">4</b><span>clientes</span></div>
+      <div class="q-stat"><b id="n-pedidos">5</b><span>pedidos</span></div>
+      <div class="q-stat is-on"><b id="n-total">R$ 2.190</b><span>em pedidos</span></div>
+    </div>
+  </header>
+
+  <section class="palco">
+    <div>
+      <div class="relacao" id="relacao">
+        <div>
+          <div class="rotulo"><i class="q-dot verde"></i>clientes<span class="q-mono">chave: id</span></div>
+          <table class="q-table" id="t-clientes"><thead><tr><th>id</th><th>nome</th><th>cidade</th></tr></thead><tbody></tbody></table>
+        </div>
+        <span></span>
+        <div>
+          <div class="rotulo"><i class="q-dot amarelo"></i>pedidos<span class="q-mono">aponta: cliente_id</span></div>
+          <table class="q-table" id="t-pedidos"><thead><tr><th>id</th><th>cliente</th><th>produto</th><th class="q-num">valor</th></tr></thead><tbody></tbody></table>
+        </div>
+        <svg id="fios" aria-hidden="true"></svg>
+      </div>
+      <p class="q-note" id="dica" style="margin-top:16px">O pedido não repete o nome do cliente: guarda só o <b>id</b> dele. É essa ligação que o fio mostra.</p>
+    </div>
+
+    <div class="consulta">
+      <div class="q-tabs" id="passos"></div>
+      <pre class="q-code" id="sql"></pre>
+      <p class="q-dim" id="fala" style="font-size:13px"></p>
+      <div class="resultado"><table class="q-table" id="t-resultado"></table></div>
+    </div>
+  </section>
+
+  <footer class="q-legend">
+    <span><i class="q-dot verde"></i>chave primária: identifica a linha</span>
+    <span><i class="q-dot amarelo"></i>chave estrangeira: aponta para outra tabela</span>
+    <span><i class="q-dot azul"></i>o que a consulta usou</span>
+  </footer>
+</div>
+
+<script>
+  const clientes = [
+    { id: 1, nome: "Ana Silva", cidade: "São Paulo" },
+    { id: 2, nome: "Bruno Costa", cidade: "Curitiba" },
+    { id: 3, nome: "Carla Dias", cidade: "Recife" },
+    { id: 4, nome: "Diego Melo", cidade: "Belo Horizonte" },
+  ];
+  const pedidos = [
+    { id: 101, cliente: 1, produto: "Teclado mecânico", valor: 450 },
+    { id: 102, cliente: 2, produto: "Mouse sem fio", valor: 180 },
+    { id: 103, cliente: 1, produto: "Monitor 27\"", valor: 1100 },
+    { id: 104, cliente: 3, produto: "Headset USB", valor: 260 },
+    { id: 105, cliente: 2, produto: "Webcam HD", valor: 200 },
+  ];
+  const reais = (n) => "R$ " + n.toLocaleString("pt-BR");
+  const nome = (id) => clientes.find((c) => c.id === id).nome;
+
+  // Cada passo: o SQL (com <b> no que é novo), a frase, as linhas usadas e o resultado.
+  const passos = [
+    { rotulo: "SELECT", sql: "<b>SELECT</b> id, produto, valor\nFROM pedidos;", fala: "Lê todas as linhas da tabela pedidos, sem filtro.",
+      usa: () => pedidos, colunas: ["id", "produto", "valor"], linhas: (p) => p.map((x) => [x.id, x.produto, reais(x.valor)]) },
+    { rotulo: "WHERE", sql: "SELECT id, produto, valor\nFROM pedidos\n<b>WHERE valor > 300</b>;", fala: "O filtro deixa passar só os pedidos acima de R$ 300.",
+      usa: () => pedidos.filter((x) => x.valor > 300), colunas: ["id", "produto", "valor"], linhas: (p) => p.map((x) => [x.id, x.produto, reais(x.valor)]) },
+    { rotulo: "JOIN", sql: "SELECT c.nome, p.produto\nFROM pedidos p\n<b>JOIN clientes c ON c.id = p.cliente_id</b>;", fala: "Segue o fio: cada pedido busca o nome do cliente pelo id.",
+      usa: () => pedidos, colunas: ["cliente", "produto"], linhas: (p) => p.map((x) => [nome(x.cliente), x.produto]) },
+    { rotulo: "GROUP BY", sql: "SELECT c.nome, <b>SUM(p.valor)</b>\nFROM pedidos p\nJOIN clientes c ON c.id = p.cliente_id\n<b>GROUP BY c.nome</b>;", fala: "Junta os pedidos de cada cliente e soma o valor.",
+      usa: () => pedidos, colunas: ["cliente", "total"],
+      linhas: (p) => clientes.filter((c) => p.some((x) => x.cliente === c.id)).map((c) => [c.nome, reais(p.filter((x) => x.cliente === c.id).reduce((s, x) => s + x.valor, 0))]) },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const relacao = $("relacao");
+  let passo = 0;
+  let foco = null; // o cliente clicado
+
+  $("t-clientes").tBodies[0].innerHTML = clientes.map((c) => `<tr data-c="${c.id}"><td class="chave">${c.id}</td><td>${c.nome}</td><td class="q-dim">${c.cidade}</td></tr>`).join("");
+  $("t-pedidos").tBodies[0].innerHTML = pedidos.map((p) => `<tr data-p="${p.id}" data-c="${p.cliente}"><td class="chave">${p.id}</td><td class="chave">→ ${p.cliente}</td><td>${p.produto}</td><td class="q-num">${reais(p.valor)}</td></tr>`).join("");
+  $("passos").innerHTML = passos.map((p, i) => `<button data-i="${i}">${p.rotulo}</button>`).join("");
+
+  // Os fios: uma curva de cada pedido até a linha do cliente dele, medida na tela.
+  function fios() {
+    const base = relacao.getBoundingClientRect();
+    $("fios").innerHTML = pedidos.map((p) => {
+      const a = relacao.querySelector(`#t-clientes tr[data-c="${p.cliente}"]`).getBoundingClientRect();
+      const b = relacao.querySelector(`tr[data-p="${p.id}"]`).getBoundingClientRect();
+      const x1 = a.right - base.left, y1 = a.top + a.height / 2 - base.top;
+      const x2 = b.left - base.left, y2 = b.top + b.height / 2 - base.top;
+      const m = (x1 + x2) / 2;
+      return `<path class="fio" data-p="${p.id}" data-c="${p.cliente}" d="M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}"/>`;
+    }).join("");
+    pinta();
+  }
+
+  function pinta() {
+    const usados = new Set(foco ? pedidos.filter((p) => p.cliente === foco).map((p) => p.id) : passos[passo].usa().map((p) => p.id));
+    const parcial = foco !== null || usados.size < pedidos.length;
+    relacao.classList.toggle("tem-foco", parcial);
+    relacao.querySelectorAll("[data-p]").forEach((el) => el.classList.toggle("is-on", parcial && usados.has(Number(el.dataset.p))));
+    relacao.querySelectorAll("#t-clientes tr[data-c]").forEach((el) => {
+      const id = Number(el.dataset.c);
+      el.classList.toggle("is-on", parcial && (foco ? id === foco : pedidos.some((p) => usados.has(p.id) && p.cliente === id)));
+    });
+  }
+
+  function mostra(i) {
+    passo = i;
+    foco = null;
+    const p = passos[i];
+    document.querySelectorAll("#passos button").forEach((b, n) => b.classList.toggle("is-on", n === i));
+    $("sql").innerHTML = p.sql;
+    $("fala").textContent = p.fala;
+    const linhas = p.linhas(p.usa());
+    $("t-resultado").innerHTML = `<thead><tr>${p.colunas.map((c, n) => `<th${n === p.colunas.length - 1 ? ' class="q-num"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>` +
+      linhas.map((l, r) => `<tr class="entra" style="animation-delay:${r * 40}ms">${l.map((v, n) => `<td${n === l.length - 1 ? ' class="q-num"' : ""}>${v}</td>`).join("")}</tr>`).join("") + "</tbody>";
+    $("dica").innerHTML = `${linhas.length} ${linhas.length === 1 ? "linha" : "linhas"} no resultado. O que a consulta usou fica aceso nas tabelas.`;
+    pinta();
+  }
+
+  $("passos").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mostra(Number(b.dataset.i)); });
+  $("t-clientes").addEventListener("click", (e) => {
+    const linha = e.target.closest("tr[data-c]");
+    if (!linha) return;
+    const id = Number(linha.dataset.c);
+    foco = foco === id ? null : id;
+    const dele = pedidos.filter((p) => p.cliente === id);
+    $("dica").innerHTML = foco ? `<b>${nome(id)}</b> tem ${dele.length} ${dele.length === 1 ? "pedido" : "pedidos"}, somando ${reais(dele.reduce((s, p) => s + p.valor, 0))}.` : "Clique num cliente para seguir os fios dele.";
+    pinta();
+  });
+  addEventListener("resize", fios);
+  mostra(0);
+  requestAnimationFrame(fios);
+</script>

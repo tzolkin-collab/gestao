@@ -1,0 +1,108 @@
+{% from "partials/icons.html" import icon %}
+<div class="page plugins-page" data-ai="plugins">
+  <header class="plugins-head">
+    <h1>Plugins</h1>
+    <button type="button" class="icon-btn" data-plugins-menu aria-label="Mais ações" title="Mais ações">{{ icon("ellipsis") }}</button>
+  </header>
+
+  <div class="plugins-bar">
+    <label class="plugins-search">{{ icon("search") }}<input type="search" placeholder="Procurar" data-plugins-search aria-label="Procurar plugins, conectores e skills"></label>
+    <div class="segmented" role="tablist" aria-label="Filtrar">
+      <button type="button" role="tab" class="on" data-plugins-kind="todos" aria-selected="true">Todos</button>
+      <button type="button" role="tab" data-plugins-kind="connector" aria-selected="false">Conectores</button>
+      <button type="button" role="tab" data-plugins-kind="skill" aria-selected="false">Skills</button>
+    </div>
+    <label class="icon-btn plugins-filter" title="Agente">{{ icon("list-filter") }}
+      <select data-plugins-agent aria-label="Agente">
+        <option value="">Todos os agentes</option>
+        <option value="claude">Claude Code</option>
+        <option value="antigravity">Antigravity</option>
+      </select>
+    </label>
+    <div class="add-wrap">
+      <button type="button" class="btn-light" data-add-toggle aria-haspopup="menu">Adicionar {{ icon("chevron-down") }}</button>
+      <div class="add-menu" data-add-menu role="menu" hidden>
+        <button type="button" role="menuitem" data-add="http">{{ icon("globe") }}<span><b>Conector personalizado</b><small>Servidor MCP por URL</small></span></button>
+        <button type="button" role="menuitem" data-add="stdio">{{ icon("terminal") }}<span><b>Servidor MCP local</b><small>Um comando nesta máquina</small></span></button>
+        <button type="button" role="menuitem" data-add="marketplace">{{ icon("store") }}<span><b>Marketplace de plugins</b><small>Repositório GitHub ou pasta</small></span></button>
+        <a role="menuitem" href="#mais-usados">{{ icon("puzzle") }}<span><b>Plugin do catálogo</b><small>Ver os mais usados</small></span></a>
+      </div>
+    </div>
+  </div>
+
+  <section class="plugins-section" id="seus-plugins">
+    <div class="plugins-section-head"><h2>Seus plugins</h2><button type="button" class="link-btn" data-show-all hidden>Mostrar tudo {{ icon("arrow-right") }}</button></div>
+    {#- Um bloco por agente: cada um tem os seus plugins, conectores e skills. -#}
+    {% for key, label in [("claude", "Claude Code"), ("antigravity", "Antigravity")] %}
+    <div class="plugin-group" data-group="{{ key }}">
+      <h3 class="plugin-group-head">{{ label }} <span class="hint" data-group-count></span></h3>
+      <ul class="plugin-list" data-yours><li class="hint">Carregando…</li></ul>
+      <p class="plugin-rest" data-rest hidden></p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <section class="plugins-section" id="exemplos" data-examples hidden>
+    <div class="plugins-section-head"><h2>O que pedir</h2></div>
+    <ul class="prompt-cards" data-examples-list></ul>
+  </section>
+
+  <section class="plugins-section" id="mais-usados" data-discover>
+    <div class="plugins-section-head"><h2>Mais usados</h2><button type="button" class="link-btn" data-catalog-all>Mostrar tudo {{ icon("arrow-right") }}</button></div>
+    <div class="catalog-filter" data-catalog-categories hidden></div>
+    <ul class="catalog-grid" data-catalog><li class="hint">Carregando…</li></ul>
+  </section>
+
+  <details class="plugins-section gestao-ai" id="gestao-ia" data-gestao>
+    <summary class="plugins-section-head"><h2>A gestão para as IAs</h2><span class="hint" data-gestao-status></span>{{ icon("chevron-down") }}</summary>
+    <p class="hint">As IAs consultam o app por estas ferramentas, aqui no chat e em qualquer terminal. Teste abaixo e veja exatamente o que eles recebem.</p>
+    <ul class="gestao-tools" data-gestao-tools></ul>
+    <form class="gestao-try" data-gestao-form>
+      <select name="tool" aria-label="Ferramenta">
+        <option value="panorama">Panorama de hoje</option>
+        <option value="contexto">Contexto de um projeto ou pessoa</option>
+        <option value="buscar">Buscar</option>
+      </select>
+      <input name="text" type="text" placeholder="Nome do projeto, da pessoa ou o que buscar" aria-label="Texto" hidden>
+      <button type="submit" class="btn-light">{{ icon("eye") }}Ver o que a IA vê</button>
+    </form>
+    <article class="gestao-output markdown" data-gestao-output hidden></article>
+  </details>
+</div>
+
+<dialog class="drawer" data-plugin-drawer aria-label="Detalhes">
+  <header class="drawer-head">
+    <span class="plugin-logo big" data-drawer-logo></span>
+    <div class="drawer-title"><h2 data-drawer-name></h2><span class="hint" data-drawer-sub></span></div>
+    <button type="button" class="icon-btn" data-drawer-close aria-label="Fechar">{{ icon("close") }}</button>
+  </header>
+  <p class="drawer-desc" data-drawer-desc></p>
+  <div class="drawer-actions" data-drawer-actions></div>
+  <dl class="drawer-facts" data-drawer-facts></dl>
+  <div data-drawer-parts></div>
+</dialog>
+
+<dialog class="source-dialog add-dialog" data-add-dialog aria-label="Adicionar">
+  <form method="dialog" data-add-form>
+    <header><h2 data-add-title>Adicionar</h2><button type="button" class="icon-btn" data-add-close aria-label="Fechar">{{ icon("close") }}</button></header>
+    <input type="hidden" name="kind">
+    <label class="sfield" data-add-field="name"><span>Nome</span><input name="name" placeholder="ex.: sentry" pattern="[A-Za-z0-9_.\-]{1,60}"></label>
+    <label class="sfield" data-add-field="url"><span>URL</span><input name="url" type="url" placeholder="https://mcp.exemplo.com/mcp"></label>
+    <label class="sfield" data-add-field="command"><span>Comando</span><input name="command" placeholder="npx -y @modelcontextprotocol/server-github"></label>
+    <label class="sfield" data-add-field="source"><span>Fonte</span><input name="source" placeholder="dono/repositorio ou caminho da pasta"></label>
+    <p class="hint" data-add-hint></p>
+    <footer><button type="submit" class="btn-primary">Adicionar</button></footer>
+  </form>
+</dialog>
+
+<template data-icons>
+  <span data-i="ellipsis">{{ icon("ellipsis") }}</span>
+  <span data-i="plug">{{ icon("plug") }}</span>
+  <span data-i="sparkles">{{ icon("sparkles") }}</span>
+  <span data-i="puzzle">{{ icon("puzzle") }}</span>
+  <span data-i="badge">{{ icon("badge-check") }}</span>
+  <span data-i="plus">{{ icon("plus") }}</span>
+  <span data-i="check">{{ icon("check") }}</span>
+  <span data-i="server">{{ icon("server") }}</span>
+  <span data-i="file">{{ icon("file-text") }}</span>
+</template>

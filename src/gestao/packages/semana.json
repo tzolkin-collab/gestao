@@ -1,0 +1,20 @@
+{
+  "pacote": 1, "chave": "semana", "nome": "Semana à vista", "versao": "1.0", "icone": "calendar-range", "autor": "Tzolkin",
+  "descricao": "As tarefas espalhadas nos sete dias. Arraste cada uma para o dia em que ela vai acontecer.",
+  "pagina": { "nome": "Semana", "icone": "calendar-range", "escrever": ["tarefas"] },
+  "exemplos": { "tarefas": [
+    { "title": "Fechar o roteiro do vídeo", "due_on": "+0", "project_id": "Canal", "status": "Em andamento" },
+    { "title": "Reunião com a gráfica", "due_on": "+0", "project_id": "Loja nova" },
+    { "title": "Enviar a proposta revisada", "due_on": "+1", "project_id": "Site da padaria" },
+    { "title": "Gravar as três aulas", "due_on": "+1", "project_id": "Canal" },
+    { "title": "Escolher as fotos do cardápio", "due_on": "+2", "project_id": "Site da padaria" },
+    { "title": "Pagar o contador", "due_on": "+3" },
+    { "title": "Testar o checkout no celular", "due_on": "+3", "project_id": "Loja nova" },
+    { "title": "Academia", "due_on": "-1" },
+    { "title": "Revisar o contrato", "due_on": "-1", "project_id": "Loja nova" },
+    { "title": "Publicar a página de preços", "due_on": "-2", "project_id": "Site da padaria" },
+    { "title": "Comprar o microfone", "project_id": "Canal" },
+    { "title": "Responder as avaliações" },
+    { "title": "Planejar a viagem de março" }
+  ] }
+}

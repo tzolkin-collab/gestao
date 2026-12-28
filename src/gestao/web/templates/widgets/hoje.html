@@ -1,0 +1,38 @@
+{#- Widget Hoje: uma janela solta na área de trabalho (desktop_shell.py), sem a casca do
+    app. Usa os mesmos tokens; o miolo se redesenha sozinho quando os dados mudam e o
+    fundo de vidro é o wallpaper atrás da janela, desfocado (widget-hoje.js). -#}
+{%- set v = asset_version() -%}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Hoje · {{ workspace }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/v{{ v }}/img/tzolkin.svg">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <link rel="stylesheet" href="/static/v{{ v }}/css/tokens.css">
+  <link rel="stylesheet" href="/static/v{{ v }}/css/widgets.css">
+  <script src="/static/v{{ v }}/js/lentidao.js" defer></script>
+  <script type="module" src="/static/v{{ v }}/js/widget-hoje.js"></script>
+</head>
+<body class="widget">
+  <div class="glass" data-glass aria-hidden="true"></div>
+  <main class="widget-card" data-widget="hoje" data-today="{{ today.isoformat() }}">
+    <header class="widget-head pywebview-drag-region">
+      <div class="widget-day pywebview-drag-region">
+        <span class="widget-weekday pywebview-drag-region">{{ weekday ~ ("-feira" if today.weekday() < 5 else "") }}</span>
+        <span class="widget-date pywebview-drag-region"><b class="pywebview-drag-region">{{ today.day }}</b> de {{ month_full }}</span>
+      </div>
+      <button type="button" class="widget-btn" data-open-app="/" title="Abrir o gestão" aria-label="Abrir o gestão">{{ lucide_svg("arrow-up-right") }}</button>
+    </header>
+    <div class="widget-body" data-widget-list>
+      {% include "widgets/hoje_lista.html" %}
+    </div>
+    <form class="widget-add" data-add-task autocomplete="off">
+      {{ lucide_svg("plus") }}
+      <input name="title" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje" maxlength="300">
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}PC{% endblock %}
+{% block crumb %}{{ icon("monitor") }}<span>PC</span>{% endblock %}
+
+{#- A tela PC (pc.js, pc.css): o dono vê a tela do computador, toca, digita, usa a energia
+    e escreve para o Atom. Tudo depende da chave do computador, que só muda no PC. -#}
+{% block content %}
+<div class="page wide pc" data-pc>
+  <header class="pc-head">
+    <h1 class="page-title">{{ icon("monitor") }}<span>PC</span></h1>
+  </header>
+  {% include "partials/pc_mirror.html" %}
+
+  <div data-pc-on hidden>
+    <section class="pc-block" aria-label="Energia">
+      <h2>Energia</h2>
+      <div class="pc-row">
+        <button type="button" class="btn" data-pc-power="travar">Travar a tela</button>
+        <button type="button" class="btn" data-pc-power="hibernar" data-ask="Hibernar o PC agora? O app do celular fica fora do ar até ele ligar de novo.">Hibernar</button>
+        <button type="button" class="btn" data-pc-power="reiniciar" data-ask="Reiniciar o PC em 30 segundos? Os agentes em andamento param.">Reiniciar</button>
+        <button type="button" class="btn" data-pc-power="desligar" data-ask="Desligar o PC em 30 segundos? Os agentes em andamento param.">Desligar</button>
+        <button type="button" class="btn" data-pc-power="cancelar">Cancelar desligamento</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="pc-block" aria-label="{{ brand.assistant }}">
+    <h2>{{ brand.assistant }} <a class="pc-open" data-pc-chat hidden>Abrir a conversa</a></h2>
+    <ol class="pc-talk" data-pc-talk></ol>
+    <form class="pc-ask" data-pc-ask>
+      <textarea name="texto" rows="2" placeholder="Peça ao {{ brand.assistant }}…" enterkeyhint="send"></textarea>
+      <button type="submit" class="btn-primary">Enviar</button>
+    </form>
+  </section>
+
+  <section class="pc-block" aria-label="Últimas ações">
+    <h2>Últimas ações no PC</h2>
+    <ol class="pc-log" data-pc-log></ol>
+  </section>
+</div>
+{% endblock %}

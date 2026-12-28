@@ -1,0 +1,14 @@
+{# As últimas notas e apps em miniatura: Criar e a tela inicial da IA. #}
+<div class="create-recent">
+  {% for i in create_recent %}
+  <a href="{{ i.href }}">
+    <span class="create-page">
+      {%- if i.kind == "app" and i.id in covers %}<img src="/static/vitrine/{{ i.id }}.webp" alt="" loading="lazy">
+      {%- elif i.kind == "app" %}{{ mark("", i.icon) }}
+      {%- else %}<span>{{ i.text or "Nota vazia" }}</span>{% endif -%}
+    </span>
+    <b>{{ i.title }}</b>
+    <small>{{ "App" if i.kind == "app" else "Nota" }}{% if i.at %} · {{ i.at.strftime("%d/%m") }}{% endif %}</small>
+  </a>
+  {% endfor %}
+</div>

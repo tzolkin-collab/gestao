@@ -1,0 +1,26 @@
+/* Folha de entrada. A ordem importa: o que vem depois vence em empate. */
+
+@import "tokens.css";
+@import "base.css";
+@import "controls.css";
+@import "blocks.css";
+@import "database.css";
+@import "finance.css";
+@import "calendar.css";
+@import "timeline.css";
+@import "parts.css";
+@import "ai.css";
+@import "notes.css";
+@import "work.css";
+@import "communications.css";
+@import "search.css";
+@import "store.css";
+@import "partner.css";
+@import "setup.css";
+@import "library.css";
+@import "create.css";
+@import "pc.css";
+@import "code.css";
+@import "medium.css";
+@import "small.css";
+@import "window-frame.css";

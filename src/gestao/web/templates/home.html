@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/figures.html" import figures, receivables %}
+{% from "partials/fields.html" import chip, value %}
+{% block title %}Início{% endblock %}
+{% block crumb %}{{ icon("home") }}<span>Início</span><span class="crumb-brand"><img class="workspace-mark" src="{{ brand.logo or '/static/v' ~ asset_version() ~ '/img/tzolkin.svg' }}" alt="">{{ workspace }}</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow home">
+  <h1 class="greeting">{{ greeting }}</h1>
+  {% if fresh %}
+  <section class="welcome">
+    <h2>O gestão está pronto para usar</h2>
+    <p>Crie o primeiro projeto e uma tarefa, ou ligue antes as suas IAs, o celular e a agenda.</p>
+    <p><a class="btn-primary" href="/configurar">Configurar</a> <a class="btn" href="/c/projetos">Ver os projetos</a></p>
+  </section>
+  {% endif %}
+
+  <section class="block brief" aria-label="Briefing de hoje">
+    <header class="block-head">
+      <h2>Hoje pede atenção</h2>
+      {% if brief.alerts %}<span class="count">{{ brief.count("critico") }} crítico{{ "s" if brief.count("critico") != 1 }} · {{ brief.alerts | length - brief.count("critico") }} outro{{ "s" if brief.alerts | length - brief.count("critico") != 1 }}</span>{% endif %}
+      <a href="/ia?escreva=%2Fbriefing">Tratar no chat</a>
+    </header>
+    <ul class="rows">
+      {% for alert in brief.alerts %}
+      <li>
+        <a class="row-link brief-alert" href="{{ alert.href }}">
+          <span class="brief-level brief-{{ alert.level }}">{{ alert.label }}</span>
+          <span class="row-title wrap">{{ alert.text }}{% if alert.detail %}<small>{% for name in alert.detail[:3] %}{{ name | truncate(46, true, "…") }}{{ " · " if not loop.last }}{% endfor %}{% if alert.detail | length > 3 %} · e mais {{ alert.detail | length - 3 }}{% endif %}</small>{% endif %}</span>
+        </a>
+      </li>
+      {% else %}
+      <li class="empty">Nada vencido, nada atrasado, nenhuma reunião sem ata.</li>
+      {% endfor %}
+    </ul>
+    {% if brief.meetings or brief.coming or brief.changed %}
+    <dl class="brief-facts">
+      {% if brief.meetings %}<div><dt>Reuniões hoje</dt><dd>{% for m in brief.meetings %}<a href="/c/reunioes?open={{ m.id }}">{{ m.time }} {{ m.title }}</a>{{ " · " if not loop.last }}{% endfor %}</dd></div>{% endif %}
+      {% if brief.coming %}<div><dt>Próximos 7 dias</dt><dd>{% for m in brief.coming %}<a href="/c/reunioes?open={{ m.id }}">{{ long_date(m.day) }} {{ m.title }}</a>{{ " · " if not loop.last }}{% endfor %}</dd></div>{% endif %}
+      {% if brief.changed %}<div><dt>Desde ontem</dt><dd><a href="/linha-do-tempo">{{ brief.changed | join(" · ") }}</a></dd></div>{% endif %}
+    </dl>
+    {% endif %}
+  </section>
+
+  <section class="block">
+    <header class="block-head">
+      <h2>Tarefas em aberto</h2>
+      <a href="/c/tarefas">Ver todas</a>
+    </header>
+    <ul class="rows" data-collection="tarefas">
+      {% for t in tasks %}
+      <li data-id="{{ t.id }}">
+        <button type="button" class="check" data-set='{"status": "concluida"}' aria-label="Concluir: {{ t }}"></button>
+        <a class="row-link" href="/c/tarefas?open={{ t.id }}">
+          <span class="row-title">{{ record_icon(t) }}{{ t }}</span>
+          {% set priority = cell(t, "tarefas", "priority") %}
+          {% if priority.text %}<span class="row-tag">{{ value(priority) }}</span>{% endif %}
+          {% if t.project %}<span class="row-meta">{{ chip(t.project) }}</span>{% endif %}
+          <span class="row-date{{ ' overdue' if t.due_on and t.due_on < today }}">{{ long_date(t.due_on) or "Sem prazo" }}</span>
+        </a>
+      </li>
+      {% else %}
+      <li class="empty">Nenhuma tarefa em aberto.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="block">
+    <header class="block-head">
+      <h2>Financeiro</h2>
+      <a href="/financeiro">Abrir visão geral</a>
+    </header>
+    {{ figures(overview) }}
+  </section>
+
+  <section class="block">
+    <header class="block-head">
+      <h2>Próximos recebimentos</h2>
+      <a href="/c/lancamentos?view=a-receber">Ver todos</a>
+    </header>
+    {{ receivables(overview.upcoming, today) }}
+  </section>
+</div>
+{% endblock %}

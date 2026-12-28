@@ -1,0 +1,235 @@
+<style>
+  .mesa { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 16px clamp(24px, 5vw, 72px); max-width: 980px; margin: 0 auto; }
+  .mesa h1 { grid-column: 1 / -1; margin-bottom: 4px; }
+  .agora { display: grid; justify-items: center; align-content: start; gap: 16px; text-align: center; }
+  .relogio { position: relative; width: 240px; aspect-ratio: 1; }
+  .relogio svg { width: 100%; height: 100%; rotate: -90deg; }
+  .relogio circle { fill: none; stroke: var(--line); stroke-width: 6; }
+  .relogio .passou { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+  .relogio time { position: absolute; inset: 0; display: grid; place-items: center; font: 600 52px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .qual { min-height: 42px; max-width: 100%; }
+  .qual b { display: block; font-size: 15px; font-weight: 600; text-wrap: balance; }
+  .tempos { display: flex; padding: 2px; border-radius: 8px; background: var(--bg-hover); }
+  .tempos button { min-height: 26px; padding-block: 0; box-shadow: none; color: var(--text-2); font-size: 13px; }
+  .tempos button[aria-pressed="true"] { background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text); }
+  .botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .escolha h2, .semana h2 { margin-top: 0; }
+  .linhas > li { padding: 0; }
+  .tarefa { flex: 1; min-width: 0; justify-content: flex-start; gap: 10px; min-height: 40px; padding: 6px 8px; box-shadow: none; font-weight: 400; text-align: left; white-space: normal; }
+  .tarefa .bola { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-radius: 50%; }
+  .tarefa[aria-pressed="true"] .bola { border: 4.5px solid var(--accent); }
+  .tarefa .nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .tarefa[aria-pressed="true"] .nome { font-weight: 500; }
+  .tarefa .nota { flex: none; max-width: 32%; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .tarefa .prazo { flex: none; min-width: 48px; color: var(--text-2); font-size: 13px; text-align: right; }
+  .tarefa .atrasada { color: var(--danger); }
+  .mais { margin-top: 6px; box-shadow: none; color: var(--text-2); }
+  .semana { grid-column: 1 / -1; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .dia { display: grid; grid-template-rows: 18px 72px 20px; justify-items: center; align-items: end; color: var(--text-3); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dia i { width: min(100%, 44px); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--line-strong); }
+  .dia.hoje { color: var(--text); font-weight: 600; }
+  .dia.hoje i { background: var(--accent); }
+  @media (max-width: 767px) {
+    .mesa { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .mesa h1 { display: none; } /* o nome já está no topo do gestão */
+    .relogio { width: 210px; }
+    .tempos button { min-height: 36px; min-width: 64px; }
+    .semana { margin-top: 0; }
+    .tarefa .nota { display: none; }
+  }
+</style>
+
+<div class="mesa">
+  <h1><i data-icone="timer"></i>Foco</h1>
+  <section class="agora" aria-label="Cronômetro">
+    <div class="relogio">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56"/><circle class="passou" cx="60" cy="60" r="56" pathLength="100"/></svg>
+      <time id="falta">25:00</time>
+    </div>
+    <p class="qual" aria-live="polite"><b id="nome"></b><span class="nota" id="sobre"></span></p>
+    <div class="tempos" id="tempos" role="group" aria-label="Minutos"></div>
+    <div class="botoes">
+      <button type="button" class="principal" id="comecar"><i data-icone="play"></i>Começar</button>
+      <button type="button" id="parar" hidden><i data-icone="square"></i>Interromper</button>
+      <button type="button" id="feita" hidden><i data-icone="check"></i>Concluir a tarefa</button>
+    </div>
+  </section>
+  <section class="escolha">
+    <h2>Em que você vai trabalhar?</h2>
+    <ul class="linhas" id="tarefas"></ul>
+    <button type="button" class="mais" id="mais" hidden></button>
+  </section>
+  <section class="semana">
+    <h2>Esta semana</h2>
+    <p class="nota" id="total"></p>
+    <div class="dias" id="dias"></div>
+  </section>
+</div>
+
+<script type="module">
+  const SESSOES = "sessoes-de-foco";
+  const POUCAS = 8;
+  const $ = (id) => document.getElementById(id);
+  const novo = (tag, classe, texto = "") => Object.assign(document.createElement(tag), { className: classe, textContent: texto });
+  const dataDe = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const curta = (data) => new Date(`${data}T12:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(" de ", " ").replace(".", "");
+  const curto = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`);
+  const tempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`);
+
+  let tarefas = [], sessoes = [];
+  let escolhida = null; // id da tarefa
+  let minutos = 25;
+  let atual = null; // a sessão em andamento
+  let todas = false, ocupado = false, avisou = null;
+
+  const tarefaAtual = () => tarefas.find((t) => (atual ? t.titulo === atual.titulo : t.id === escolhida));
+
+  // Primeiro o que já começou, depois o que vence antes; sem prazo, no fim.
+  const ordem = (t) => (t.valores.status === "em_andamento" ? "0" : "1") + (t.valores.due_on || "9999");
+
+  async function ler() {
+    const [abertas, feitas] = await Promise.all([gestao.listar("tarefas", { abertos: true }), gestao.listar(SESSOES)]);
+    tarefas = abertas.registros.sort((a, b) => ordem(a).localeCompare(ordem(b)));
+    sessoes = feitas.registros;
+    atual = sessoes.find((s) => s.valores.status === "em_andamento") || null;
+    if (!tarefas.some((t) => t.id === escolhida)) escolhida = tarefas[0]?.id ?? null;
+    desenhar();
+  }
+
+  function desenhar() {
+    const hoje = dataDe(new Date());
+    const mostradas = todas ? tarefas : tarefas.slice(0, POUCAS);
+    $("tarefas").replaceChildren(...mostradas.map((t) => {
+      const botao = novo("button", "tarefa");
+      botao.type = "button";
+      botao.disabled = Boolean(atual);
+      botao.setAttribute("aria-pressed", String(t === tarefaAtual()));
+      botao.onclick = () => { escolhida = t.id; desenhar(); };
+      const prazo = t.valores.due_on;
+      const atrasada = prazo && prazo < hoje;
+      botao.append(novo("span", "bola"), novo("span", "nome", t.titulo), novo("span", "nota", t.textos.project_id));
+      if (prazo) botao.append(novo("span", `prazo${atrasada ? " atrasada" : ""}`, prazo === hoje ? "Hoje" : curta(prazo)));
+      const linha = novo("li", "");
+      linha.append(botao);
+      return linha;
+    }));
+    if (!tarefas.length) $("tarefas").append(novo("li", "nota", "Nenhuma tarefa aberta."));
+    $("mais").hidden = tarefas.length <= POUCAS;
+    $("mais").textContent = todas ? "Mostrar menos" : `Mostrar todas (${tarefas.length})`;
+
+    const tarefa = tarefaAtual();
+    $("nome").textContent = atual?.titulo || tarefa?.titulo || "Escolha uma tarefa";
+    $("sobre").textContent = (atual || tarefa)?.textos.project_id || "";
+    $("tempos").hidden = $("comecar").hidden = Boolean(atual);
+    $("comecar").disabled = !tarefa || ocupado;
+    $("parar").hidden = !atual;
+    $("feita").hidden = !tarefa;
+    for (const b of $("tempos").children) b.setAttribute("aria-pressed", String(Number(b.value) === minutos));
+    desenharSemana(hoje);
+    andar();
+  }
+
+  function desenharSemana(hoje) {
+    const segunda = new Date();
+    segunda.setDate(segunda.getDate() - ((segunda.getDay() + 6) % 7));
+    const dias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((nome, i) => {
+      const dia = new Date(segunda);
+      dia.setDate(segunda.getDate() + i);
+      const data = dataDe(dia);
+      const soma = sessoes
+        .filter((s) => s !== atual && s.valores.data === data)
+        .reduce((total, s) => total + (s.valores.minutos || 0), 0);
+      return { nome, data, soma: Math.round(soma) };
+    });
+    const maior = Math.max(...dias.map((d) => d.soma), 1);
+    $("dias").replaceChildren(...dias.map((d) => {
+      const coluna = novo("div", `dia${d.data === hoje ? " hoje" : ""}`);
+      const barra = novo("i", "");
+      barra.style.height = `${(d.soma / maior) * 100}%`;
+      coluna.append(novo("span", "", d.soma ? curto(d.soma) : ""), barra, novo("span", "", d.nome));
+      return coluna;
+    }));
+    const total = dias.reduce((soma, d) => soma + d.soma, 0);
+    const deHoje = dias.find((d) => d.data === hoje).soma;
+    $("dias").hidden = !total;
+    $("total").textContent = total ? `${tempo(total)} de foco, ${deHoje ? tempo(deHoje) : "nada"} hoje.` : "Nenhuma sessão ainda.";
+  }
+
+  const passados = () => (Date.now() - Date.parse(atual.criado)) / 60000;
+
+  function andar() {
+    const inteiro = atual ? atual.valores.minutos : minutos;
+    const gastos = atual ? Math.min(Math.max(passados(), 0), inteiro) : 0;
+    const segundos = Math.ceil((inteiro - gastos) * 60);
+    $("falta").textContent = `${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
+    const passou = document.querySelector(".passou");
+    passou.style.strokeDashoffset = 100 - (gastos / inteiro) * 100;
+    passou.style.visibility = gastos ? "visible" : "hidden"; // parado, a ponta redonda viraria um ponto
+    if (atual && gastos >= inteiro && avisou !== atual.id) {
+      avisou = atual.id; // a tela fechada no meio: a sessão termina quando ela voltar
+      encerrar("Concluída", inteiro, `Acabou o tempo de “${atual.titulo}”.`);
+    }
+  }
+
+  // Um pedido por vez: dois cliques não criam duas sessões.
+  async function fazer(acao) {
+    if (ocupado) return;
+    ocupado = true;
+    try { await acao(); } catch { /* o gestão já mostrou o motivo */ }
+    ocupado = false;
+    await ler().catch(() => {});
+  }
+
+  const encerrar = (status, min, aviso) => fazer(async () => {
+    await gestao.editar(SESSOES, atual.id, { status, minutos: Math.round(min) });
+    if (aviso) { tocar(); await gestao.avisar(aviso); }
+  });
+
+  let som;
+  function tocar() {
+    if (!som) return;
+    for (const quando of [0, 0.25]) {
+      const nota = som.createOscillator(), volume = som.createGain();
+      nota.frequency.value = quando ? 880 : 660;
+      volume.gain.setValueAtTime(0.12, som.currentTime + quando);
+      volume.gain.exponentialRampToValueAtTime(0.001, som.currentTime + quando + 0.5);
+      nota.connect(volume).connect(som.destination);
+      nota.start(som.currentTime + quando);
+      nota.stop(som.currentTime + quando + 0.5);
+    }
+  }
+
+  $("comecar").onclick = () => fazer(async () => {
+    som ??= new AudioContext(); // o navegador só libera som depois de um clique
+    const tarefa = tarefaAtual(), agora = new Date();
+    await gestao.criar(SESSOES, {
+      title: tarefa.titulo,
+      status: "Em andamento",
+      data: dataDe(agora),
+      inicio: agora.toTimeString().slice(0, 5),
+      minutos,
+      ...(tarefa.valores.project_id ? { project_id: tarefa.valores.project_id } : {}),
+    });
+    if (tarefa.valores.status === "a_fazer") await gestao.editar("tarefas", tarefa.id, { status: "Em andamento" });
+  });
+  $("parar").onclick = () => encerrar("Interrompida", passados());
+  $("feita").onclick = () => fazer(async () => {
+    const tarefa = tarefaAtual();
+    if (atual) await gestao.editar(SESSOES, atual.id, { status: "Concluída", minutos: Math.round(passados()) });
+    await gestao.editar("tarefas", tarefa.id, { status: "Concluída" });
+    await gestao.avisar(`“${tarefa.titulo}” concluída.`);
+  });
+  $("mais").onclick = () => { todas = !todas; desenhar(); };
+  $("tempos").append(...[15, 25, 50].map((min) => {
+    const botao = novo("button", "", `${min} min`);
+    botao.type = "button";
+    botao.value = min;
+    botao.onclick = () => { minutos = min; desenhar(); };
+    return botao;
+  }));
+
+  gestao.aoMudar(() => { if (!ocupado) ler().catch(() => {}); });
+  setInterval(andar, 500);
+  await ler();
+</script>

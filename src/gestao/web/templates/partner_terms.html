@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/partner.html" import draft %}
+{% block title %}Termos de parceiro{% endblock %}
+{% block crumb %}{{ icon("store") }}<a href="/marketplace">Marketplace</a><span class="sep">/</span><span>Termos de parceiro</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow partner partner-text">
+  <h1 class="page-title">Termos de parceiro</h1>
+  <p class="note">Versão {{ program.versao }}, de {{ program.data[8:10] }}/{{ program.data[5:7] }}/{{ program.data[:4] }}.{% if accepted %} Você aceitou em {{ profile.aceite.em[8:10] }}/{{ profile.aceite.em[5:7] }}/{{ profile.aceite.em[:4] }}, às {{ profile.aceite.em[11:16] }}.{% endif %}</p>
+  {{ draft(program) }}
+  {% for part in program.termos %}
+  <h2>{{ loop.index }}. {{ part.titulo }}</h2>
+  {% for text in part.textos %}<p>{{ text }}</p>{% endfor %}
+  {% endfor %}
+  <h2>{{ program.termos | length + 1 }}. Taxas de hoje</h2>
+  <ul>{% for level in program.niveis %}<li>{{ level.nome }}: {{ level.taxa }}%. {{ level.como }}</li>{% endfor %}</ul>
+  <p><a class="btn" href="/marketplace/{{ 'perfil' if accepted else 'parceiro' }}">Voltar</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% from "partials/ai_sheet.html" import ai_sheet %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/partner.html" import fields as partner_fields %}
+{% set remote = request is defined and request.headers.get("x-tzolkin-remote") %}
+{% macro row(title, text, local=false) %}<div class="config-row">
+          <div><b>{{ title }}{% if local %} <span class="pill">Neste PC</span>{% endif %}</b><p>{{ text }}</p></div>
+          {{ caller() }}
+        </div>{% endmacro %}
+{% macro switch(attr, label) %}<label class="switch"><input type="checkbox" {{ attr|safe }} aria-label="{{ label }}"><span></span></label>{% endmacro %}
+{% macro select(attr, label) %}<select class="config-select" {{ attr|safe }} aria-label="{{ label }}"></select>{% endmacro %}
+<dialog class="config-dialog" data-config-dialog aria-label="Configurações">
+  <header class="config-top"><button type="button" class="icon-btn config-back" data-config-back aria-label="Voltar às seções">{{ icon("chevron-left") }}</button><h2 data-config-title>Configurações</h2><button type="button" class="icon-btn" data-config-close aria-label="Fechar">{{ icon("close") }}</button></header>
+  <div class="config-body">
+    <nav class="config-nav" aria-label="Seções">
+      {% if remote %}<a class="nav-item config-about" href="/sobre"><img src="{{ brand.logo or '/static/v' ~ v ~ '/img/tzolkin.svg' }}" alt="" width="40" height="40"><span>{{ workspace }}<small>Sobre o app</small></span>{{ icon("chevron-right", "config-go") }}</a>{% endif %}
+      <div class="config-group">
+      <button type="button" class="nav-item active" data-config-tab="geral">{{ icon("settings") }}<span>Geral</span>{{ icon("chevron-right", "config-go") }}</button>
+      <button type="button" class="nav-item" data-config-tab="conversas">{{ icon("chat") }}<span>Conversas</span>{{ icon("chevron-right", "config-go") }}</button>
+      <button type="button" class="nav-item" data-config-tab="avisos">{{ icon("bell") }}<span>Avisos</span>{{ icon("chevron-right", "config-go") }}</button>
+      {% if not remote %}<button type="button" class="nav-item" data-config-tab="atom">{{ icon("mic") }}<span>{{ brand.assistant }}</span>{{ icon("chevron-right", "config-go") }}</button>{% endif %}
+      </div>
+      <div class="config-group">
+      <button type="button" class="nav-item" data-config-tab="ias">{{ icon("bot") }}<span>IAs</span>{{ icon("chevron-right", "config-go") }}</button>
+      <button type="button" class="nav-item" data-config-tab="permissoes">{{ icon("shield-check") }}<span>Permissões</span>{{ icon("chevron-right", "config-go") }}</button>
+      <button type="button" class="nav-item" data-config-tab="instrucoes">{{ icon("scroll-text") }}<span>Instruções</span>{{ icon("chevron-right", "config-go") }}</button>
+      <button type="button" class="nav-item" data-config-tab="memoria">{{ icon("brain") }}<span>Memória</span>{{ icon("chevron-right", "config-go") }}</button>
+      </div>
+      <div class="config-group">
+      {% if not remote and profile.usuario %}<button type="button" class="nav-item" data-config-tab="parceiro">{{ icon("store") }}<span>Perfil de parceiro</span>{{ icon("chevron-right", "config-go") }}</button>{% endif %}
+      <a class="nav-item" href="/ia/plugins">{{ icon("puzzle") }}<span>Plugins</span>{{ icon("chevron-right", "config-go") }}</a>
+      </div>
+    </nav>
+    <div class="config-pane">
+      <section data-config-section="geral">
+        <h3>Geral</h3>
+        {% call row("Tema", "Vale só neste aparelho. No automático, acompanha o claro e o escuro do sistema.") %}<select class="config-select" data-theme-pick aria-label="Tema"><option value="">Automático</option><option value="light">Claro</option><option value="dark">Escuro</option></select>{% endcall %}
+        {% if not remote %}{% call row("Iniciar com o Windows", "O gestão abre na bandeja quando você liga o computador.", true) %}{{ switch("data-autostart", "Iniciar com o Windows") }}{% endcall %}{% endif %}
+        {% call row("Manter o PC acordado", "Enquanto um agente trabalha, o computador não dorme por falta de uso. A tela ainda pode apagar.") %}{{ switch('data-pref="manter_acordado"', "Manter o PC acordado") }}{% endcall %}
+      </section>
+      {% if not remote and profile.usuario %}
+      <section data-config-section="parceiro" hidden>
+        <h3>Perfil de parceiro</h3>
+        <p class="config-lead">É o que aparece no Marketplace. <a href="/marketplace/perfil">Ver o perfil</a> ou <a href="/marketplace/termos">reler os termos</a>.</p>
+        <form class="creator-form" data-creator>{{ partner_fields(profile, fixed=true) }}<button type="submit" class="btn-primary">Salvar</button></form>
+      </section>
+      {% endif %}
+      <section data-config-section="conversas" hidden>
+        <h3>Conversas</h3>
+        <p class="config-lead">Como começa uma conversa nova. As que já existem ficam como estão, e dá para trocar tudo na caixa de mensagem. O modelo de cada IA fica em IAs.</p>
+        {% call row("Capacidade", "Quanto o agente pensa antes de agir. Mais capacidade demora mais e gasta mais do seu limite.") %}{{ select('data-pref="capacidade"', "Capacidade") }}{% endcall %}
+        {% call row("Enviar com", "A outra combinação quebra a linha.") %}{{ select('data-pref="enviar"', "Enviar com") }}{% endcall %}
+      </section>
+      <section data-config-section="avisos" hidden>
+        <h3>Avisos</h3>
+        <p class="config-lead">Quando a IA termina uma resposta demorada ou para com erro.</p>
+        {% call row("No Windows", "Aparece no canto da tela quando você está em outro programa.") %}{{ switch('data-pref="aviso_windows"', "Avisar no Windows") }}{% endcall %}
+        {% call row("No celular", "Chega aos aparelhos em que você ligou os avisos.") %}{{ switch('data-pref="aviso_celular"', "Avisar no celular") }}{% endcall %}
+        {% call row("Só se demorar mais de", "Resposta mais rápida que isso não avisa.") %}{{ select('data-pref="aviso_segundos"', "Tempo mínimo para avisar") }}{% endcall %}
+      </section>
+      {% if not remote %}
+      <section data-config-section="atom" hidden>
+        <h3>{{ brand.assistant }}</h3>
+        <p class="config-lead" data-app-off hidden>O app do PC não está aberto. Abra o gestão para mudar estas opções.</p>
+        {% call row("Ouvir “" ~ brand.assistant ~ "”", "O microfone fica aberto esperando o nome. Desligado, só a tecla de falar funciona.") %}{{ switch("data-atom-ear", "Ouvir " ~ brand.assistant) }}{% endcall %}
+        {% call row("Voz", "A voz que lê as respostas.") %}{{ select('data-atom="falante"', "Voz do " ~ brand.assistant) }}{% endcall %}
+        {% call row("Quem responde", "O agente que recebe os seus pedidos falados.") %}{{ select('data-atom="respondente"', "Quem responde ao " ~ brand.assistant) }}{% endcall %}
+      </section>
+      {% endif %}
+      {# A lista sai das IAs que o app conhece: as que já vêm nele e as cadastradas em
+         Integrações. Só as que têm opções próprias abrem uma página daqui. #}
+      <section data-config-section="ias" hidden>
+        <h3>IAs</h3>
+        <p class="config-lead">Quem responde no gestão. Dá para ligar outra assinatura, um modelo por chave de API ou um que roda no seu PC.</p>
+        <div class="config-ais">
+          {% for key, agent in agents.items() %}
+          <button type="button" class="config-ai" data-config-open-ai="ia-{{ key }}"><span class="agent-dot agent-{{ key }}"></span><span>{{ agent.label }}</span><small>{{ "Instalada" if agent.available else "Não instalada" }}</small>{{ icon("chevron-right") }}</button>
+          {% endfor %}
+          {% for key, agent in (extras or {}).items() %}
+          <button type="button" class="config-ai" data-config-open-ai="{{ key }}"><span class="agent-logo">{{ mark(agent.brand, "bot") }}</span><span>{{ agent.label }}</span><small>{{ agent.model or ("Ligada" if agent.available else "Não encontrada") }}</small>{{ icon("chevron-right") }}</button>
+          {% endfor %}
+          <a class="config-ai" href="/integracoes?aba=ia">{{ icon("plus") }}<span>Adicionar outra IA</span>{{ icon("chevron-right") }}</a>
+        </div>
+      </section>
+      {% for key, agent in (extras or {}).items() %}
+      <section data-config-section="{{ key }}" data-config-parent="ias" hidden>
+        <button type="button" class="config-up" data-config-back>{{ icon("chevron-left") }}IAs</button>
+        <h3>{{ agent.label }}</h3>
+        {{ ai_sheet(sheets[key], abilities, role_names, icon) }}
+        {% call row("Cadastro", "Conferir a ficha de novo, testar ou apagar.") %}<a class="btn" href="/integracoes?aba=ia">Abrir</a>{% endcall %}
+      </section>
+      {% endfor %}
+      <section data-config-section="ia-antigravity" data-config-parent="ias" hidden>
+        <button type="button" class="config-up" data-config-back>{{ icon("chevron-left") }}IAs</button>
+        <h3>Antigravity</h3>
+        {{ ai_sheet(sheets["antigravity"], abilities, role_names, icon) }}
+        {% call row("Modelo", "O que já vem escolhido numa conversa nova. A lista vem do próprio Antigravity.") %}{{ select('data-pref="modelo_antigravity"', "Modelo do Antigravity") }}{% endcall %}
+        {% call row("Instruções pessoais", "O que ele lê em todos os seus projetos.") %}<button type="button" class="btn" data-personal="antigravity">Editar</button>{% endcall %}
+      </section>
+      <section data-config-section="ia-claude" data-config-parent="ias" hidden>
+        <button type="button" class="config-up" data-config-back>{{ icon("chevron-left") }}IAs</button>
+        <h3>Claude Code</h3>
+        {{ ai_sheet(sheets["claude"], abilities, role_names, icon) }}
+        <p class="config-lead">Valem neste computador, aqui e no terminal, a partir da próxima sessão.</p>
+        {% call row("Modelo", "O que já vem escolhido numa conversa nova do gestão.") %}{{ select('data-pref="modelo_claude"', "Modelo do Claude Code") }}{% endcall %}
+        {% call row("Instruções pessoais", "O que ele lê em todos os seus projetos.") %}<button type="button" class="btn" data-personal="claude">Editar</button>{% endcall %}
+        <div class="config-row">
+          <div><b>Memória automática <span class="pill">Somente local</span></b><p>O Claude salva e usa anotações. Vale para todos os seus projetos e o terminal.</p></div>
+          <label class="switch"><input type="checkbox" data-config-key="autoMemoryEnabled"><span></span></label>
+        </div>
+        <div class="config-row">
+          <div><b>Estilo de saída</b><p>Como o Claude estrutura as respostas nas novas sessões.</p></div>
+          <select class="config-select" data-config-key="outputStyle" aria-label="Estilo de saída"></select>
+        </div>
+        {% call row("Idioma das respostas", "A língua que o Claude usa quando você não pede outra.") %}{{ select('data-config-key="language"', "Idioma das respostas") }}{% endcall %}
+        {% call row("Resumir conversa longa", "Quando o contexto enche, o Claude resume o começo e segue. Desligado, a conversa para no limite.") %}{{ switch('data-config-key="autoCompactEnabled"', "Resumir conversa longa") }}{% endcall %}
+        {% call row("Guardar o histórico por", "O Claude Code apaga as sessões dele mais velhas que isso, e elas deixam de poder ser retomadas. O texto das conversas do gestão fica.") %}{{ select('data-config-key="cleanupPeriodDays" data-number', "Guardar o histórico por") }}{% endcall %}
+        {% call row("Assinar commits", "Põe o crédito do Claude no fim dos commits e dos pull requests.") %}{{ switch('data-config-key="assinatura"', "Assinar commits") }}{% endcall %}
+        {% call row("Respeitar o .gitignore", "Arquivos ignorados pelo Git não aparecem quando você cita um arquivo com @.") %}{{ switch('data-config-key="respectGitignore"', "Respeitar o .gitignore") }}{% endcall %}
+        {% call row("Atualizações", "As estáveis chegam alguns dias depois, com menos surpresas.") %}{{ select('data-config-key="autoUpdatesChannel"', "Atualizações do Claude Code") }}{% endcall %}
+        <div class="config-row">
+          <div><b>settings.json <span class="pill">Somente local</span></b><p>Configurações do Claude Code neste computador: permissões, variáveis de ambiente, plugins. O terminal também usa. Antes de salvar, uma cópia vai para <code>~/.claude/backups</code>.</p></div>
+          <button type="button" class="btn" data-settings-json>Editar</button>
+        </div>
+        <p class="config-error" data-config-error hidden></p>
+        <div class="settings-json" data-settings-box hidden>
+          <textarea class="note-editor" data-settings-text spellcheck="false" aria-label="settings.json"></textarea>
+          <div class="settings-json-foot"><span class="hint">Vale a partir da próxima sessão.</span><button type="button" class="btn" data-settings-cancel>Cancelar</button><button type="button" class="btn-primary" data-settings-save>Salvar</button></div>
+        </div>
+      </section>
+      <section data-config-section="permissoes" hidden>
+        <h3>Permissões dos agentes</h3>
+        <p class="config-lead">Escolha uma vez: vale para todas as conversas, as novas e as que já estão abertas, inclusive o {{ brand.assistant }}. Enviar, publicar, comprar, pagar e apagar continuam pedindo o seu sim.</p>
+        <div class="config-row">
+          <div><b>Modo das conversas</b><p>No automático, os agentes usam ferramentas, conectores da nuvem e o navegador sem parar a cada passo. "Planejar", escolhido numa conversa, continua valendo nela.</p></div>
+          <select class="config-select" data-perm-mode aria-label="Modo das conversas"></select>
+        </div>
+        <div class="config-row">
+          <div><b>Controle do computador</b><p>Ver a tela e usar mouse e teclado. Na primeira vez em cada programa, o Windows ainda pergunta a você.</p></div>
+          <label class="switch"><input type="checkbox" data-perm-desk><span></span></label>
+        </div>
+        <div class="config-row">
+          <div><b>Navegador</b><p>A extensão Tzolkin Agentes vale para todas as conversas; cada site novo é aprovado por você na própria extensão.</p></div>
+          <span class="panel-meta" data-perm-ext>…</span>
+        </div>
+      </section>
+      <section data-config-section="instrucoes" hidden>
+        <h3>Instruções</h3>
+        <p class="config-lead">Arquivos que os agentes carregam em toda sessão, do global às pastas recentes. Clique para ler ou editar.</p>
+        <ul class="config-list" data-config-instructions></ul>
+      </section>
+      <section data-config-section="memoria" hidden>
+        <h3>Memória</h3>
+        <p class="config-lead">O que as IAs guardaram em cada pasta. A origem aparece em cada item.</p>
+        <ul class="config-list" data-config-memory></ul>
+      </section>
+    </div>
+  </div>
+</dialog>

@@ -1,0 +1,19 @@
+{#- Tudo o que a busca mostra sem perguntar de novo ao servidor (js/search.js filtra). -#}
+{% from "partials/icons.html" import icon %}
+{%- macro row(kind, icon_name, title, href, extra="", tone="", group="") -%}
+<a role="option" href="{{ href }}" data-kind="{{ kind }}"{% if group %} data-group="{{ group }}"{% endif %} {{ caller() if caller else "" }}><span class="search-icon"{% if tone %} data-tone="{{ tone }}"{% endif %}>{{ icon(icon_name) }}</span><span class="search-title">{{ title }}{% if extra %}<small>{{ extra }}</small>{% endif %}</span></a>
+{%- endmacro -%}
+{% for a in alerts %}{{ row("alerta", "bell", a.text, a.href, tone="red" if a.level == "critico" else "yellow", group="atencao") }}{% endfor %}
+{% for i in items %}
+{% call row(i.kind, i.icon or library_kinds[i.kind][1], i.title, i.href, i.state or i.project, i.tone if i.state else "", "atencao" if i.kind == "conversa" and i.state in ("Respondeu", "Falhou") else "") %}{% if i.kind == "conversa" %}data-chat="{{ i.id }}"{% endif %}{% endcall %}
+{% endfor %}
+{% for kind, icon_name, slug, records in lists %}{% for r in records %}{{ row(kind, icon_name, r | string, "/c/" ~ slug ~ "?open=" ~ r.id) }}{% endfor %}{% endfor %}
+{% for icon_name, name, href in screens %}{{ row("tela", icon_name, name, href) }}{% endfor %}
+{% call row("acao", "square-pen", "Nova sessão com a IA", "/ia#nova", group="acao") %}data-chat-new{% endcall %}
+{% call row("acao", "square-check-big", "Nova tarefa", "#", group="acao") %}data-search-do="tarefa"{% endcall %}
+{% call row("acao", "moon", "Trocar entre claro e escuro", "#", group="acao") %}data-search-do="tema"{% endcall %}
+{% call row("acao", "settings", "Configurações", "#", group="acao") %}data-search-do="config"{% endcall %}
+{% call row("pedido", "square-check-big", "Criar tarefa", "#") %}data-search-do="tarefa"{% endcall %}
+{% call row("pedido", "sparkles", "Perguntar à IA", "/ia") %}data-search-do="ia"{% endcall %}
+{% for c in collections %}<template data-icon-of="{{ c.slug }}">{{ icon(c.icon) }}</template>{% endfor %}
+<template data-icon-of="nota">{{ icon("file-text") }}</template>

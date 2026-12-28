@@ -1,0 +1,42 @@
+/* Faixa de título da janela do app no Windows, como no app do Claude: uma faixa só,
+   da cor da interface, com os botões da janela à direita. Vale só com .win-frame
+   (base.html, quando a página roda na janela do app); no navegador nada aparece.
+   O arrasto, o duplo clique e os botões estão em window-frame.js. */
+
+/* A faixa da janela tem a altura da barra de cima do PC. É fixa de propósito: em janela
+   estreita a barra cresce (small.css) e window-frame.js mede o topo de verdade. */
+:root { --win-strip: 44px; --win-controls: 138px; }
+
+.win-controls, .win-edge { display: none; }
+
+.win-frame .win-controls { position: fixed; z-index: var(--z-janela); top: 0; right: 0; display: flex; height: var(--win-strip); }
+.win-controls button { display: grid; place-items: center; width: 46px; height: 100%; color: var(--text); cursor: default; font: 10px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+.win-controls button::before { content: "\E921"; }
+.win-controls [data-win="maximizar"]::before { content: "\E922"; }
+.win-max .win-controls [data-win="maximizar"]::before { content: "\E923"; }
+.win-controls [data-win="fechar"]::before { content: "\E8BB"; }
+.win-controls button:hover { background: var(--bg-hover); }
+.win-controls button:active { background: var(--bg-active); }
+.win-controls [data-win="fechar"]:hover { background: #c42b1c; color: #fff; }
+.win-controls [data-win="fechar"]:active { background: #c83c31; color: #fff; }
+.win-controls button:focus-visible { border-radius: 0; outline-offset: -2px; }
+
+/* A borda de cima deixou de ser do Windows: estas tiras finas puxam o tamanho. */
+.win-frame:not(.win-max) .win-edge { position: fixed; z-index: calc(var(--z-janela) + 1); top: 0; left: 0; right: 0; display: block; height: 4px; cursor: ns-resize; }
+.win-frame:not(.win-max) [data-win-edge="cima-esquerda"] { right: auto; width: 10px; height: 8px; cursor: nwse-resize; }
+.win-frame:not(.win-max) [data-win-edge="cima-direita"] { left: auto; width: 10px; height: 8px; cursor: nesw-resize; }
+
+/* A faixa: o topo da página e o "Tzolkin" da lateral na mesma linha. O nome fica
+   preso no alto quando a lateral rola, como a faixa nativa ficava. */
+.win-frame .sidebar { padding-top: 0; }
+.win-frame .workspace { position: sticky; z-index: 1; top: 0; height: var(--win-strip); margin-bottom: 0; background: var(--bg-sidebar); }
+.win-frame .topbar { padding-right: calc(var(--win-controls) + 10px); }
+.win-frame .peek-bar { padding-right: calc(var(--win-controls) + 10px); }
+
+/* Painel da IA encaixado à direita: começa abaixo da faixa, como no app do Claude, e os
+   botões da janela ficam na faixa sobre ele; o topo da conversa vai até o painel. */
+@media (width > 1180px) {
+  .win-frame body.mode-ai:not(.panel-hidden):not([data-dock="left"]):not([data-dock="bottom"]) > .ai-panel { margin-top: var(--win-strip); height: calc(100% - var(--win-strip)); }
+  .win-frame body.mode-ai:not(.panel-hidden):not([data-dock="left"]):not([data-dock="bottom"]):has(> .ai-panel) .topbar { padding-right: 10px; }
+  .win-frame body.mode-ai:not(.panel-hidden):not([data-dock="left"]):not([data-dock="bottom"]):has(> .ai-panel) .resizer-panel { top: var(--win-strip); }
+}

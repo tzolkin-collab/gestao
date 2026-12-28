@@ -1,0 +1,99 @@
+/* Cabeçalho e resumo */
+
+.fin-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.fin-head .page-title { flex: 1; margin-bottom: 0; }
+
+.summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; column-gap: 56px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.summary .figures { margin-top: 0; }
+.hero-label { color: var(--text-2); }
+.hero-number { font-size: 52px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }
+.hero-text { margin-top: 6px; color: var(--text-2); max-width: 34ch; }
+
+/* Grade principal */
+
+.fin-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 56px; }
+.fin-grid .block { margin-top: 36px; min-width: 0; }
+.fin-grid .split { column-gap: 40px; }
+/* Coluna estreita: título e categoria em cima, data e valor embaixo. */
+.fin-grid .split .row-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title tag" "date amount"; gap: 2px 12px; padding-block: 8px; }
+.fin-grid .split .row-title { grid-area: title; }
+.fin-grid .split .row-tag { grid-area: tag; }
+.fin-grid .split .row-date { grid-area: date; }
+.fin-grid .split .row-amount { grid-area: amount; min-width: 0; }
+.fin-grid .fold { margin-top: 16px; }
+
+/* Gráficos */
+
+.plot { display: grid; grid-template-columns: 60px minmax(0, 1fr); grid-template-areas: "y area" ". x"; margin-top: 28px; --plot-height: 220px; }
+.plot.short { --plot-height: 160px; }
+.plot-y { grid-area: y; position: relative; height: var(--plot-height); }
+.plot-y span { position: absolute; right: 12px; transform: translateY(50%); color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plot-area { grid-area: area; position: relative; height: var(--plot-height); }
+.plot-grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.plot-grid.zero { background: var(--line-strong); }
+.plot-x { grid-area: x; display: flex; padding-top: 8px; color: var(--text-2); font-size: 12px; }
+.plot-x span { flex: 1; min-width: 0; text-align: center; }
+.plot-x small { display: block; color: var(--text-3); font-size: 11px; }
+.plot-note { margin-top: 8px; padding-left: 60px; }
+
+.cols { position: absolute; inset: 0; display: flex; }
+.col { flex: 1; min-width: 0; position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-radius: 4px 4px 0 0; outline-offset: -2px; }
+.col:hover, .col:focus-visible { background: var(--bg-hover); }
+.bar { display: block; width: min(24px, 36%); min-height: 2px; border-radius: 4px 4px 0 0; }
+
+.plot-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot-line .stroke { fill: none; stroke: var(--s-balance); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.plot-line .stroke.soft { stroke-dasharray: 2 5; }
+.col.soft .bar { opacity: 0.4; }
+.plot-x .soft { color: var(--text-3); }
+.plot-line .area { fill: var(--s-balance); opacity: 0.1; }
+.col.hit { background: none; }
+.col.hit::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line-strong); opacity: 0; }
+.col.hit:hover::before, .col.hit:focus-visible::before { opacity: 1; }
+.dot { position: absolute; left: 50%; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; background: var(--s-balance); box-shadow: 0 0 0 2px var(--bg); opacity: 0; }
+.dot.last, .col.hit:hover .dot, .col.hit:focus-visible .dot { opacity: 1; }
+.dot-label { position: absolute; right: 50%; margin: 0 -4px 14px 0; padding: 0 4px; border-radius: 4px; background: var(--bg); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Alertas e pendências por prazo */
+
+.row-link.alert { align-items: flex-start; gap: 10px; }
+.row-link.alert .icon { margin-top: 11px; color: var(--critical); }
+
+.aging { padding: 14px 6px; border-bottom: 1px solid var(--line); }
+.aging-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.aging-head a { font-weight: 500; }
+.aging-head a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.aging-head strong { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.segbar { display: flex; gap: 2px; height: 10px; margin-bottom: 10px; }
+.segbar i { flex-basis: 6px; min-width: 6px; border-radius: 2px; }
+.segbar i:first-child { border-radius: 5px 2px 2px 5px; }
+.segbar i:last-child { border-radius: 2px 5px 5px 2px; }
+.segbar i:only-child { border-radius: 5px; }
+.seg-overdue { background: var(--critical); }
+.seg-soon { background: var(--s-income); }
+.seg-later { background: var(--line-strong); }
+.seg-undated { background: var(--line-strong); }
+.keys li { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.keys .hint { flex: 1; }
+.keys-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Dica dos gráficos */
+
+.tip { position: fixed; z-index: var(--z-pop); min-width: 180px; padding: 8px 10px; border-radius: 8px; background: var(--bg-pop); box-shadow: var(--shadow-pop); font-size: 13px; pointer-events: none; }
+.tip-title { margin-bottom: 4px; color: var(--text-2); }
+.tip-title::first-letter { text-transform: uppercase; }
+.tip-row { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.tip-row span { flex: 1; }
+.tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tip .balance { background: var(--s-balance); }
+
+/* Telas médias */
+
+@media (max-width: 1240px) {
+  .fin-grid { grid-template-columns: minmax(0, 1fr); }
+  .fin-side { display: contents; }
+  .fin-side .block:first-child { order: -1; }
+  .fin-main { display: contents; }
+  .summary { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .hero-text { max-width: none; }
+}

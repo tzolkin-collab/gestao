@@ -1,0 +1,134 @@
+{
+  "pacote": 1,
+  "chave": "conteudo",
+  "nome": "Conteúdo",
+  "versao": "1.0",
+  "icone": "megaphone",
+  "autor": "Tzolkin",
+  "descricao": "Planeja o que vai ser publicado: da ideia ao post no ar, por canal e por data.",
+  "listas": [
+    {
+      "chave": "conteudo",
+      "nome": "Conteúdo",
+      "singular": "conteúdo",
+      "novo": "Novo conteúdo",
+      "icone": "megaphone",
+      "titulo": "Conteúdo",
+      "campos": [
+        {
+          "nome": "Status",
+          "tipo": "status",
+          "opcoes": [
+            { "nome": "Ideia", "cor": "cinza" },
+            { "nome": "Roteiro", "cor": "amarelo" },
+            { "nome": "Produção", "cor": "azul" },
+            { "nome": "Agendado", "cor": "roxo" },
+            { "nome": "Publicado", "cor": "verde" }
+          ]
+        },
+        {
+          "nome": "Canal",
+          "tipo": "opcao",
+          "opcoes": [
+            { "nome": "Instagram", "cor": "rosa" },
+            { "nome": "YouTube", "cor": "vermelho" },
+            { "nome": "TikTok", "cor": "cinza" },
+            { "nome": "LinkedIn", "cor": "azul" },
+            { "nome": "Site", "cor": "verde" },
+            { "nome": "E-mail", "cor": "laranja" }
+          ]
+        },
+        {
+          "nome": "Formato",
+          "tipo": "opcao",
+          "opcoes": [
+            { "nome": "Vídeo curto", "cor": "roxo" },
+            { "nome": "Vídeo longo", "cor": "azul" },
+            { "nome": "Carrossel", "cor": "laranja" },
+            { "nome": "Imagem", "cor": "amarelo" },
+            { "nome": "Texto", "cor": "cinza" }
+          ]
+        },
+        { "chave": "publica_em", "nome": "Publica em", "tipo": "data" },
+        { "nome": "Hora", "tipo": "hora" },
+        { "nome": "Projeto", "tipo": "projeto" },
+        { "chave": "link", "nome": "Link", "tipo": "link" },
+        { "nome": "Visualizações", "tipo": "numero" }
+      ],
+      "visoes": [
+        { "nome": "Quadro", "tipo": "quadro", "agrupar": "Status", "ordem": "Publica em" },
+        {
+          "nome": "Por data",
+          "tipo": "prazo",
+          "agrupar": "Publica em",
+          "esconder": { "Status": "Publicado" },
+          "ordem": "Publica em"
+        },
+        { "nome": "Publicados", "tipo": "tabela", "filtros": { "Status": "Publicado" }, "ordem": "-Publica em" },
+        { "nome": "Tudo", "tipo": "tabela", "ordem": "Publica em" }
+      ],
+      "concluido": "Publicado"
+    }
+  ],
+  "instrucoes": "Cada registro é uma peça de um canal: o mesmo tema em dois canais são dois registros. Roteiro, legenda e referências vão nas anotações. Ideia sem data fica em Ideia; com data e pronta, em Agendado. Só marque Publicado com o link do post preenchido, ou quando o usuário disser que já saiu.",
+  "exemplos": {
+    "conteudo": [
+      {
+        "title": "3 erros ao cobrar por hora",
+        "status": "Ideia",
+        "canal": "Instagram",
+        "formato": "Carrossel",
+        "publica_em": ""
+      },
+      {
+        "title": "Bastidores do estúdio",
+        "status": "Ideia",
+        "canal": "TikTok",
+        "formato": "Vídeo curto",
+        "publica_em": ""
+      },
+      {
+        "title": "Como montar uma proposta",
+        "status": "Roteiro",
+        "canal": "YouTube",
+        "formato": "Vídeo longo",
+        "publica_em": "+9"
+      },
+      {
+        "title": "Checklist de lançamento",
+        "status": "Produção",
+        "canal": "LinkedIn",
+        "formato": "Texto",
+        "publica_em": "+4"
+      },
+      {
+        "title": "Antes e depois do site",
+        "status": "Produção",
+        "canal": "Instagram",
+        "formato": "Vídeo curto",
+        "publica_em": "+5"
+      },
+      {
+        "title": "Newsletter de janeiro",
+        "status": "Agendado",
+        "canal": "E-mail",
+        "formato": "Texto",
+        "publica_em": "+2"
+      },
+      {
+        "title": "Tour pela loja nova",
+        "status": "Publicado",
+        "canal": "Instagram",
+        "formato": "Vídeo curto",
+        "publica_em": "-3"
+      },
+      {
+        "title": "Guia de preços",
+        "status": "Publicado",
+        "canal": "Site",
+        "formato": "Texto",
+        "publica_em": "-8"
+      }
+    ]
+  }
+}

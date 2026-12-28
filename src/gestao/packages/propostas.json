@@ -1,0 +1,104 @@
+{
+  "pacote": 1,
+  "chave": "propostas",
+  "nome": "Propostas",
+  "versao": "1.0",
+  "icone": "handshake",
+  "autor": "Tzolkin",
+  "descricao": "Acompanha cada venda, do primeiro contato ao sim ou ao não, com valor e validade.",
+  "listas": [
+    {
+      "chave": "propostas",
+      "nome": "Propostas",
+      "singular": "proposta",
+      "novo": "Nova proposta",
+      "icone": "handshake",
+      "titulo": "Proposta",
+      "campos": [
+        {
+          "nome": "Status",
+          "tipo": "status",
+          "opcoes": [
+            { "nome": "Conversa", "cor": "cinza" },
+            { "nome": "Escrevendo", "cor": "amarelo" },
+            { "nome": "Enviada", "cor": "azul" },
+            { "nome": "Aceita", "cor": "verde" },
+            { "nome": "Recusada", "cor": "vermelho" }
+          ]
+        },
+        { "nome": "Cliente", "tipo": "contato" },
+        { "nome": "Valor", "tipo": "dinheiro" },
+        { "chave": "responder_ate", "nome": "Responder até", "tipo": "data" },
+        { "nome": "Projeto", "tipo": "projeto" },
+        { "nome": "Documento", "tipo": "link" }
+      ],
+      "visoes": [
+        { "nome": "Quadro", "tipo": "quadro", "agrupar": "Status", "ordem": "Responder até" },
+        { "nome": "Aguardando resposta", "tipo": "tabela", "filtros": { "Status": "Enviada" }, "ordem": "Responder até" },
+        { "nome": "Todas", "tipo": "tabela", "ordem": "-Responder até" }
+      ],
+      "concluido": "Aceita"
+    }
+  ],
+  "instrucoes": "Uma proposta por venda. Enviada precisa de valor e de data em Responder até. Quando uma proposta é aceita, sugira criar o projeto e o lançamento a receber, mas só crie com o sim do usuário. Recusada: escreva o motivo nas anotações.",
+  "exemplos": {
+    "propostas": [
+      {
+        "title": "Loja virtual",
+        "status": "Conversa",
+        "contact_id": "Ana Prado",
+        "valor": 12000,
+        "responder_ate": ""
+      },
+      {
+        "title": "Vídeo de lançamento",
+        "status": "Conversa",
+        "contact_id": "Estúdio Norte",
+        "valor": 4800,
+        "responder_ate": ""
+      },
+      {
+        "title": "Site da padaria",
+        "status": "Escrevendo",
+        "contact_id": "Pão da Vila",
+        "valor": 6800,
+        "responder_ate": "+6"
+      },
+      {
+        "title": "Identidade visual",
+        "status": "Enviada",
+        "contact_id": "Café Serra",
+        "valor": 5400,
+        "responder_ate": "+3"
+      },
+      {
+        "title": "Gestão de anúncios",
+        "status": "Enviada",
+        "contact_id": "Clínica Luz",
+        "valor": 2900,
+        "responder_ate": "+9"
+      },
+      {
+        "title": "App de reservas",
+        "status": "Aceita",
+        "contact_id": "Pousada Mar",
+        "valor": 18500,
+        "responder_ate": "-4"
+      },
+      {
+        "title": "Sessão de fotos",
+        "status": "Aceita",
+        "contact_id": "Ateliê Lis",
+        "valor": 3200,
+        "responder_ate": "-11"
+      },
+      {
+        "title": "Portal interno",
+        "status": "Recusada",
+        "contact_id": "Grupo Alto",
+        "valor": 9700,
+        "responder_ate": "-15"
+      }
+    ]
+  }
+}

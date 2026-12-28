@@ -1,0 +1,135 @@
+/* Calendário */
+
+.cal-title::first-letter { text-transform: uppercase; }
+.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin-bottom: 14px; }
+.cal-bar .legend { justify-content: flex-start; }
+.cal { border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-names span { padding: 6px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--text-2); font-size: 12px; }
+.cal-day { min-height: 118px; padding: 4px 4px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cal-day.out { background: var(--bg-sidebar); }
+.cal-day.out .cal-num { color: var(--text-3); }
+.cal-date { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 2px; }
+.cal-num { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cal-day.today .cal-num { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.cal-weekday { display: none; }
+.cal-add { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; color: var(--text-3); opacity: 0; }
+.cal-day:hover .cal-add, .cal-add:focus-visible { opacity: 1; }
+.cal-add:hover { background: var(--bg-hover); color: var(--text); }
+.cal-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 22px; padding: 1px 4px; border-radius: 4px; font-size: 12.5px; line-height: 1.35; text-align: left; }
+/* Cada item é uma etiqueta tingida: a cor diz o que é (ou de que projeto é). */
+.cal-item { background: var(--tag-bg, transparent); margin-bottom: 2px; }
+.cal-item:hover, .cal-item:focus-visible { background: color-mix(in srgb, var(--tag-bg, var(--bg-hover)) 80%, var(--text) 8%); }
+.cal-item .key, .cal-bar .key { background: var(--tag-dot); }
+.cal-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item small { flex: none; color: var(--text-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.cal-item .key { width: 8px; height: 8px; border-radius: 50%; }
+.cal-item.done { background: transparent; }
+/* Feito ou passado: apagado, sem risco. Com o risco, um mês cheio virava uma grade de
+   linhas cortadas e o que ainda está aberto sumia no meio. */
+.cal-item.done span, .cal-item.done small { color: var(--text-3); }
+.cal-item.done .key { opacity: 0.4; }
+.cal-item.late .key { background: var(--critical); }
+
+/* Controles: visão, salto de mês, tipos e projeto */
+.cal-nav { flex-wrap: wrap; }
+.segmented { display: inline-flex; padding: 2px; margin-right: 6px; border-radius: 7px; background: var(--bg-hover); }
+.segmented a { height: 26px; padding: 0 10px; border-radius: 5px; color: var(--text-2); font-weight: 500; line-height: 26px; }
+.segmented a:hover { color: var(--text); }
+.segmented a.on { background: var(--bg-card); color: var(--text); box-shadow: var(--shadow-card); }
+.cal-jump input { height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--text-2); font: inherit; font-size: 13px; }
+.cal-jump input:hover, .cal-jump input:focus { background: var(--bg-hover); outline: none; }
+.cal-bar .filters { margin: 0; }
+.kind-toggle { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 13px; color: var(--text-2); }
+.kind-toggle:hover { background: var(--bg-hover); }
+.kind-toggle b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.kind-toggle[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.kind-toggle[aria-pressed="false"] .key { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tag-dot); }
+.cal-kinds .key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.cal-hint { margin: -6px 0 10px; }
+[data-hide~="task"] .cal-item[data-kind="task"],
+[data-hide~="meeting"] .cal-item[data-kind="meeting"],
+[data-hide~="income"] .cal-item[data-kind="income"],
+[data-hide~="expense"] .cal-item[data-kind="expense"],
+[data-hide~="event"] .cal-item[data-kind="event"],
+[data-hide~="schedule"] .cal-item[data-kind="schedule"] { display: none; }
+
+/* Semana: dias altos, itens com espaço para o título inteiro */
+.cal-weekly .cal-day { min-height: 420px; }
+.cal-weekly .cal-item { align-items: flex-start; min-height: 28px; padding: 4px 6px; font-size: 13px; }
+.cal-weekly .cal-item span { white-space: normal; overflow-wrap: anywhere; }
+.cal-weekly .cal-item .key { margin-top: 5px; }
+.cal-weekly .cal-item { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 6px; row-gap: 1px; }
+.cal-weekly .cal-item small { grid-column: 2; }
+.cal-item[draggable="true"] { cursor: grab; }
+.cal-item.dragging { opacity: .45; }
+.cal-day.drop { background: color-mix(in srgb, var(--accent) 10%, transparent); outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -2px; }
+
+/* Visão de dia: faixa "dia todo" em cima e a grade de horas, como nas agendas. */
+a.cal-num { color: inherit; text-decoration: none; border-radius: 4px; }
+a.cal-num:hover { background: var(--bg-hover); }
+.cal-dayview { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.dv-allday { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: start; gap: 8px; min-height: 0; padding: 8px 8px 8px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+.dv-label { padding-top: 3px; color: var(--text-3); font-size: 11.5px; text-align: right; }
+.dv-loose { display: flex; flex-wrap: wrap; gap: 4px; }
+.dv-loose .cal-item { width: auto; max-width: 320px; margin: 0; }
+.dv-scroll { height: min(70vh, 760px); overflow-y: auto; }
+.dv-grid { position: relative; }
+.dv-hour { position: relative; height: var(--hour); border-bottom: 1px solid var(--line); }
+.dv-hour::after { content: ""; position: absolute; left: 64px; right: 0; top: 50%; border-top: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+.dv-time { position: absolute; top: -8px; left: 0; width: 56px; color: var(--text-3); font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.dv-slot { position: absolute; inset: 0 0 0 64px; width: auto; border-radius: 0; }
+.dv-slot:hover { background: color-mix(in srgb, var(--bg-hover) 70%, transparent); }
+.dv-events { position: absolute; inset: 0 8px 0 68px; pointer-events: none; }
+.dv-event { position: absolute; padding: 1px 2px; pointer-events: auto; }
+.dv-event .cal-item { display: flex; flex-direction: column; align-items: flex-start; gap: 0; height: 100%; margin: 0; padding: 3px 6px; overflow: hidden; border-left: 3px solid var(--tag-dot); }
+.dv-event .cal-item .key { display: none; }
+.dv-event .cal-item span { font-weight: 500; white-space: normal; }
+.dv-event .cal-item small { color: var(--text-2); }
+/* Onde a reunião arrastada vai cair, com a hora. */
+.dv-drop { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--accent); pointer-events: none; z-index: 2; }
+.dv-drop::after { content: attr(data-time); position: absolute; left: -62px; top: -10px; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: var(--accent-fg, #fff); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dv-now { position: absolute; left: -6px; right: 0; height: 0; border-top: 2px solid var(--red, #e5484d); pointer-events: none; }
+.dv-now::before { content: ""; position: absolute; left: -4px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--red, #e5484d); }
+.cal-head .page-title { font-size: clamp(22px, 2.2vw, 30px); white-space: nowrap; }
+
+/* Visão do dia: bloco da reunião com fundo (antes só uma barra e o texto solto), a
+   primeira hora inteira à vista e a faixa "Dia todo" também no celular. */
+.dv-grid { margin-top: 10px; }
+.dv-event .cal-item { border-radius: 6px; background: color-mix(in srgb, var(--tag-dot, var(--text-3)) 14%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag-dot, var(--text-3)) 22%, transparent); }
+.dv-event .cal-item:hover { background: color-mix(in srgb, var(--tag-dot, var(--text-3)) 22%, var(--bg)); }
+.dv-event .cal-item span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.dv-event .cal-item small { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+/* Evento curto (menos de 45 min): não cabem duas linhas, e o título, que podia encolher,
+   sumia deixando só o horário. Título e horário passam para uma linha só. */
+.dv-event.dv-short .cal-item { flex-direction: row; align-items: center; gap: 8px; padding-block: 0; }
+.dv-event.dv-short .cal-item span { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; text-overflow: ellipsis; }
+.dv-event.dv-short .cal-item small { flex: none; }
+.dv-loose .hint { padding-top: 3px; font-size: 12.5px; }
+@media (width <= 820px) {
+  .cal-dayview > .dv-allday.cal-day.cal-day { display: grid; grid-template-columns: 52px minmax(0, 1fr); padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+  .dv-loose .cal-item { max-width: 100%; }
+  .dv-time { width: 44px; }
+  .dv-hour::after { left: 52px; }
+  .dv-slot { inset: 0 0 0 52px; }
+  .dv-events { inset: 0 6px 0 56px; }
+  .dv-scroll { height: min(64vh, 620px); }
+  .cal-head .page-title { white-space: normal; font-size: 22px; line-height: 1.2; }
+}
+/* "Reconectar o Google" no aviso da agenda: um botão com cara de link. */
+.cal-head .hint button.link, .hint button.link { padding: 0; font: inherit; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Semana: o título longo ocupava a coluna inteira (até dez linhas) e empurrava o resto do
+   dia para fora da tela. Até três linhas; o título completo fica na dica ao passar o mouse. */
+@media (width > 820px) {
+  .cal-weekly .cal-item span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+}
+
+/* Mês: 5 itens por dia e "+N" para o resto. Na semana e no celular, tudo aparece. */
+.cal-over { display: contents; }
+.cal-more { display: none; }
+@media (width > 820px) {
+  .cal:not(.cal-weekly) .cal-over { display: none; }
+  .cal:not(.cal-weekly) .cal-more { display: inline-flex; align-items: center; height: 20px; margin: 1px 0 0 4px; padding: 0 6px; border-radius: 4px; color: var(--text-2); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .cal:not(.cal-weekly) .cal-more:hover { background: var(--bg-hover); color: var(--text); }
+}

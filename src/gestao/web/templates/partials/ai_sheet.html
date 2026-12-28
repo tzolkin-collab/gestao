@@ -1,0 +1,9 @@
+{# A ficha de uma IA: o que ela faz (services/ai_sheet.py). #}
+{% macro ai_sheet(sheet, abilities, role_names, icon) %}
+<ul class="ai-sheet" aria-label="O que {{ sheet.label }} faz">
+  {% for key, name in abilities.items() %}{% set can = sheet.can[key] %}
+  <li class="{{ "yes" if can else "no" if can is false else "maybe" }}">{{ icon("check" if can else "close" if can is false else "minus") }}<span>{{ name }}</span><small>{{ "" if can else "não faz" if can is false else "não sei ainda" }}</small></li>
+  {% endfor %}
+</ul>
+<p class="ai-sheet-roles">Pode ficar com: {% for key, name in role_names.items() if key in sheet.roles %}{{ name }}{{ ", " if not loop.last else "." }}{% else %}só a conversa.{% endfor %}</p>
+{% endmacro %}

@@ -1,0 +1,48 @@
+{
+  "versao": "0.1",
+  "visivel": false,
+  "rascunho": true,
+  "data": "2026-12-28",
+  "stripe": {"percentual": 3.99, "fixo": 0.5},
+  "reembolso_dias": 7,
+  "analise_dias": 5,
+  "niveis": [
+    {"nome": "Criador", "taxa": 20, "como": "Você começa aqui, ao aceitar os termos.",
+     "ganha": ["Página de perfil com os seus apps", "Apps gratuitos e pagos na vitrine", "Avisos de venda e de análise"]},
+    {"nome": "Parceiro", "taxa": 15, "como": "3 apps aprovados e R$ 10 mil em vendas em 12 meses.",
+     "ganha": ["Selo de Parceiro no perfil e nos apps", "Análise em até 2 dias úteis", "Suporte direto da equipe"]},
+    {"nome": "Destaque", "taxa": 10, "como": "R$ 100 mil em vendas em 12 meses e nota média de 4,5.",
+     "ganha": ["Lugar nos destaques da vitrine", "Novidades do gestão antes de todos", "Divulgação junto com a Tzolkin"]}
+  ],
+  "aprovacao": [
+    {"nome": "Você envia", "texto": "O app, a descrição, o preço e o que ele acessa no gestão."},
+    {"nome": "Checagem automática", "texto": "Confere o formato, as permissões pedidas e se a tela tenta usar a internet."},
+    {"nome": "Uma pessoa testa", "texto": "Vemos se ele faz o que promete, no computador e no celular, e se o conteúdo é seu."},
+    {"nome": "Resposta por escrito", "texto": "Aprovado, ele entra na vitrine. Se faltar algo, dizemos o quê, e você envia de novo sem custo."}
+  ],
+  "termos": [
+    {"titulo": "Quem faz parte", "icone": "handshake", "textos": [
+      "Ao aceitar, você vira parceiro criador do Marketplace da Tzolkin. Isso não cria vínculo de emprego, sociedade nem exclusividade: você pode vender os mesmos apps em outros lugares.",
+      "É preciso ter 18 anos ou mais e poder assinar contratos, em nome próprio ou da sua empresa."]},
+    {"titulo": "O app continua seu", "icone": "badge-check", "textos": [
+      "Você mantém os direitos sobre o que criou. Dá à Tzolkin a permissão de hospedar, mostrar, testar e distribuir o app enquanto ele estiver no Marketplace.",
+      "Você garante que o código, os textos e as imagens são seus ou que tem licença para usá-los."]},
+    {"titulo": "Preço, taxa e repasse", "icone": "hand-coins", "textos": [
+      "Você define o preço. De cada venda saem primeiro os custos do Stripe e os impostos cobrados na compra. Sobre o que resta, a Tzolkin fica com a taxa do seu nível e o restante é seu.",
+      "O pagamento da compra e o repasse são processados pelo Stripe. É o Stripe que confere a sua identidade e guarda os seus dados bancários; a Tzolkin não pede nem guarda esses dados.",
+      "O repasse é liberado depois do prazo de reembolso e segue o calendário do Stripe para o seu país. Só dá para vender apps pagos de países em que o repasse estiver disponível.",
+      "Você declara e paga os seus próprios impostos sobre o que receber."]},
+    {"titulo": "Reembolsos e contestações", "icone": "undo-2", "textos": [
+      "Quem compra pode pedir o dinheiro de volta em até 7 dias. O valor devolvido sai do seu saldo e a taxa da Tzolkin também é devolvida.",
+      "Se o comprador contestar a cobrança no banco e ganhar, o valor é descontado do seu saldo."]},
+    {"titulo": "Análise e permanência", "icone": "scan-eye", "textos": [
+      "Todo app e toda versão nova passam por análise. Aprovar não significa que a Tzolkin garante o app: você responde pelo funcionamento e pelo suporte a quem comprou.",
+      "Podemos recusar ou retirar um app que engane, copie o trabalho de outros, colete dados sem avisar, traga código malicioso ou quebre a lei. Fora casos urgentes, avisamos antes e você pode responder."]},
+    {"titulo": "Dados das pessoas", "icone": "lock", "textos": [
+      "O app só acessa as listas que declarar, e a pessoa vê isso antes de instalar. É proibido enviar dados do gestão para fora ou usá-los para outro fim.",
+      "O que estiver no seu perfil (foto, nome, usuário, bio e links) fica público quando você publicar um app."]},
+    {"titulo": "Mudanças e saída", "icone": "log-out", "textos": [
+      "Se estes termos ou as taxas mudarem, avisamos com 30 dias de antecedência e pedimos um novo aceite. A taxa nova não vale para vendas já feitas.",
+      "Você pode sair quando quiser. Os apps saem da vitrine, quem já comprou continua usando a versão que tem, e o saldo liberado é repassado normalmente."]}
+  ]
+}

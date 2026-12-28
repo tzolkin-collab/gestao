@@ -1,0 +1,57 @@
+{% from "partials/icons.html" import icon %}
+{% from "partials/fields.html" import value %}
+{% set title = db.collection.title.name %}
+{% set icon_field = db.collection.icon_field %}
+{% set group_kind = db.collection.prop(db.view.group_by).kind %}
+{%- macro subtasks(row) -%}
+{%- if row.sub_total %}
+<div class="subtasks">
+  <span class="sub-progress" title="{{ row.sub_done }} de {{ row.sub_total }} subtarefas concluídas"><i style="width: {{ (100 * row.sub_done / row.sub_total) | round | int }}%"></i></span>
+  <span class="sub-count">{{ row.sub_done }}/{{ row.sub_total }}</span>
+</div>
+{%- if row.subrows %}
+<ul class="sub-list">
+  {%- for kid in row.subrows %}
+  <li data-id="{{ kid.record.id }}">
+    {%- if db.view.done or db.collection.done %}<button type="button" class="check small" data-set='{{ dict(db.collection.done) | tojson }}' aria-label="Concluir: {{ kid.cells[title].text or 'Sem título' }}"></button>{% endif -%}
+    <button type="button" class="sub-link" data-open>{{ kid.cells[title].text or "Sem título" }}</button>
+  </li>
+  {%- endfor %}
+</ul>
+{%- endif %}
+{%- endif %}
+{%- if row.parent_title %}<span class="sub-parent">{{ icon("corner-down-right") }}{{ row.parent_title }}</span>{% endif -%}
+{%- endmacro -%}
+<div class="board" data-group="{{ db.view.group_by }}">
+  {% for group in db.groups %}
+  <section class="board-column" data-drop="{{ group.option.value if group.option else '' }}">
+    <header>
+      {% if group.option %}
+      <span class="tag{{ ' pill' if group_kind == 'status' }} tag-{{ group.option.color }}">{% if group_kind == "status" %}<i></i>{% endif %}{{ group.label }}</span>
+      {% else %}
+      <span class="board-unset">{{ group.label }}</span>
+      {% endif %}
+      <span class="count">{{ group.rows | length }}</span>
+    </header>
+    {% for row in group.rows %}
+    <article class="card" draggable="true" tabindex="0" data-id="{{ row.record.id }}" data-open>
+      <h3>{{ record_icon(row.record, db.collection) }}<span>{{ row.cells[title].text or "Sem título" }}</span></h3>
+      {#- As propriedades correm na mesma linha e quebram quando não cabem (antes era uma
+          por linha, e o cartão ficava com o dobro da altura). Prazo vencido de tarefa
+          aberta sai em vermelho, como na lista por prazo. -#}
+      <div class="card-props">
+      {% set clocks = db.card_columns | selectattr("kind", "equalto", "time") | list %}
+      {% set dated = db.card_columns | selectattr("kind", "equalto", "date") | map(attribute="name") | list %}
+      {#- A hora anda com a data: sozinha, caía numa linha só dela. -#}
+      {% for p in db.card_columns if row.cells[p.name].text and not (p.kind == "time" and dated and row.cells[dated[0]].text) and not (p.kind == "money" and not row.cells[p.name].raw) %}
+      {% set late = db.collection.slug == "tarefas" and p.name == "due_on" and row.record.due_on and row.record.due_on < today and row.record.status != "concluida" %}
+      <div class="card-prop{{ ' overdue' if late }}" data-kind="{{ p.kind }}">{{ value(row.cells[p.name]) }}{% if dated and p.name == dated[0] and clocks and row.cells[clocks[0].name].text %}<span class="clock">{{ row.cells[clocks[0].name].text }}</span>{% endif %}</div>
+      {% endfor %}
+      </div>
+      {{ subtasks(row) }}
+    </article>
+    {% endfor %}
+    <button type="button" class="add-row" data-new data-open-after data-defaults='{{ group.defaults | tojson }}'>{{ icon("plus") }}Novo</button>
+  </section>
+  {% endfor %}
+</div>

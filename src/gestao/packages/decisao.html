@@ -1,0 +1,85 @@
+<style>
+  .folha { max-width: 920px; margin: 0 auto; }
+  .pergunta { width: 100%; min-height: 0 !important; margin-bottom: 22px; padding: 0 !important; border: 0 !important; background: none !important; font: 700 clamp(26px, 4vw, 38px)/1.15 var(--font-display) !important; letter-spacing: -0.025em; }
+  .rola { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  td input, th input { width: 100%; min-width: 104px; min-height: 30px !important; padding: 0 !important; border: 0 !important; background: none !important; font-weight: 600 !important; }
+  th input { text-align: center; }
+  .nota5 { display: inline-flex; gap: 3px; }
+  .nota5 button { width: 22px; min-height: 22px; padding: 0; border-radius: 4px; background: var(--bg-hover); box-shadow: none; }
+  .nota5 button.on { background: var(--cor, #3a6fc4); }
+  .peso { --cor: var(--text-2); }
+  tfoot td { border: 0; padding-top: 16px; vertical-align: top; }
+  .total { font: 700 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .ganha .total { color: #3a6fc4; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+  .veredito { padding-top: 18px; border-top: 1px solid var(--line-strong); font-size: 16px; }
+  @media (max-width: 767px) { .nota5 button { width: 26px; min-height: 30px; } }
+</style>
+<div class="folha">
+  <input class="pergunta" id="pergunta" aria-label="O que você precisa decidir" maxlength="90">
+  <div class="rola"><table id="tabela"></table></div>
+  <div class="acoes"><button type="button" id="criterio"><i data-icone="plus"></i>Critério</button><button type="button" id="opcao"><i data-icone="plus"></i>Opção</button><button type="button" id="zerar">Começar outra</button></div>
+  <p class="veredito" id="veredito" aria-live="polite"></p>
+</div>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const novo = (tag, classe = "", texto = "") => Object.assign(document.createElement(tag), { className: classe, textContent: texto });
+  const vazia = () => ({ pergunta: "O que você precisa decidir?", opcoes: ["Opção A", "Opção B"], criterios: [{ nome: "Custo", peso: 3, notas: [3, 3] }, { nome: "Tempo", peso: 3, notas: [3, 3] }] });
+  const exemplo = { pergunta: "Onde abrir o escritório?", opcoes: ["Centro", "Em casa", "Coworking"], criterios: [
+    { nome: "Custo por mês", peso: 5, notas: [2, 5, 4] }, { nome: "Receber clientes", peso: 4, notas: [5, 1, 4] }, { nome: "Tempo no trânsito", peso: 3, notas: [2, 5, 4] }, { nome: "Concentração", peso: 4, notas: [3, 2, 4] }] };
+  let d = JSON.parse(localStorage.getItem("decisao") || "null") || exemplo;
+  const mudou = () => { localStorage.setItem("decisao", JSON.stringify(d)); desenhar(); };
+
+  function cinco(valor, nome, ao, classe = "") {
+    const caixa = novo("span", `nota5 ${classe}`);
+    caixa.setAttribute("role", "group");
+    caixa.setAttribute("aria-label", `${nome}: ${valor} de 5`);
+    for (let n = 1; n <= 5; n++) {
+      const b = novo("button", n <= valor ? "on" : "");
+      b.type = "button";
+      b.setAttribute("aria-label", String(n));
+      b.onclick = () => ao(n);
+      caixa.append(b);
+    }
+    return caixa;
+  }
+  function escrita(valor, nome, ao) {
+    const i = Object.assign(novo("input"), { value: valor, maxLength: 40 });
+    i.setAttribute("aria-label", nome);
+    i.onchange = () => { ao(i.value.trim() || valor); mudou(); };
+    return i;
+  }
+  function linha(tag, celulas) {
+    const tr = novo("tr");
+    tr.append(...celulas.map((c) => { const td = novo(tag); td.append(c); return td; }));
+    return tr;
+  }
+  function desenhar() {
+    $("pergunta").value = d.pergunta;
+    const pesos = d.criterios.reduce((s, c) => s + c.peso, 0) || 1;
+    const totais = d.opcoes.map((_, i) => d.criterios.reduce((s, c) => s + c.peso * c.notas[i], 0) / pesos * 20);
+    const melhor = Math.max(...totais), cabeca = novo("thead"), corpo = novo("tbody"), pe = novo("tfoot");
+    cabeca.append(linha("th", ["", "Importância", ...d.opcoes.map((o, i) => escrita(o, "Nome da opção", (v) => { d.opcoes[i] = v; }))]));
+    corpo.append(...d.criterios.map((c) => linha("td", [
+      escrita(c.nome, "Critério", (v) => { c.nome = v; }),
+      cinco(c.peso, `Importância de ${c.nome}`, (n) => { c.peso = n; mudou(); }, "peso"),
+      ...c.notas.map((nota, i) => cinco(nota, `${c.nome} em ${d.opcoes[i]}`, (n) => { c.notas[i] = n; mudou(); })),
+    ])));
+    const final = linha("td", ["De 0 a 100", "", ...totais.map((t) => novo("span", "total", Math.round(t)))]);
+    totais.forEach((t, i) => { if (t === melhor) final.children[i + 2].className = "ganha"; });
+    pe.append(final);
+    $("tabela").replaceChildren(cabeca, corpo, pe);
+    const ordem = [...totais].sort((a, b) => b - a), folga = Math.round(ordem[0] - ordem[1]), nome = d.opcoes[totais.indexOf(melhor)];
+    $("veredito").textContent = folga < 3 ? "Está quase empatado. O critério que falta escrever costuma ser o que decide." : `${nome} vence por ${folga} pontos.${folga < 10 ? " É pouco: uma nota diferente já muda o resultado." : ""}`;
+    $("opcao").disabled = d.opcoes.length >= 4;
+    $("criterio").disabled = d.criterios.length >= 10;
+  }
+  $("pergunta").onchange = () => { d.pergunta = $("pergunta").value.trim() || d.pergunta; mudou(); };
+  $("criterio").onclick = () => { d.criterios.push({ nome: "Novo critério", peso: 3, notas: d.opcoes.map(() => 3) }); mudou(); };
+  $("opcao").onclick = () => { d.opcoes.push(`Opção ${"ABCD"[d.opcoes.length]}`); d.criterios.forEach((c) => c.notas.push(3)); mudou(); };
+  $("zerar").onclick = () => { d = vazia(); mudou(); };
+  desenhar();
+</script>

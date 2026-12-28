@@ -1,0 +1,196 @@
+/* Tabela */
+
+.table-scroll { overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+
+.db-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.db-table th, .db-table td { height: 34px; padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); text-align: left; font-weight: 400; }
+.db-table th:last-child, .db-table td:last-child { border-right: 0; }
+
+.db-table th a, .th-static { display: flex; align-items: center; gap: 6px; height: 33px; padding: 0 8px; color: var(--text-2); }
+.db-table th a:hover { background: var(--bg-hover); }
+.db-table th span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sort-desc { transform: rotate(180deg); }
+
+.title-cell { position: relative; font-weight: 500; }
+.title-cell .field { font-weight: 500; }
+.open-btn { position: absolute; right: 6px; top: 5px; display: none; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border-radius: 4px; background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); font-size: 12px; font-weight: 500; }
+tr:hover .open-btn, .open-btn:focus-visible { display: flex; }
+.open-btn:hover { color: var(--text); }
+.open-btn .icon { width: 13px; height: 13px; }
+
+/* Sub-itens: a árvore dentro da tabela, como no Notion */
+.db-table[data-nest] .title-wrap { padding-left: calc(16px + var(--depth, 0) * 22px); }
+.row-grip { position: absolute; left: 1px; top: 9px; display: none; width: 14px; height: 16px; color: var(--text-3); cursor: grab; }
+.row-grip .icon { width: 14px; height: 14px; }
+tr:hover .row-grip { display: block; }
+.tree-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 2px; border-radius: 4px; color: var(--text-3); }
+button.tree-toggle:hover { background: var(--bg-hover); color: var(--text); }
+.tree-toggle .icon { width: 13px; height: 13px; transition: transform 120ms ease-out; }
+.tree-toggle[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.child-btn { position: absolute; right: 72px; top: 5px; display: none; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; background: var(--bg-card); box-shadow: var(--shadow-card); color: var(--text-2); }
+tr:hover .child-btn, .child-btn:focus-visible { display: flex; }
+.child-btn:hover { color: var(--text); }
+.child-btn .icon { width: 13px; height: 13px; }
+.db-table tr.dragging { opacity: 0.45; }
+.db-table tbody tr.over td { background: var(--bg-hover); box-shadow: inset 0 -2px 0 var(--accent); }
+.add-row.over { background: var(--bg-hover); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+@media (prefers-reduced-motion: reduce) { .tree-toggle .icon { transition: none; } }
+
+.db-table tfoot td { border-right: 0; }
+.add-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 33px; padding: 0 8px; color: var(--text-3); text-align: left; }
+.add-row:hover { background: var(--bg-hover); color: var(--text-2); }
+.sums td { border-bottom: 0; padding: 0 8px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sums td:first-child { text-align: left; }
+.sum-label { color: var(--text-3); font-size: 12px; margin-right: 4px; }
+
+/* Quadro */
+
+.board { display: flex; align-items: flex-start; gap: 12px; padding: 14px var(--gutter) 0; margin-inline: calc(var(--gutter) * -1); overflow-x: auto; }
+.board-column { width: 264px; flex: none; padding: 2px; border-radius: 8px; }
+.board-column.over { background: var(--bg-hover); }
+.board-column header { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 4px; margin-bottom: 4px; }
+.board-unset { color: var(--text-2); font-weight: 500; }
+.count { color: var(--text-3); }
+
+.card { padding: 10px 10px 8px; margin-bottom: 6px; border-radius: 6px; background: var(--bg-card); box-shadow: var(--shadow-card); cursor: pointer; }
+.card:hover { background: color-mix(in srgb, var(--bg-card) 96%, var(--text)); }
+.card.dragging { opacity: 0.4; }
+.card h3 { font-size: 14px; font-weight: 500; line-height: 1.4; margin-bottom: 6px; overflow-wrap: anywhere; }
+.card-prop { display: flex; min-height: 24px; align-items: center; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.card-props { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.card-props:empty { display: none; }
+.card-prop { min-width: 0; max-width: 100%; font-size: 13px; }
+.card-prop > .clock { margin-left: 4px; white-space: nowrap; }
+.card-prop.overdue { color: var(--danger); }
+/* Texto longo (uma nota, um link) segue numa linha só dele. */
+.card-prop[data-kind="text"], .card-prop[data-kind="url"], .card-prop[data-kind="progress"], .card-prop[data-kind="relations"], .card-prop[data-kind="tags"] { flex-basis: 100%; }
+.board .add-row { border-radius: 6px; }
+
+/* Lista por prazo */
+
+.row-prop { display: flex; flex: none; max-width: 180px; }
+/* Colunas da lista por prazo: cada tipo de propriedade com a mesma largura em todas as
+   linhas, para status, prioridade, responsável e hora não dançarem de uma linha à outra. */
+.deadline .row-prop[data-kind="status"] { min-width: 104px; }
+.deadline .row-prop[data-kind="select"] { min-width: 64px; }
+.deadline .row-prop[data-kind="relation"] { min-width: 76px; }
+.deadline .row-prop[data-kind="time"] { min-width: 36px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.deadline .row-date { min-width: 116px; text-align: right; }
+.task-figures { margin: 0 0 20px; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 860px; }
+.view-filters { margin: 10px 0 14px; }
+.deadline { max-width: 980px; }
+.deadline-group { margin-top: 28px; }
+.deadline-group header { display: flex; align-items: baseline; gap: 8px; padding: 0 6px 6px; border-bottom: 1px solid var(--line); }
+.deadline-group h2 { font-size: 14px; font-weight: 600; }
+.deadline-group .add-row { border-radius: 4px; }
+.deadline-group li:last-child { border-bottom: 0; }
+
+/* Painel lateral */
+
+.peek { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-peek); width: min(var(--peek-width, 560px), 100vw); background: var(--bg); box-shadow: var(--shadow-pop); transform: translateX(105%); transition: transform 160ms ease-out; overflow-y: auto; }
+.peek.open { transform: none; }
+.peek-bar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 10px; position: sticky; top: 0; background: var(--bg); }
+.peek-body { padding: 24px clamp(20px, 6vw, 48px) 80px; }
+/* O título aparece inteiro, em quantas linhas precisar. */
+.peek-body > textarea.title-field { display: block; field-sizing: content; overflow: hidden; resize: none; white-space: pre-wrap; overflow-wrap: anywhere; text-overflow: clip; }
+.peek-body > .field:first-child { font-size: 24px; font-weight: 700; line-height: 1.3; min-height: 48px; padding: 0; margin-bottom: 14px; }
+.peek-body > .field:first-child:focus-visible { box-shadow: none; }
+
+.props { padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.prop { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; min-height: 34px; }
+.prop dt { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.prop .field { border-radius: 4px; }
+.prop .field:hover { background: var(--bg-hover); }
+.prop .field.num { text-align: left; justify-content: flex-start; }
+.prop .field.static:hover { background: none; }
+
+.notes { display: block; min-height: 180px; padding: 4px 0; font-size: 16px; line-height: 1.5; white-space: pre-wrap; resize: none; field-sizing: content; }
+.notes:focus-visible { box-shadow: none; }
+
+/* Contexto da IA no painel lateral */
+.ai-context { margin: 20px 0 8px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-card); }
+.ai-context header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.ai-context h3 { font-size: 13px; font-weight: 600; }
+.ai-context .markdown { max-width: none; font-size: 13px; line-height: 1.6; max-height: 460px; overflow: auto; }
+.ai-context .markdown h1 { font-size: 16px; margin-top: 0; }
+.ai-context .markdown h2 { font-size: 14px; margin-top: 1em; }
+.text-btn.on { background: var(--bg-active); }
+
+/* Subtarefas dentro do cartão (quadro) e da linha (por prazo): progresso e lista curta. */
+.subtasks { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.sub-progress { position: relative; flex: 1; max-width: 120px; height: 4px; border-radius: 2px; background: var(--bg-active); overflow: hidden; }
+.sub-progress i { position: absolute; inset: 0 auto 0 0; background: var(--green, #3d9a5b); border-radius: 2px; }
+.sub-list { display: flex; flex-direction: column; gap: 1px; margin: 6px 0 0; padding: 0; list-style: none; }
+.sub-list li { display: flex; align-items: center; gap: 4px; min-height: 24px; }
+.sub-list .check.small { width: 14px; height: 14px; margin: 0 2px 0 0; }
+.sub-link { flex: 1; min-width: 0; padding: 2px 4px; border-radius: 4px; color: var(--text-2); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-link:hover { background: var(--bg-hover, var(--bg-active)); color: var(--text); }
+.sub-parent { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--text-3); font-size: 12px; }
+.sub-parent .icon { width: 12px; height: 12px; }
+.deadline .rows > li { flex-wrap: wrap; }
+/* min-width 0: uma subtarefa de nome longo encurta com "…" em vez de alargar a lista. */
+.row-subs { flex-basis: 100%; min-width: 0; padding: 0 8px 8px 34px; }
+.rows .sub-list li { min-height: 24px; border-bottom: 0; }
+.row-subs .subtasks { margin-top: 0; }
+
+/* Título longo no cartão: até 3 linhas; o resto abre na ficha. */
+.card h3 > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Página do registro editada na própria ficha. */
+.peek-page > header { display: flex; align-items: center; gap: 6px; }
+.peek-page > header h3 { margin-right: auto; }
+.peek-page-editor { min-height: 160px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: text; }
+.peek-page-editor:focus-within { border-color: var(--accent); }
+.peek-page-editor.note-live .cm-editor { font-size: 14px; }
+.peek-page-status { font-size: 12px; color: var(--text-3); }
+.peek-page-empty { cursor: text; }
+.peek-page-body { cursor: text; }
+#menu .menu-item.danger { color: var(--danger); }
+
+/* Botão de IA na linha da tarefa: delega ao Claude Code, ao Antigravity ou aos dois. */
+.ai-pick { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; margin: 0 4px; border-radius: 50%; color: var(--text-2); box-shadow: inset 0 0 0 1px var(--line); }
+.ai-pick svg { width: 14px; height: 14px; }
+.ai-pick:hover, .ai-pick:focus-visible { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); outline: none; }
+.ai-pick.has-session { color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent); }
+.ai-pick.running { color: var(--accent-fg); background: var(--accent); box-shadow: none; }
+.ai-pick.small { width: 20px; height: 20px; margin: 0 0 0 2px; }
+.ai-pick.small svg { width: 11px; height: 11px; }
+.sub-list .ai-pick.small { opacity: 0; }
+.sub-list li:hover .ai-pick.small, .sub-list .ai-pick.small:focus-visible, .sub-list .ai-pick.small.has-session { opacity: 1; }
+@media (hover: none) { .sub-list .ai-pick.small { opacity: 1; } }
+.menu.ai-menu { min-width: 260px; }
+.ai-menu .menu-title { padding: 6px 8px 4px; color: var(--text-2); font-size: 12px; }
+.ai-menu-agent { gap: 8px; }
+.ai-menu-box { flex: none; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--text-3); }
+.ai-menu-agent.on .ai-menu-box { background: var(--link); box-shadow: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 7.2 6 9.6l4.5-5'/%3E%3C/svg%3E"); }
+.ai-menu-hint { margin: 6px 8px 8px; color: var(--text-2); font-size: 12px; line-height: 1.4; white-space: normal; }
+.ai-menu-go { width: calc(100% - 8px); margin: 6px 4px 4px; justify-content: center; }
+.ai-menu-agent::after { content: none !important; }
+/* Tabela vazia: uma linha dizendo que não há nada, em vez de só o cabeçalho. */
+.db-table .empty-row td { height: 44px; padding-left: 42px; color: var(--text-3); font-size: 13.5px; }
+
+/* Tabela, segundo passo: menos grade, mais leitura. As linhas verticais saem (as colunas
+   se leem pelo alinhamento e pelo cabeçalho), a linha ganha altura e um realce ao passar
+   o mouse, e o cabeçalho fica menor e mais apagado que o conteúdo. */
+.db-table th, .db-table td { height: 38px; border-right: 0; }
+.db-table thead th { border-bottom-color: var(--line-strong); }
+.db-table th a, .th-static { height: 37px; padding: 0 10px; color: var(--text-3); font-size: 12.5px; }
+.db-table th a:hover { color: var(--text-2); }
+.db-table th .icon { width: 13px; height: 13px; }
+.db-table tbody tr:hover td { background: color-mix(in srgb, var(--bg-hover) 55%, transparent); }
+.db-table td .rel { text-decoration-color: transparent; }
+/* Nome que não cabe na coluna termina em reticências (o último encolhe, os outros ficam
+   inteiros). Precisa ser bloco: num flex o texto solto é cortado seco. */
+.db-table td .tags .rel.with-glyph:last-child { flex: 0 1 auto; min-width: 16px; }
+/* Quatro pessoas ou mais: só as fotos, que cabem todas (o nome fica na dica). */
+.db-table td .tags:has(> .rel.with-glyph:nth-child(4)) > .rel.with-glyph { flex: none; width: 18px; }
+.db-table td .tags:has(> .rel.with-glyph:nth-child(4)) > .rel.with-glyph > :is(.glyph, .rel-initials) { width: 18px; height: 18px; }
+.db-table td .tags:has(> .rel.with-glyph:nth-child(4)) > .rel.with-glyph > span:not(.glyph) { display: none; }
+.db-table td .rel:hover { text-decoration-color: var(--line-strong); }
+.add-row { height: 37px; padding: 0 10px; }
+/* O botão de colunas com ajuste feito: marcado, sem o contorno preto. */
+.toolbar .btn { box-shadow: none; background: var(--bg-hover); }
+.toolbar .btn:hover:not(:disabled) { background: var(--bg-active); }
+.toolbar .btn.on { box-shadow: none; color: var(--text); }
+/* Coluna de dinheiro: o título fica à direita, em cima dos números. */
+.db-table th:is([data-kind="money"], [data-kind="number"]) :is(a, .th-static) { justify-content: flex-end; }

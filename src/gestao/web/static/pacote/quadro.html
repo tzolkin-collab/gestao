@@ -1,0 +1,29 @@
+<style>
+  body { padding: 24px; }
+  h1 { font-size: 24px; }
+  .quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 14px; overflow-x: auto; }
+  .coluna > p { margin-bottom: 10px; }
+  .cartao { margin-bottom: 8px; padding: 11px 12px; border-radius: 8px; background: var(--bg-card, var(--bg)); box-shadow: var(--shadow-card); }
+  .cartao b { display: block; font-weight: 600; }
+  .cartao span { display: block; margin-top: 3px; color: var(--text-2); font-size: 13px; }
+</style>
+<h1 id="nome"></h1>
+<div class="quadro" id="quadro"></div>
+<script type="module">
+  // A primeira lista do pacote como quadro, para quem está experimentando no Marketplace.
+  const novo = (tag, classe = "", texto = "") => Object.assign(document.createElement(tag), { className: classe, textContent: texto });
+  const { nome, campos, registros } = await gestao.listar("*");
+  const grupo = campos.find((c) => c.tipo === "status") || campos.find((c) => c.opcoes.length);
+  document.getElementById("nome").textContent = nome;
+  const colunas = grupo ? grupo.opcoes : [{ valor: null, nome: "Todos", cor: "gray" }];
+  document.getElementById("quadro").append(...colunas.map((o) => {
+    const coluna = novo("section", "coluna"), topo = novo("p");
+    topo.append(novo("span", `etiqueta cor-${o.cor}`, o.nome));
+    coluna.append(topo, ...registros.filter((r) => !grupo || r.valores[grupo.chave] === o.valor).map((r) => {
+      const cartao = novo("div", "cartao");
+      cartao.append(novo("b", "", r.titulo), ...campos.filter((c) => c !== grupo && c.tipo !== "title" && r.textos[c.chave]).slice(0, 3).map((c) => novo("span", "", r.textos[c.chave])));
+      return cartao;
+    }));
+    return coluna;
+  }));
+</script>

@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/partner.html" import button as partner_button %}
+{% block title %}Marketplace{% endblock %}
+{% block crumb %}{{ icon("store") }}<span>Marketplace</span>{% endblock %}
+
+{# A capa: a imagem que vem com o app ou, no que veio de fora, uma cor e o ícone dele. #}
+{% macro cover(p) %}
+<span class="store-cover">
+  {% if p.key in covers %}<img src="/static/vitrine/{{ p.key }}.webp?v={{ asset_version() }}" alt="" loading="lazy" decoding="async" width="1280" height="800">
+  {% else %}<span class="store-blank tone-{{ p.key | length % 6 }}">{{ mark("", p.spec.icone) }}</span>{% endif %}
+</span>
+{% endmacro %}
+
+{% macro card(p, big=false) %}
+<a class="store-card{% if big %} big{% endif %}" href="#{{ p.key }}" data-store-open="{{ p.key }}">
+  {{ cover(p) }}
+  <b>{{ p.spec.nome }}</b>
+  <span>{% if p.waiting %}{{ "Atualização" if p.installed else "Espera o seu sim" }}{% elif p.installed %}{{ "Instalado" if p.on else "Desligado" }}{% else %}{{ p.spec.descricao or p.spec.autor }}{% endif %}</span>
+</a>
+{% endmacro %}
+
+{% block content %}
+<div class="page narrow store"{% if aba == 'partes' and not on_phone %} data-modules{% endif %}>
+  <header class="store-head">
+    <h1 class="page-title">Marketplace</h1>
+    <div>{% if partners %}{{ partner_button(profile, signature, accepted) }}{% endif %}{% if not on_phone %}<button type="button" class="btn-primary" data-store-new>Criar app</button>{% endif %}</div>
+  </header>
+  <nav class="page-tabs" aria-label="Marketplace">
+    {% for key, name in (("explorar", "Explorar"), ("instalados", "Instalados"), ("partes", "Partes do app")) %}
+    <a href="/marketplace{% if key != 'explorar' %}?aba={{ key }}{% endif %}"{% if aba == key %} aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if aba == "explorar" %}
+  {% if shelves.waiting %}
+  <section class="store-shelf">
+    <header><h2>Esperam o seu sim</h2><p>Abra, experimente e decida se entra no seu gestão.</p></header>
+    <div class="store-grid">{% for p in shelves.waiting %}{{ card(p) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <div class="store-hero" data-store-hero tabindex="0" role="region" aria-label="Destaques">
+    {% for item in shelves.featured %}
+    {% set p = item.app %}
+    <article style="--tone: {{ item.cor }}">
+      <div>
+        <h2>{{ p.spec.nome }}</h2>
+        <p>{{ p.spec.descricao }}</p>
+        <a class="store-open" href="#{{ p.key }}" data-store-open="{{ p.key }}">Experimentar</a>
+      </div>
+      {{ cover(p) }}
+    </article>
+    {% endfor %}
+  </div>
+
+  {% for section in shelves.sections %}
+  <section class="store-shelf">
+    <header><h2>{{ section.nome }}</h2><p>{{ section.frase }}</p></header>
+    <div class="store-grid {{ 'mosaic' if section.apps | length == 3 else 'pairs' }}{% if loop.index is even %} flip{% endif %}">
+      {% for p in section.apps %}{{ card(p, loop.first and section.apps | length == 3) }}{% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if shelves.yours %}
+  <section class="store-shelf">
+    <header><h2>Seus apps</h2><p>Os que você criou ou trouxe de um arquivo.</p></header>
+    <div class="store-grid">{% for p in shelves.yours %}{{ card(p) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section class="store-shelf store-claude">
+    <header><h2>Viu algo bom no Claude?</h2>
+      <p>A galeria do Claude abre no site deles. Lá, use “Criar sua versão” e traga o arquivo da sua para cá.</p></header>
+    <div>
+      <a class="btn" href="https://claude.ai/explore" target="_blank" rel="noopener">Abrir a galeria do Claude</a>
+      {% if not on_phone %}<a class="btn" href="/marketplace/importar">Trazer uma página</a>{% endif %}
+    </div>
+  </section>
+
+  {% elif aba == "instalados" %}
+  {% if shelves.installed %}
+  <ul class="rows">
+    {% for p in shelves.installed %}
+    <li class="integration module package">
+      <a class="store-thumb" href="#{{ p.key }}" data-store-open="{{ p.key }}" aria-label="Detalhes de {{ p.spec.nome }}">{{ cover(p) }}</a>
+      <div>
+        <p class="row-title" id="pacote-{{ p.key }}">{{ p.spec.nome }}{% if p.waiting %} <span class="tag tag-yellow">Atualização</span>{% endif %}</p>
+        <p class="row-meta">{{ p.spec.descricao }}</p>
+        {% if p.on %}<p><a class="text-btn" href="{{ ('/pagina/' ~ p.key) if p.spec.pagina is defined else ('/c/' ~ p.spec.listas[0].chave) }}">Abrir</a></p>{% endif %}
+      </div>
+      {% if on_phone %}<span class="tag {{ 'tag-green' if p.on else 'tag-gray' }}">{{ "Ligado" if p.on else "Desligado" }}</span>
+      {% else %}<label class="switch"><input type="checkbox" role="switch" data-package="{{ p.key }}" aria-labelledby="pacote-{{ p.key }}"{% if p.on %} checked{% endif %}><span></span></label>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="note">Nada instalado ainda. Em <a href="/marketplace">Explorar</a>, abra um app para experimentar com dados de exemplo.</p>
+  {% endif %}
+  {% endif %}
+
+  {% if aba == "partes" %}
+  <p class="note">Ligue só as partes do gestão que você usa.</p>
+  {% if on_phone %}<p class="note">Para ligar ou desligar, abra esta página no PC.</p>
+  {% else %}<p class="note" data-modules-off{% if running %} hidden{% endif %}>O app do PC não está aberto, então as chaves abaixo não mudam agora. Abra o gestão pelo atalho.</p>{% endif %}
+  {% for group, modules in groups %}
+  <section class="block">
+    <header class="block-head"><h2>{{ group }}</h2></header>
+    <ul class="rows">
+      {% for m in modules %}
+      <li class="integration module">
+        <span class="mark">{{ mark("", m.icon) }}</span>
+        <div>
+          <p class="row-title" id="modulo-{{ m.key }}">{{ m.label }}</p>
+          <p class="row-meta">{{ m.about }}</p>
+        </div>
+        {% if on_phone %}
+        <span class="tag {{ 'tag-green' if on[m.key] else 'tag-gray' }}">{{ "Ligado" if on[m.key] else "Desligado" }}</span>
+        {% else %}
+        <label class="switch"><input type="checkbox" role="switch" data-module="{{ m.key }}" aria-labelledby="modulo-{{ m.key }}"{% if on[m.key] %} checked{% endif %}{% if not running %} disabled{% endif %}><span></span></label>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% endif %}
+</div>
+
+{# Um app aberto: a tela funcionando à esquerda e, à direita, o que ele é e o que alcança. #}
+{% for p in packages %}
+{% set s = p.spec %}
+{% set site = s.pagina.endereco if s.pagina is defined else none %}
+<dialog class="store-app" data-store-app="{{ p.key }}" aria-labelledby="app-{{ p.key }}">
+  <div class="store-stage">
+    {% if site %}{{ cover(p) }}
+    {% else %}<p>Experimente à vontade: os dados são de exemplo e nada é salvo.</p>
+    <iframe data-store-frame title="{{ s.nome }}, com dados de exemplo" sandbox="allow-scripts allow-forms"></iframe>{% endif %}
+  </div>
+  <aside>
+    <button type="button" class="icon-btn store-close" data-store-close aria-label="Fechar">{{ icon("close") }}</button>
+    <p class="store-by">{{ mark("", s.icone) }}<span>{{ s.autor or "Sem autor" }}<small>Versão {{ s.versao }}</small></span></p>
+    <h2 id="app-{{ p.key }}">{{ s.nome }}</h2>
+    <p>{{ s.descricao }}</p>
+    <div class="store-acts">
+      {% if p.on and not p.waiting %}<a class="btn-primary" href="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">Abrir</a>
+      {% elif on_phone %}<p class="note">Para instalar, abra esta página no PC.</p>
+      {% elif p.waiting or not p.installed %}<button type="button" class="btn-primary" data-package-do="install" data-key="{{ p.key }}" data-goto="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">{{ "Atualizar" if p.installed else "Instalar" }}</button>
+      {% else %}<p class="note">Está desligado. Ligue em <a href="/marketplace?aba=instalados">Instalados</a>.</p>{% endif %}
+      {% if not site %}<a class="btn" href="/ia?escreva={{ ('Leia o pacote `' ~ p.key ~ '` com a ferramenta pacotes e crie a minha versão dele, com outra chave e outro nome. O que eu quero de diferente: ') | urlencode }}#nova">Criar sua versão</a>{% endif %}
+    </div>
+    {% if p.waiting %}<p class="tag tag-yellow">{{ "Atualização" if p.installed else "Espera o seu sim" }}</p>{% endif %}
+
+    <h3>O que ele alcança</h3>
+    <ul class="store-facts">
+      {% for a in p.access %}<li>{% if a.site %}{{ icon("globe") }}Abre {{ a.site }}{% else %}{{ icon("pencil" if a.write else "eye") }}{{ "Lê e muda" if a.write else "Só lê" }} {{ a.list.label }}{% endif %}{% if a.new %} <span class="tag tag-yellow">novo</span>{% endif %}</li>{% endfor %}
+      {% if site %}<li>{{ icon("eye-off") }}Tem conta própria e não lê nada do seu gestão</li>
+      {% else %}{% if not p.access %}<li>{{ icon("eye-off") }}{{ "Só as listas dele" if s.listas else "Não lê nada do seu gestão" }}</li>{% endif %}<li>{{ icon("lock") }}Não usa a internet</li>{% endif %}
+    </ul>
+    {% if s.listas or s.instrucoes %}
+    <h3>O que ele traz</h3>
+    {% for list in s.listas %}
+    <p class="package-list">{{ icon(list.icone) }}{% if p.on and not p.waiting %}<a href="/c/{{ list.chave }}">{{ list.nome }}</a>{% else %}<b>{{ list.nome }}</b>{% endif %}</p>
+    <ul class="package-fields">{% for f in list.campos %}<li>{{ icon(kinds[f.tipo]) }}{{ f.nome }}</li>{% endfor %}</ul>
+    {% endfor %}
+    {% if s.instrucoes %}<details class="fold"><summary>O que a IA vai seguir</summary><p class="row-meta">{{ s.instrucoes }}</p></details>{% endif %}
+    {% endif %}
+    {% if not on_phone %}
+    <div class="package-acts">
+      <a class="text-btn" href="/api/packages/{{ p.key }}.json" download="{{ p.key }}.json">{{ icon("download") }}Baixar</a>
+      {% if p.own_draft %}<button type="button" class="text-btn" data-package-do="discard" data-key="{{ p.key }}">{{ icon("close") }}Descartar proposta</button>{% endif %}
+      {% if p.installed %}<button type="button" class="text-btn danger" data-package-do="remove" data-key="{{ p.key }}" data-sure="Remover {{ s.nome }}?{% if p.count %} {{ p.count }} {{ 'registro será apagado' if p.count == 1 else 'registros serão apagados' }}, sem volta.{% endif %}">{{ icon("trash") }}Remover</button>{% endif %}
+    </div>
+    {% endif %}
+    {% if not on_phone and not site %}
+    <details class="fold store-export"><summary>Levar para o Claude</summary>
+      <ol>
+        <li><a class="btn" href="/api/packages/{{ p.key }}.html" download="{{ p.key }}.html">{{ icon("download") }}Baixar o app em HTML</a></li>
+        <li><a href="https://claude.ai/new" target="_blank" rel="noopener">Abra uma conversa no Claude</a>, anexe o arquivo e envie este pedido:
+          <button type="button" class="btn" data-store-copy="Publique o arquivo HTML anexado como artefato, sem mudar nada nele. O título é “{{ s.nome }}”.">{{ icon("copy") }}Copiar o pedido</button></li>
+        <li>O artefato nasce privado. Para outras pessoas verem, compartilhe pela página dele.</li>
+      </ol>
+      <p class="row-meta">O arquivo leva só os dados de exemplo. Os seus registros não saem daqui, e lá o app não se liga ao gestão.</p>
+    </details>
+    {% endif %}
+    <h3>Mais apps</h3>
+    <ul class="store-more">
+      {% for other in packages if other.key != p.key %}{% if loop.index <= 5 %}
+      <li><a href="#{{ other.key }}" data-store-open="{{ other.key }}">{{ cover(other) }}<span>{{ other.spec.nome }}<small>{{ other.spec.autor }}</small></span></a></li>
+      {% endif %}{% endfor %}
+    </ul>
+  </aside>
+</dialog>
+{% endfor %}
+
+{% if not on_phone %}
+<dialog class="store-new" data-store-create aria-labelledby="criar-app">
+  <header><h2 id="criar-app">Criar app</h2><button type="button" class="icon-btn" data-store-close aria-label="Fechar">{{ icon("close") }}</button></header>
+  <form action="/ia#nova" method="get">
+    <label><span>Diga o que você quer e a IA monta</span><textarea name="escreva" rows="3" required>Monte um pacote do Marketplace, com tela própria e exemplos{% if signature %}, com {{ signature }} como autor{% endif %}, para eu </textarea></label>
+    <button type="submit" class="btn-primary">Abrir no chat</button>
+  </form>
+  <div class="store-bring">
+    <h3>Trazer uma página pronta</h3>
+    <p class="row-meta">Um artefato do Claude, uma página .html ou o .json de um pacote. Você experimenta antes de instalar.</p>
+    <a class="btn" href="/marketplace/importar">{{ icon("upload") }}Trazer uma página</a>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

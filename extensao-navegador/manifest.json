@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Tzolkin Agentes",
+  "version": "0.2.0",
+  "description": "Deixa os agentes da Tzolkin Gestão (Claude Code e Antigravity) usarem este navegador, site por site, com a sua aprovação.",
+  "minimum_chrome_version": "120",
+  "permissions": ["tabs", "tabGroups", "scripting", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Tzolkin Agentes", "default_popup": "popup.html" }
+}

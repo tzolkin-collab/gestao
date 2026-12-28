@@ -1,0 +1,53 @@
+{#- Ícones de traço, 16px. `icon(nome)` devolve um SVG que herda a cor do texto. -#}
+{%- set _paths = {
+  "search": "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.3 10.3 14 14",
+  "home": "M2.5 7.5 8 3l5.5 4.5V13H10V9.5H6V13H2.5z",
+  "check": "M3 2.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5zM5 8.2l2.1 2.1L11 6",
+  "chart": "M3 13.5V8.5M8 13.5v-11M13 13.5v-7",
+  "list": "M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01",
+  "folder": "M2 4.5h4L7.5 6H14v6.5H2z",
+  "plug": "M6 2v3M10 2v3M4.5 5h7v2.5a3.5 3.5 0 0 1-7 0zM8 11v3",
+  "monitor": "M2.5 3h11v7.5h-11zM6 13.5h4M8 10.5v3",
+  "plus": "M8 3v10M3 8h10",
+  "chat": "M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z",
+  "repeat": "M2.5 7V6a2 2 0 0 1 2-2h8M10.5 2l2 2-2 2M13.5 9v1a2 2 0 0 1-2 2h-8M5.5 14l-2-2 2-2",
+  "table": "M2.5 3.5h11v9h-11zM2.5 6.5h11M6.5 6.5v6",
+  "board": "M2.5 3h3v10h-3zM6.5 3h3v6h-3zM10.5 3h3v8h-3z",
+  "close": "M4 4l8 8M12 4l-8 8",
+  "theme": "M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z",
+  "page": "M4 2.5h5l3 3v8H4zM9 2.5v3h3",
+  "trash": "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5",
+  "menu": "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
+  "expand": "M9.5 3H13v3.5M13 3 8.8 7.2M6.5 13H3V9.5M3 13l4.2-4.2",
+  "collapse": "M5 3.5 9.5 8 5 12.5M9 3.5 13.5 8 9 12.5",
+  "title": "M3 12.5 6 3.5l3 9M4 9.5h4M11 7.5h2.5v5M13.5 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z",
+  "text": "M3 4h10M3 8h10M3 12h6",
+  "long_text": "M3 4h10M3 8h10M3 12h6",
+  "select": "M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM5.5 7 8 9.5 10.5 7",
+  "status": "M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 5v3l2 1.5",
+  "date": "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3",
+  "time": "M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 4.8V8h2.6",
+  "money": "M8 2v12M11 5.2C10.5 4.2 9.4 3.7 8 3.7c-1.7 0-3 .8-3 2.2 0 3 6 1.4 6 4.3 0 1.4-1.3 2.3-3 2.3-1.5 0-2.7-.6-3.2-1.7",
+  "relation": "M5 11 11 5M6.5 5H11v4.5",
+  "number": "M3 6h10.5M2.5 10H13M6.5 2.5l-1.5 11M11 2.5l-1.5 11",
+  "progress": "M3 13.5V8.5M8 13.5v-11M13 13.5v-7",
+  "target": "M8 13.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "alert": "M8 2.5 14 13H2zM8 6.5v3M8 11.2h.01",
+  "drive": "M6 2.5h4l4.5 7.5-2 3.5h-9l-2-3.5zM6 2.5l4.5 7.5M1.5 10h9M10 2.5 5.5 10",
+  "left": "M9.5 3.5 5 8l4.5 4.5",
+  "timeline": "M2 8h12M4.5 8a1.5 1.5 0 1 0 0-.01M8 4.5V8M11.5 8v3.5M6.5 4.5h3M10 11.5h3",
+  "right": "M6.5 3.5 11 8l-4.5 4.5",
+  "sort": "M8 12.5v-9M4.5 7 8 3.5 11.5 7",
+  "smile": "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM5.5 9.5s.9 1.3 2.5 1.3 2.5-1.3 2.5-1.3M6 6.3h.01M10 6.3h.01",
+  "relations": "M4.5 11.5 11 5M6 4.5h5.5V10",
+  "tags": "M2.5 2.5h5l6 6-5 5-6-6zM5.2 5.2h.01",
+  "url": "M6.8 9.2a2.5 2.5 0 0 0 3.6 0l2.2-2.2a2.5 2.5 0 0 0-3.6-3.6l-.6.6M9.2 6.8a2.5 2.5 0 0 0-3.6 0L3.4 9a2.5 2.5 0 0 0 3.6 3.6l.6-.6",
+} -%}
+{#- Nomes fora desta lista vêm da biblioteca Lucide (static/vendor/lucide.json). -#}
+{%- macro icon(name, class="") -%}
+{%- if name in _paths -%}
+<svg class="icon {{ class }}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ _paths[name] }}"/></svg>
+{%- else -%}
+{{ lucide_svg(name, class) }}
+{%- endif -%}
+{%- endmacro -%}

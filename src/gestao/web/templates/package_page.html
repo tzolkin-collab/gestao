@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}{{ spec.pagina.nome }}{% endblock %}
+{% block crumb %}{{ icon(spec.pagina.icone) }}<span>{{ spec.pagina.nome }}</span>{% endblock %}
+
+{% block content %}
+{% if spec.pagina.endereco %}
+{# Outro site, na origem dele: não alcança o gestão nem tira a janela daqui. #}
+<iframe class="package-page" data-package-page="{{ key }}" title="{{ spec.pagina.nome }}" src="{{ spec.pagina.endereco }}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox" allow="clipboard-write; fullscreen"></iframe>
+{% else %}
+{# Sem `allow-same-origin`: a tela do pacote não tem a origem do gestão (package_page.py). #}
+<iframe class="package-page" data-package-page="{{ key }}" title="{{ spec.pagina.nome }}" sandbox="allow-scripts allow-forms"></iframe>
+{% endif %}
+{% endblock %}

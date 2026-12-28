@@ -1,0 +1,56 @@
+/* Biblioteca: conversas, notas, apps e agendados numa lista só. */
+
+.page-tabs button { flex: none; padding: 8px 0 10px; margin-bottom: -1px; border-bottom: 1.5px solid transparent; color: var(--text-2); }
+.page-tabs button:hover { color: var(--text); }
+.page-tabs button[aria-selected="true"] { border-color: var(--text); color: var(--text); font-weight: 500; }
+
+.library { width: 100%; min-width: 0; max-width: 900px; }
+.library .page-tabs { margin-bottom: 18px; }
+.library-new { position: relative; }
+.library-new summary { display: flex; align-items: center; list-style: none; cursor: pointer; }
+.library-new summary::-webkit-details-marker { display: none; }
+.library-new > div { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; min-width: 180px; padding: 5px; border-radius: 10px; background: var(--bg-card, var(--bg)); box-shadow: var(--shadow-pop); }
+.library-new a { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 6px; color: var(--text); }
+.library-new a:hover { background: var(--bg-hover); }
+
+.library-tools { display: flex; gap: 8px; margin-bottom: 26px; }
+.library-search { display: flex; flex: 1; align-items: center; gap: 9px; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text-2); }
+.library-search:focus-within { border-color: var(--focus); }
+.library-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; outline: none; }
+.library-search kbd { color: var(--text-3); font: inherit; font-size: 12px; }
+.library-tools select { max-width: 190px; height: 36px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; text-overflow: ellipsis; }
+
+.library section + section { margin-top: 26px; }
+.library section h2 { margin-bottom: 4px; color: var(--text-2); font-size: 13px; font-weight: 500; }
+.library ul { margin: 0 -10px; padding: 0; list-style: none; }
+.library li a { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 7px 10px; border-radius: 10px; color: var(--text); }
+.library li a:hover { background: var(--bg-hover); }
+.library-mark { display: grid; flex: none; place-items: center; width: 20px; color: var(--text-2); }
+.library-mark :is(svg, .icon) { width: 18px; height: 18px; }
+.library-name { flex: 1; min-width: 0; }
+.library-name b { display: block; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.library-name small { display: block; overflow: hidden; color: var(--text-2); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.library-name small > * + *::before { content: "·"; margin: 0 6px; }
+.library-git { flex: none; color: var(--text-2); font-size: 12.5px; }
+.library-state { display: flex; flex: none; align-items: center; gap: 7px; font-size: 13px; }
+.library-state:empty { display: none; }
+.library-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-gray); }
+.library-state[data-tone="green"]::before { background: var(--dot-green); }
+.library-state[data-tone="blue"]::before { background: var(--dot-blue); }
+.library-state[data-tone="red"]::before { background: var(--dot-red); }
+.library li img { flex: none; width: 64px; height: 40px; border-radius: 6px; object-fit: cover; object-position: left top; }
+.library-more { margin: 18px auto 0; }
+.library-more:not([hidden]) { display: flex; }
+
+@media (max-width: 767px) {
+  .page-tabs button { padding-block: 12px; }
+  .library-tools { flex-wrap: wrap; }
+  .library-search { flex-basis: 100%; height: 44px; }
+  .library-search kbd { display: none; }
+  .library-tools select { flex: 1; min-width: 0; max-width: none; height: 44px; }
+  .library-new a { min-height: 44px; }
+  .library li a { flex-wrap: wrap; column-gap: 12px; row-gap: 2px; min-height: 62px; }
+  .library-name { flex-basis: calc(100% - 120px); }
+  .library-git { order: 1; flex-basis: 100%; padding-left: 32px; }
+  .library-git:empty { display: none; }
+}

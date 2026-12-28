@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Configurar{% endblock %}
+{% block crumb %}{{ icon("plug") }}<a href="/integracoes">Integrações</a><span class="sep">/</span><span>Configurar</span>{% endblock %}
+
+{% set tags = {"pronto": ("Pronto", "tag-green"), "falta": ("Não configurado", "tag-gray"), "espera": ("Falta um passo", "tag-yellow")} %}
+
+{% macro copy(command) %}
+<div class="setup-command"><code>{{ command }}</code><button type="button" class="btn" data-copy-text="{{ command }}">Copiar</button></div>
+{% endmacro %}
+
+{% block content %}
+<div class="page narrow setup">
+  <h1 class="page-title">Configurar</h1>
+  <p class="setup-lead">O gestão já funciona sem nada disto. Ligue só as partes que você quer usar, em qualquer ordem.</p>
+  {% if on_phone %}<p class="note">Para mudar algo aqui, abra esta tela no PC.</p>{% endif %}
+
+  {% for row in rows %}
+  {% set part = row.part %}
+  <details class="setup-part" id="{{ part.key }}" data-acc>
+    <summary>
+      <span class="mark">{{ mark("", part.icon) }}</span>
+      <span class="setup-name"><b>{{ part.title }}</b><small>{{ part.about }}</small></span>
+      <span class="tag {{ tags[row.state][1] }}">{{ tags[row.state][0] }}</span>
+      {{ icon("chevron-down", "acc-arrow") }}
+    </summary>
+    <div class="setup-body">
+      <p>{{ row.said }}</p>
+      <p class="note">Precisa de: {{ part.needs[0] | lower }}{{ part.needs[1:] }}</p>
+
+      {% if part.key == "nuvem" %}
+      {% if remote_url %}
+      <p><a class="btn" href="{{ remote_url }}" target="_blank" rel="noopener">Abrir o servidor</a> <a class="btn" href="/integracoes?aba=ambientes">Ver a sincronização</a></p>
+      {% elif not on_phone %}
+      <ol class="setup-steps">
+        <li><b>Aponte um domínio para o seu servidor.</b> No painel do domínio, crie um registro do tipo A com o IP dele. Depois escreva o domínio aqui:
+          <form class="key-form" data-setup-server>
+            <input class="key-input" name="dominio" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="gestao.seusite.com" aria-label="Domínio do servidor">
+            <button type="submit" class="btn-primary">Gerar comando</button>
+          </form>
+        </li>
+        <li><b>Rode o comando no servidor.</b> Ele instala o banco, o servidor e o certificado https. Entre no servidor por SSH e cole:
+          <div class="setup-command" data-setup-command hidden><code></code><button type="button" class="btn" data-copy-text="">Copiar</button></div>
+          <p class="note">O comando leva só o código público deste PC. As senhas são criadas lá e ficam lá.</p>
+        </li>
+        <li><b>Ligue este computador ao servidor.</b> Quando o comando terminar, escreva o endereço:
+          <form class="key-form" data-setup-form action="/api/setup/nuvem/ligar">
+            <input class="key-input" name="endereco" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="https://gestao.seusite.com" aria-label="Endereço do servidor">
+            <button type="submit" class="btn-primary">Testar e ligar</button>
+          </form>
+        </li>
+      </ol>
+      {% endif %}
+      {% endif %}
+
+      {% if part.steps %}<ol class="setup-steps">{% for step in part.steps %}<li>{{ step | safe }}</li>{% endfor %}</ol>{% endif %}
+      {% if part.command and not on_phone %}{{ copy(part.command) }}{% endif %}
+      {% if part.fields and not on_phone %}
+      <form class="setup-fields" data-setup-form action="/api/setup/{{ part.key }}">
+        {% for field in part.fields %}
+        <label><span>{{ field.label }}</span><input class="key-input" name="{{ field.name }}" type="{{ 'password' if field.secret else 'text' }}" autocapitalize="none" autocomplete="off" spellcheck="false" value="{{ row['values'][field.name] }}" placeholder="{{ 'Já guardada. Cole outra para trocar.' if field.secret and field.name in row.saved else field.example }}"{% if field.name not in row.saved %} required{% endif %}></label>
+        {% endfor %}
+        <button type="submit" class="btn-primary">Salvar</button>
+      </form>
+      {% endif %}
+      {% if part.link[0] %}<p><a class="btn" href="{{ part.link[1] }}">{{ part.link[0] }}</a></p>{% endif %}
+    </div>
+  </details>
+  {% endfor %}
+  <p class="note">As chaves ficam no arquivo de configuração, na pasta do app, neste computador.</p>
+</div>
+{% endblock %}

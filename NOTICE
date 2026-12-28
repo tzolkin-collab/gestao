@@ -1,0 +1,17 @@
+Tzolkin Gestão
+Copyright (C) 2026 Tzolkin
+
+Este programa é software livre: você pode redistribuí-lo e modificá-lo nos termos
+da GNU Affero General Public License, versão 3, publicada pela Free Software
+Foundation (arquivo LICENSE).
+
+Termo adicional (seção 7(b) da AGPL-3.0): versões modificadas devem preservar o
+crédito de autoria (o logo e o nome Tzolkin) na página /sobre, que reúne os avisos legais
+da interface.
+
+O nome "Tzolkin" e o logo não são licenciados pela AGPL (seção 7(e)): use a sua
+própria marca numa versão modificada (data/marca.json).
+
+As bibliotecas de terceiros em src/gestao/web/static/vendor mantêm as licenças
+delas, nos arquivos LICENSE-*.txt da mesma pasta. "Claude", "Antigravity" e as
+demais marcas citadas pertencem aos seus donos; este projeto não é afiliado a eles.

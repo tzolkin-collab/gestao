@@ -1,0 +1,66 @@
+{% from "partials/icons.html" import icon %}
+
+{% macro money(value) %}R$ {{ "%.2f" | format(value) | replace(".", ",") }}{% endmacro %}
+
+{# A foto, ou a inicial de quem ainda não pôs uma. #}
+{% macro photo(profile) %}<span class="creator-photo" data-creator-photo>{% if profile.foto %}<img src="/marketplace/perfil/foto?v={{ profile.foto }}" alt="">{% else %}{{ (profile.nome or profile.usuario or "?")[0] | upper }}{% endif %}</span>{% endmacro %}
+
+{# O botão do topo do Marketplace: convite antes, a cara da pessoa depois. #}
+{% macro button(profile, signature, accepted) %}
+{% if signature %}<a class="creator-chip" href="/marketplace/{{ 'perfil' if accepted else 'parceiro' }}">{{ photo(profile) }}<span>{{ profile.nome or signature }}{% if not accepted %}<small>Termos novos para aceitar</small>{% endif %}</span></a>
+{% else %}<a class="btn" href="/marketplace/parceiro">{{ icon("handshake") }}Seja parceiro</a>{% endif %}
+{% endmacro %}
+
+{% macro fields(profile, fixed=false) %}
+<div class="creator-pick">{{ photo(profile) }}<label class="btn"><input type="file" accept="image/*" data-creator-file>{{ "Trocar foto" if profile.foto else "Escolher foto" }}</label></div>
+<label><span>Nome</span><input name="nome" maxlength="60" autocomplete="name" value="{{ profile.nome }}"></label>
+<label><span>Nome de usuário</span><input name="usuario" required minlength="3" maxlength="31" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="seu-usuario" value="{{ profile.usuario }}"{% if fixed %} readonly{% endif %}><small>{{ "Não muda, porque assina os seus apps." if fixed else "Assina os seus apps e não muda depois." }}</small></label>
+<label><span>Bio (opcional)</span><textarea name="bio" rows="3" maxlength="280">{{ profile.bio }}</textarea></label>
+<fieldset data-creator-links><legend>Links (opcional, até 5)</legend>
+  {% for link in profile.links or [""] %}<input name="link" type="text" inputmode="url" aria-label="Link" placeholder="https://" value="{{ link }}">{% endfor %}
+</fieldset>
+<button type="button" class="text-btn" data-creator-link>{{ icon("plus") }}Adicionar link</button>
+{% endmacro %}
+
+{% macro draft(program) %}{% if program.rascunho %}<p class="partner-draft">{{ icon("info") }}<span>As vendas ainda não estão abertas, e o texto dos termos ainda pode mudar.</span></p>{% endif %}{% endmacro %}
+
+{# Repasse, níveis e análise: o que a pessoa precisa saber antes de aceitar. #}
+{% macro how(program, split) %}
+{% set price = 100 %}
+<section class="partner-block">
+  <h2>Quanto fica com você</h2>
+  <p>Numa venda de {{ money(price) }} no cartão, no nível {{ program.niveis[0].nome }}:</p>
+  {% set sale = split(price, program.niveis[0].taxa) %}
+  <div class="partner-split" aria-hidden="true"><span style="flex: {{ sale.seu }}"></span><span style="flex: {{ sale.taxa }}"></span><span style="flex: {{ sale.stripe }}"></span></div>
+  <dl class="partner-sums">
+    <div><dt>Você recebe</dt><dd>{{ money(sale.seu) }}</dd></div>
+    <div><dt>Taxa da Tzolkin ({{ program.niveis[0].taxa }}%)</dt><dd>{{ money(sale.taxa) }}</dd></div>
+    <div><dt>Custo do Stripe</dt><dd>{{ money(sale.stripe) }}</dd></div>
+  </dl>
+  <p class="note">Exemplo com o preço de cartão do Stripe no Brasil, sem impostos. A taxa incide sobre o que resta depois do Stripe. App gratuito não paga nada.</p>
+</section>
+<section class="partner-block">
+  <h2>Como o dinheiro chega</h2>
+  <ol class="partner-steps">
+    <li><b>Conta no Stripe</b><span>Você abre a sua pelo gestão quando for vender. O Stripe confere a identidade e guarda os dados do banco.</span></li>
+    <li><b>Venda</b><span>O Stripe cobra o comprador e separa a sua parte.</span></li>
+    <li><b>{{ program.reembolso_dias }} dias de espera</b><span>É o prazo em que o comprador pode desistir.</span></li>
+    <li><b>Repasse</b><span>O Stripe deposita na sua conta, no calendário do seu país.</span></li>
+  </ol>
+  <p class="note">Para vender apps pagos, o repasse precisa estar disponível no seu país. A lista de países sai com a abertura das vendas.</p>
+</section>
+<section class="partner-block">
+  <h2>Três níveis, e a taxa cai a cada um</h2>
+  <div class="partner-levels">
+    {% for level in program.niveis %}
+    <article><h3>{{ level.nome }}</h3><p class="partner-fee">{{ level.taxa }}%<small>de taxa</small></p><p>{{ level.como }}</p>
+      <ul>{% for item in level.ganha %}<li>{{ item }}</li>{% endfor %}</ul></article>
+    {% endfor %}
+  </div>
+</section>
+<section class="partner-block">
+  <h2>Como um app é aprovado</h2>
+  <ol class="partner-steps">{% for step in program.aprovacao %}<li><b>{{ step.nome }}</b><span>{{ step.texto }}</span></li>{% endfor %}</ol>
+  <p class="note">A resposta vem em até {{ program.analise_dias }} dias úteis. Versões novas passam pelo mesmo caminho.</p>
+</section>
+{% endmacro %}

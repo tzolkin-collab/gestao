@@ -1,0 +1,134 @@
+/* Tokens: cores, sombras e medidas, no claro e no escuro.
+
+   No claro, cinza e amarelo das etiquetas são frios e limpos: os tons quentes de antes
+   (cinza puxado para o marrom, amarelo creme) davam um ar bege à tela. O marrom tem o
+   fundo neutro e leva a cor no ponto e no texto: um fundo marrom claro é bege.
+
+   Paleta neutra, de cinza puro: o destaque (botão principal, item ativo, hoje) é a
+   própria cor do texto, preto no claro e branco no escuro, e a cor fica para o que
+   pede cor: links e chaves ligadas em azul (--link), atrasado em vermelho, etiquetas.
+   As camadas se separam pelo tom: a lateral é um degrau abaixo da página, cartões e
+   menus um degrau acima. --accent-fg é o texto sobre o destaque preenchido. */
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-sidebar: #ffffff; /* branco como o fundo: a linha da borda separa, sem o cinza */
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --bg-active: rgba(0, 0, 0, 0.085);
+  --text: #1f1f1f;
+  /* text-3 é o mais claro que ainda se lê (contraste 4,5 sobre --bg, no PC e no celular). */
+  --text-2: #565656;
+  --text-3: #6e6e6e;
+  --line: rgba(0, 0, 0, 0.09);
+  --line-strong: rgba(0, 0, 0, 0.16);
+  --accent: #1f1f1f;
+  --accent-hover: #3d3d3d;
+  --accent-fg: #ffffff;
+  --link: #2563c9;
+  --focus: rgba(37, 99, 201, 0.5);
+  --danger: #c4313b;
+  --scroll-thumb: rgba(0, 0, 0, 0.2);
+  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-pop: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 6px rgba(0, 0, 0, 0.07), 0 9px 24px rgba(0, 0, 0, 0.14);
+
+  --tag-gray-bg: #e7e7ea;    --tag-gray: #2c2c30;    --dot-gray: #8e8e94;
+  --tag-brown-bg: #e9e9ec;   --tag-brown: #4a2f22;   --dot-brown: #a8755c;
+  --tag-orange-bg: #ffd9bd;  --tag-orange: #4d2606;  --dot-orange: #e07a2e;
+  --tag-yellow-bg: #fff2b3;  --tag-yellow: #4a3900;  --dot-yellow: #d9a400;
+  --tag-green-bg: #dbeddb;   --tag-green: #1c3829;   --dot-green: #6c9b7d;
+  --tag-blue-bg: #d3e5ef;    --tag-blue: #183347;    --dot-blue: #5b97bd;
+  --tag-purple-bg: #e8deee;  --tag-purple: #412454;  --dot-purple: #a785c1;
+  --tag-pink-bg: #f5e0e9;    --tag-pink: #4c2337;    --dot-pink: #cd749f;
+  --tag-red-bg: #ffe2dd;     --tag-red: #5d1715;     --dot-red: #e16f64;
+
+  --s-income: #257de0;
+  --s-expense: #f47230;
+  --s-balance: #00b894;
+  --critical: #dc3c3d;
+
+  --sidebar-width: 240px;
+  /* As larguras de fato: o que foi arrastado (resize.js grava --sidebar-width e
+     --panel-width), limitado ao que cabe na janela. Mesmo com um valor antigo guardado
+     ou com a janela encolhida, a área do meio nunca fica com menos de 360px. */
+  --sidebar-w: min(var(--sidebar-width), max(200px, 32vw));
+  --panel-w: max(260px, min(var(--panel-width, 300px), 100vw - var(--sidebar-w) - 360px));
+  --gutter: clamp(16px, 4vw, 56px); /* a mesma margem em toda página: o título não pula de lugar */
+
+  /* Estrutura. A altura da barra de cima: quem fica "abaixo do topo" (a gaveta do
+     painel, a barra da nota, a faixa da janela) usa esta medida, e não um 44px solto. */
+  --topbar-h: 44px;
+  /* Camadas, de baixo para cima. Só o que flutua sobre a página inteira entra aqui;
+     z-index pequeno (0 a 5) dentro de um componente continua sendo número. Diálogos
+     (<dialog>) ficam na camada do navegador, acima de tudo, e não precisam de z-index. */
+  --z-painel: 20;  /* gaveta do painel da IA */
+  --z-peek: 20;    /* painel de detalhes do registro */
+  --z-alca: 22;    /* alças de arrastar */
+  --z-veu: 25;     /* fundo escuro atrás da gaveta do menu */
+  --z-gaveta: 30;  /* menu lateral em tela pequena */
+  --z-janela: 35;  /* botões da janela do app */
+  --z-menu: 40;    /* menus e a barra de seleção */
+  --z-pop: 45;     /* seletores e dicas, abertos de dentro de um menu */
+  --z-folha: 60;   /* folhas de baixo (celular) e menus do compositor */
+  --z-toast: 70;   /* avisos: acima de tudo, para nunca ficarem atrás de uma folha */
+  /* Cores usadas em mais de uma folha, que antes só existiam como valor reserva. */
+  --red: #e5484d;
+  --green: #3d9a5b;
+  --warning: #c98a1a;
+  --bg-soft: var(--bg-hover);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* Dois cortes da mesma família: o Text foi desenhado para texto pequeno (letras mais
+     abertas, espaço entre elas), o Display para título. Com o Display em tudo, linha de
+     13 px ficava apertada e pesada. */
+  --font-text: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-display: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  font-family: var(--font-text);
+}
+
+:root[data-theme="dark"] {
+  /* Escuro fundo, quase preto e levemente frio: o conteúdo se separa por linhas finas e
+     por cartões um degrau acima, não por blocos cinza. */
+  color-scheme: dark;
+  --bg: #0c0c0e;
+  --bg-sidebar: #0c0c0e;
+  --bg-hover: rgba(255, 255, 255, 0.055);
+  --bg-active: rgba(255, 255, 255, 0.095);
+  --text: #f3f3f5;
+  --text-2: #b0b0b7;
+  --text-3: #8f8f97;
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --accent: #f3f3f5;
+  --accent-hover: #ffffff;
+  --accent-fg: #0c0c0e;
+  --link: #5a9bff;
+  --focus: rgba(10, 108, 255, 0.65);
+  --danger: #ff6b76;
+  --scroll-thumb: rgba(255, 255, 255, 0.14);
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 4px 10px rgba(0, 0, 0, 0.45), 0 16px 40px rgba(0, 0, 0, 0.6);
+  --s-income: #3b8dff;
+  --s-expense: #f0762f;
+  --s-balance: #19c2a0;
+
+  /* Etiquetas: tinta translúcida com o texto na cor, em vez de blocos chapados. */
+  --tag-gray-bg: rgba(255, 255, 255, 0.09);    --tag-gray: #c9c9cf;
+  --tag-brown-bg: rgba(187, 132, 108, 0.18);   --tag-brown: #d9a58e;
+  --tag-orange-bg: rgba(215, 129, 62, 0.18);   --tag-orange: #f0a064;
+  --tag-yellow-bg: rgba(203, 145, 47, 0.18);   --tag-yellow: #e6b55a;
+  --tag-green-bg: rgba(86, 178, 122, 0.17);    --tag-green: #7fd19f;
+  --tag-blue-bg: rgba(59, 141, 255, 0.18);     --tag-blue: #7db4ff;
+  --tag-purple-bg: rgba(167, 133, 193, 0.2);   --tag-purple: #c7a6e0;
+  --tag-pink-bg: rgba(205, 116, 159, 0.19);    --tag-pink: #eb9cc0;
+  --tag-red-bg: rgba(225, 111, 100, 0.19);     --tag-red: #ff9488;
+}
+
+:root { --bg-card: #ffffff; --bg-pop: #ffffff; --bubble-user: #e4ebf5; }
+:root[data-theme="dark"] { --bg-card: #151517; --bg-pop: #1a1a1d; --bubble-user: #162440; }
+
+/* Celular, escuro: fundo mais fundo e a casca (menu, cartões) um degrau acima,
+   como um app de telefone (small.css usa só estas variáveis). */
+@media (width <= 820px) {
+  :root:not([data-theme="dark"]) { --bg: #f3f3f3; }
+  :root[data-theme="dark"] { --bg: #181818; --bg-sidebar: #1f1f1f; --bg-card: #2a2a2a; --bg-pop: #2e2e2e; --text-3: #9d9da5; }
+}

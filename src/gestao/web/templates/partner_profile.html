@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/partner.html" import photo %}
+{% block title %}{{ profile.nome or signature }}{% endblock %}
+{% block crumb %}{{ icon("store") }}<a href="/marketplace">Marketplace</a><span class="sep">/</span><span>{{ signature }}</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow partner-profile">
+  <header>
+    {{ photo(profile) }}
+    <h1>{{ profile.nome or signature }} <span class="tag tag-gray">Só você vê</span></h1>
+    <p class="note">{% if profile.nome %}{{ signature }} · {% endif %}Nível {{ program.niveis[0].nome }}, taxa de {{ program.niveis[0].taxa }}%</p>
+    {% if profile.bio %}<p class="partner-bio">{{ profile.bio }}</p>{% endif %}
+    {% if profile.links %}<ul>{% for link in profile.links %}<li><a href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ link | replace("https://", "") }}</a></li>{% endfor %}</ul>{% endif %}
+    {% if not on_phone %}<a class="btn" href="/ia?config=parceiro">{{ icon("pencil") }}Editar</a>{% endif %}
+  </header>
+  {% if not accepted %}<p class="partner-draft">{{ icon("info") }}<span>Os termos de parceiro mudaram. <a href="/marketplace/parceiro">Ler e aceitar</a></span></p>{% endif %}
+  {% if mine %}
+  <div class="store-grid">
+    {% for p in mine %}
+    <a class="store-card" href="/marketplace#{{ p.key }}">
+      <span class="store-cover">{% if p.key in covers %}<img src="/static/vitrine/{{ p.key }}.webp?v={{ asset_version() }}" alt="" width="1280" height="800">{% else %}<span class="store-blank tone-{{ p.key | length % 6 }}">{{ mark("", p.spec.icone) }}</span>{% endif %}</span>
+      <b>{{ p.spec.nome }}</b><span>{{ p.spec.descricao }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="partner-empty">
+    <div class="creator-ghosts" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h2>Nenhum app ainda</h2>
+    <p class="note">Crie um com a IA ou traga uma página pronta, como um artefato do Claude.</p>
+    {% if not on_phone %}<p><a class="btn-primary" href="/ia?escreva={{ ('Monte um pacote do Marketplace, com tela própria e exemplos, com ' ~ signature ~ ' como autor, para eu ') | urlencode }}#nova">Criar com a IA</a> <a class="btn" href="/marketplace/importar">Trazer uma página</a></p>{% endif %}
+  </div>
+  {% endif %}
+  <p class="note partner-foot">O envio para análise e a conta no Stripe abrem junto com as vendas. <a href="/marketplace/termos">Termos de parceiro</a></p>
+</div>
+{% endblock %}

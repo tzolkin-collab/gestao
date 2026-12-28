@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Cadastros{% endblock %}
+{% block crumb %}{{ icon("library") }}<span>Cadastros</span>{% endblock %}
+
+{% block content %}
+<div class="page">
+  <h1 class="page-title">{{ icon("library") }}Cadastros</h1>
+  <p class="lead">As opções que aparecem nos menus. Renomeie, troque a cor ou arquive; o que já está marcado nos registros continua lá. Também dá para criar opção direto no menu, digitando o nome.</p>
+
+  <nav class="catalog-nav" aria-label="Cadastros">
+    {% for c in catalogs %}<a href="#{{ c.name }}">{{ c.label }} <span class="count">{{ c.options | selectattr("archived", "false") | list | length }}</span></a>{% endfor %}
+    <a href="/c/contatos">{{ icon("users") }}Contatos</a>
+    <a href="/c/projetos">{{ icon("folder") }}Projetos e clientes</a>
+  </nav>
+
+  {% for c in catalogs %}
+  <section class="block catalog" id="{{ c.name }}" data-catalog="{{ c.name }}">
+    <header class="block-head"><h2>{{ c.label }}</h2><span class="hint">{{ c.description }}</span></header>
+    <ul class="choices">
+      {% for o in c.options %}
+      <li class="choice{{ ' archived' if o.archived }}" data-choice="{{ o.id }}">
+        <button type="button" class="swatch tag-{{ o.color }}" data-color="{{ o.color }}" aria-label="Trocar a cor de {{ o.label }}"><i></i></button>
+        <input class="field" value="{{ o.label }}" data-choice-label aria-label="Nome da opção">
+        <span class="tag tag-{{ o.color }}">{{ o.label }}</span>
+        {% if o.archived %}
+        <button type="button" class="text-btn" data-archive="false">{{ icon("rotate-ccw") }}Restaurar</button>
+        {% else %}
+        <button type="button" class="text-btn" data-archive="true">{{ icon("archive") }}Arquivar</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <form class="choice-new" data-choice-new>
+      <input class="field" name="label" placeholder="Nova opção…" aria-label="Nome da nova opção" autocomplete="off">
+      <button type="submit" class="btn">{{ icon("plus") }}Adicionar</button>
+    </form>
+  </section>
+  {% endfor %}
+</div>
+<script type="application/json" id="colors">{{ colors | tojson }}</script>
+{% endblock %}

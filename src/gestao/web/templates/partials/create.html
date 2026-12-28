@@ -1,0 +1,62 @@
+{% from "partials/icons.html" import icon %}
+<div class="page create" data-ai="criar">
+  <h1 class="page-title">Criar</h1>
+  <form class="create-ask" action="/ia#nova" method="get">
+    <input name="escreva" type="text" placeholder="O que você quer criar?" aria-label="O que você quer criar?" autocomplete="off" required>
+    <button type="submit" class="icon-btn" aria-label="Levar para a conversa" title="Levar para a conversa">{{ icon("arrow-up") }}</button>
+  </form>
+
+  {% if create_recent %}
+  <section>
+    <header><h2>Continue de onde parou</h2><a class="link-btn" href="/ia/biblioteca">Biblioteca {{ icon("arrow-right") }}</a></header>
+    {% include "partials/recent_cards.html" %}
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>Comece a partir de um modelo</h2>
+    <div class="create-featured">
+      {% for m in create.FEATURED %}
+      <a href="{{ m.href }}" data-model="{{ m.key }}">
+        <span class="create-text"><b>{{ m.title }}</b><small>{{ m.about }}</small>{% if m.key == "reunioes" %}<span class="btn">Usar modelo</span>{% endif %}</span>
+        {# Desenhos com dados de exemplo: nada aqui vem da gestão. #}
+        <span class="create-art" aria-hidden="true">
+          {% if m.key == "conversas" %}
+          <span class="art-chat"><i>P</i><span><b>Paula</b>Dá para hoje?</span><em>Exemplo</em></span>
+          {% elif m.key == "caixa" %}
+          <span class="art-bars">{% for up, down in [(46, 20), (30, 34), (64, 26), (22, 48), (58, 18)] %}<span><i style="height: {{ up }}px"></i><i style="height: {{ down }}px"></i></span>{% endfor %}</span>
+          {% else %}
+          <span class="art-sheet"><b>Reunião de projeto</b><span class="art-people"><i>P</i><i>D</i><i>T</i></span><mark>Vamos com o layout B</mark><span>Cadastro mais curto</span><span>Testar com 5 pessoas</span></span>
+          <span class="art-sticky"><b>Tarefa</b>Enviar o layout para a Dana até sexta</span>
+          {% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Mais modelos</h2>
+    <div class="create-more">
+      {% for m in create.MORE %}
+      <a href="{{ m.href }}" data-model="{{ m.key }}">{{ icon(m.icon) }}<span><b>{{ m.title }}</b><small>{{ m.about }}</small></span></a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Começar do zero</h2>
+    <div class="create-scratch">
+      {% for m in create.SCRATCH %}
+      <a href="{{ m.href }}" data-model="{{ m.key }}">
+        {% if m.key == "app" %}
+        <span class="create-text"><b>{{ m.title }}</b><small>{{ m.about }}</small></span>
+        <span class="art-tiles" aria-hidden="true">{% for _ in range(8) %}<i></i>{% endfor %}</span>
+        {% else %}
+        <span class="create-glyph" aria-hidden="true">{{ icon(m.icon) }}</span><b>{{ m.title }}</b>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>

@@ -1,0 +1,51 @@
+{#- Modo câmera (desktop_shell.open_camera): a webcam ao fundo e os quadros do Atom por
+    cima, movidos com as mãos. É uma janela comum, para ser compartilhada numa chamada ou
+    capturada como câmera virtual. A lógica está em camera.js. -#}
+{%- set v = asset_version() -%}
+<!doctype html>
+<html lang="pt-BR" data-assistant="{{ brand.assistant }}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Câmera · {{ workspace }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/v{{ v }}/img/tzolkin.svg">
+  <link rel="stylesheet" href="/static/v{{ v }}/css/camera.css">
+  <script type="module" src="/static/v{{ v }}/js/camera.js"></script>
+</head>
+<body class="camera">
+  <video class="cam-video is-mirrored" data-video autoplay muted playsinline></video>
+  <div class="cam-shade" aria-hidden="true"></div>
+  <div class="cam-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="cam-windows" data-windows></div>
+  <canvas class="cam-overlay" data-overlay aria-hidden="true"></canvas>
+
+  <header class="cam-top">
+    <div class="cam-pill"><i class="cam-dot" data-dot></i><b>{{ brand.assistant }}</b><span data-status>Abrindo…</span></div>
+    <button type="button" class="cam-pill cam-retry" data-retry hidden>Ligar a câmera</button>
+  </header>
+
+  <p class="cam-notice" data-notice hidden>Peça ao {{ brand.assistant }} para desenhar: o quadro aparece aqui, ao seu lado.</p>
+
+  <div class="cam-caption" data-caption aria-live="polite"><span data-caption-who></span><p data-caption-text></p></div>
+
+  <footer class="cam-hints" aria-hidden="true">
+    <span><b>Apontar parado 2 s</b> clica</span>
+    <span><b>Pinça</b> segura e gira</span>
+    <span><b>Punho</b> leva a janela: perto, longe, inclina</span>
+    <span><b>Dois punhos</b> tamanho e vira de lado</span>
+    <span><b>Arremessar</b> fecha</span>
+  </footer>
+
+  <template data-window-template>
+    <section class="cam-win">
+      <header class="cam-win-bar" data-bar>
+        <span class="cam-win-title" data-title></span>
+        <span class="cam-win-live">desenhando</span>
+        <button type="button" class="cam-win-flat" data-flat title="Endireitar">{{ lucide_svg("square") }}</button>
+        <button type="button" class="cam-win-close" data-close title="Fechar">{{ lucide_svg("x") }}</button>
+      </header>
+      <div class="cam-win-view" data-view><iframe data-frame sandbox="allow-scripts" title="Quadro do {{ brand.assistant }}"></iframe></div>
+      <i class="cam-win-grip" data-grip></i>
+    </section>
+  </template>
+</body>
+</html>

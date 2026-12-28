@@ -1,0 +1,74 @@
+<style>
+  html, body { height: 100%; }
+  body { display: grid; padding: 0; overflow: hidden; background: #bfe0ea; }
+  .cena { position: relative; min-height: 0; overflow: hidden; }
+  .cena svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .placa { position: absolute; top: clamp(16px, 4vw, 40px); left: clamp(16px, 4vw, 44px); color: #17382b; }
+  .placa b { display: block; font: 700 clamp(44px, 8vw, 88px)/0.95 var(--font-display); letter-spacing: -0.04em; }
+  .placa span { display: block; margin-top: 6px; font-size: 16px; font-weight: 500; }
+  .nome { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; max-width: min(90%, 520px); padding: 9px 16px; border-radius: 8px; background: #17382b; color: #fff; font-weight: 500; text-align: center; }
+  .planta { cursor: pointer; transform-box: fill-box; transform-origin: bottom center; transition: transform 0.2s; }
+  .planta:hover, .planta:focus-visible { transform: scale(1.12); outline: none; }
+  :root[data-theme="dark"] body { background: #14243a; }
+  :root[data-theme="dark"] .placa { color: #e8f1e4; }
+  :root[data-theme="dark"] .sol { fill: #f1ead2; }
+  :root[data-theme="dark"] .longe { fill: #1d4a45; }
+  :root[data-theme="dark"] .meio { fill: #215a41; }
+  :root[data-theme="dark"] .perto { fill: #2a6b41; }
+</style>
+<div class="cena">
+  <svg id="cena" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Um jardim com uma planta por tarefa concluída"></svg>
+  <p class="placa"><b id="total"></b><span id="frase"></span></p>
+  <p class="nome" id="nome" hidden></p>
+</div>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const PETALAS = ["#e8543f", "#f4b63a", "#f7f3e6", "#d9649a", "#7d63c9", "#f08a3c"];
+  // Um sorteio que dá sempre o mesmo número para a mesma tarefa: a planta não muda de lugar.
+  const sorte = (texto) => { let h = 2166136261; for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; }; };
+
+  function planta(r) {
+    const alto = 50 + r() * 46, cor = PETALAS[Math.floor(r() * PETALAS.length)], tipo = Math.floor(r() * 4), dobra = (r() - 0.5) * 22;
+    const topo = `${dobra},${-alto}`;
+    let s = `<path d="M0 0Q${-dobra} ${-alto / 2} ${dobra} ${-alto}" stroke="#2c6b3c" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M0 ${-alto * 0.3}q18 -16 30 -8q-10 14 -30 8zM0 ${-alto * 0.45}q-18 -14 -28 -5q10 12 28 5z" fill="#3f8a4a"/>`;
+    if (tipo === 0) { // margarida
+      for (let i = 0; i < 8; i++) s += `<ellipse cx="${dobra}" cy="${-alto - 14}" rx="6.5" ry="13" fill="${cor}" transform="rotate(${i * 45} ${topo})"/>`;
+      s += `<circle cx="${dobra}" cy="${-alto}" r="8" fill="#7a4a1c"/>`;
+    } else if (tipo === 1) s += `<path d="M${dobra - 17} ${-alto - 30}q2 34 17 34t17 -34l-10 10l-7 -16l-7 16z" fill="${cor}"/>`; // tulipa
+    else if (tipo === 2) for (let i = 0; i < 7; i++) s += `<circle cx="${dobra + (i % 2 ? 7 : -7) * (1 - i / 9)}" cy="${-alto + 12 - i * 9}" r="${8.5 - i * 0.7}" fill="${cor}"/>`; // lavanda
+    else { // papoula
+      s += `<circle cx="${dobra - 10}" cy="${-alto - 3}" r="13" fill="${cor}"/><circle cx="${dobra + 10}" cy="${-alto - 3}" r="13" fill="${cor}"/><circle cx="${dobra}" cy="${-alto - 13}" r="13" fill="${cor}"/><circle cx="${dobra}" cy="${-alto - 5}" r="6" fill="#23221f"/>`;
+    }
+    return s;
+  }
+
+  function dizer(texto) { $("nome").textContent = texto; $("nome").hidden = !texto; }
+
+  async function ler() {
+    const { registros } = await gestao.listar("tarefas");
+    const feitas = registros.filter((t) => t.valores.status === "concluida").sort((a, b) => a.criado.localeCompare(b.criado));
+    $("total").textContent = feitas.length;
+    $("frase").textContent = feitas.length === 1 ? "tarefa concluída, uma planta" : feitas.length ? "tarefas concluídas, uma planta para cada" : "Conclua uma tarefa e a primeira planta nasce";
+    $("cena").innerHTML = `<circle class="sol" cx="985" cy="150" r="66" fill="#f6c84c"/><path class="longe" d="M0 420Q240 320 520 400T1200 350V760H0z" fill="#8fbf8b"/><path class="meio" d="M0 500Q330 410 640 485T1200 450V760H0z" fill="#6aa869"/><path class="perto" d="M0 600Q420 530 780 585T1200 560V760H0z" fill="#4b9054"/>`;
+    const mostradas = feitas.slice(-160), plantas = mostradas.map((t, i) => {
+      const r = sorte(t.id + t.titulo), fundo = r();
+      // A proporção áurea espalha sem deixar duas plantas no mesmo lugar.
+      return { t, r, x: 40 + ((i * 0.618034 + 0.13) % 1) * 1120, y: 500 + fundo * 235, escala: 0.62 + fundo * 0.75 };
+    }).sort((a, b) => a.y - b.y);
+    for (const { t, r, x, y, escala } of plantas) {
+      const lugar = document.createElementNS(NS, "g"), g = document.createElementNS(NS, "g");
+      lugar.setAttribute("transform", `translate(${x} ${y}) scale(${escala})`);
+      g.setAttribute("class", "planta");
+      g.setAttribute("tabindex", "0");
+      g.innerHTML = planta(r); // só formas daqui; o nome da tarefa entra como texto
+      g.onpointerenter = g.onfocus = () => dizer(t.titulo);
+      g.onpointerleave = g.onblur = () => dizer("");
+      g.onclick = () => { dizer(t.titulo); gestao.abrir("tarefas", t.id); };
+      lugar.append(g);
+      $("cena").append(lugar);
+    }
+  }
+  gestao.aoMudar(ler);
+  await ler();
+</script>

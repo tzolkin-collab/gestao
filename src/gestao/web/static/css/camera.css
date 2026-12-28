@@ -1,0 +1,380 @@
+/* Modo câmera: a webcam ao fundo, os quadros do Atom por cima em janelas de vidro. */
+:root {
+  --cam-blue: #0a6cff;
+  --cam-blue-soft: #6ea8ff;
+  --cam-line: rgba(255, 255, 255, 0.14);
+  --cam-line-strong: rgba(255, 255, 255, 0.26);
+  --cam-glass: rgba(16, 17, 20, 0.62);
+  --cam-text: rgba(255, 255, 255, 0.94);
+  --cam-text-2: rgba(255, 255, 255, 0.66);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body.camera {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 110%, rgba(10, 108, 255, 0.16), transparent 60%), #0b0b0d;
+  color: var(--cam-text);
+  font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif;
+  user-select: none;
+}
+
+.cam-video,
+.cam-shade,
+.cam-overlay,
+.cam-windows,
+.cam-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cam-video {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.has-camera .cam-video {
+  opacity: 1;
+}
+
+.cam-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+/* Escurece as bordas para o vidro e o texto lerem bem sobre qualquer fundo. */
+.cam-shade {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent 16%, transparent 74%, rgba(0, 0, 0, 0.6)),
+    radial-gradient(90% 70% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+}
+
+.cam-overlay {
+  z-index: 5000;
+  pointer-events: none;
+}
+
+.cam-overlay.is-hidden {
+  display: none;
+}
+
+/* Os quatro cantos da moldura. */
+.cam-frame {
+  pointer-events: none;
+}
+
+.cam-frame i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--cam-line-strong);
+}
+
+.cam-frame i:nth-child(1) { top: 14px; left: 14px; border-top-width: 1px; border-left-width: 1px; }
+.cam-frame i:nth-child(2) { top: 14px; right: 14px; border-top-width: 1px; border-right-width: 1px; }
+.cam-frame i:nth-child(3) { bottom: 14px; left: 14px; border-bottom-width: 1px; border-left-width: 1px; }
+.cam-frame i:nth-child(4) { right: 14px; bottom: 14px; border-right-width: 1px; border-bottom-width: 1px; }
+
+/* -- as janelas dos quadros ------------------------------------------------------------- */
+.cam-windows {
+  pointer-events: none;
+}
+
+/* Sem desfoque de vidro aqui: desfocar um vídeo ao vivo atrás de cada janela, a cada quadro,
+   era o que mais pesava. A janela é uma placa escura translúcida, movida só por transform. */
+.cam-win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--cam-line);
+  border-radius: 14px;
+  background: rgba(11, 13, 19, 0.86);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  pointer-events: auto;
+  animation: cam-in 0.35s ease-out both;
+  transition: border-color 0.15s, opacity 0.3s;
+}
+
+@keyframes cam-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.cam-win.is-held,
+.cam-win.is-drawing {
+  border-color: var(--cam-blue-soft);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(10, 108, 255, 0.6);
+}
+
+.cam-win-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--cam-line);
+  cursor: grab;
+  flex: none;
+}
+
+.cam-win-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cam-win-live {
+  display: none;
+  color: var(--cam-blue-soft);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.cam-win.is-drawing .cam-win-live {
+  display: block;
+  animation: cam-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes cam-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.cam-win-flat,
+.cam-win-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--cam-text-2);
+  cursor: pointer;
+}
+
+.cam-win-flat {
+  margin-left: auto;
+}
+
+.cam-win-flat + .cam-win-close {
+  margin-left: 0;
+}
+
+.cam-win-flat:hover,
+.cam-win-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--cam-text);
+}
+
+.cam-win-flat svg,
+.cam-win-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cam-win-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cam-win-view iframe {
+  display: block;
+  border: 0;
+  background: transparent;
+  transform-origin: 0 0;
+  color-scheme: dark;
+}
+
+.cam-windows.is-dragging iframe {
+  pointer-events: none;
+}
+
+.cam-win-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+}
+
+.cam-win-grip::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+  border-right: 1px solid var(--cam-line-strong);
+  border-bottom: 1px solid var(--cam-line-strong);
+}
+
+/* -- por cima: estado, legenda e dicas --------------------------------------------------- */
+.cam-top {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  z-index: 6000;
+  display: flex;
+  gap: 8px;
+}
+
+.cam-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--cam-line);
+  border-radius: 999px;
+  background: var(--cam-glass);
+  backdrop-filter: blur(18px);
+  color: var(--cam-text-2);
+  font: inherit;
+  font-size: 12px;
+}
+
+.cam-pill b {
+  color: var(--cam-text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.cam-retry {
+  border-color: var(--cam-blue);
+  color: var(--cam-text);
+  cursor: pointer;
+}
+
+.cam-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.cam-dot[data-state="on"] {
+  background: var(--cam-blue-soft);
+  box-shadow: 0 0 10px var(--cam-blue);
+}
+
+.cam-dot[data-state="listen"] {
+  background: #fff;
+  box-shadow: 0 0 12px #fff;
+}
+
+.cam-dot[data-state="warn"] {
+  background: #f5b85c;
+}
+
+.cam-notice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--cam-line);
+  border-radius: 12px;
+  background: var(--cam-glass);
+  backdrop-filter: blur(18px);
+  color: var(--cam-text-2);
+  transform: translate(-50%, 190px);
+}
+
+.cam-caption {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  z-index: 6000;
+  max-width: min(760px, 70vw);
+  padding: 10px 18px;
+  border: 1px solid var(--cam-line);
+  border-radius: 14px;
+  background: var(--cam-glass);
+  backdrop-filter: blur(20px);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+
+.cam-caption.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.cam-caption span {
+  display: block;
+  color: var(--cam-blue-soft);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cam-caption p {
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.cam-hints {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 6000;
+  display: flex;
+  gap: 18px;
+  color: var(--cam-text-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.cam-hints b {
+  color: var(--cam-text);
+  font-weight: 600;
+}
+
+.no-hints .cam-hints {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cam-hints {
+    display: none;
+  }
+}
+
+/* O atributo hidden perde para o display da pílula: sem isto o botão nunca sumia. */
+.cam-retry[hidden],
+.cam-notice[hidden] {
+  display: none;
+}

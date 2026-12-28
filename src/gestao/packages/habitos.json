@@ -1,0 +1,225 @@
+{
+  "pacote": 1,
+  "chave": "habitos",
+  "nome": "Hábitos",
+  "versao": "1.0",
+  "icone": "flame",
+  "autor": "Tzolkin",
+  "descricao": "Marque o que você fez hoje e veja há quantos dias seguidos está firme.",
+  "listas": [
+    {
+      "chave": "habitos",
+      "nome": "Hábitos",
+      "singular": "hábito",
+      "novo": "Novo hábito",
+      "icone": "flame",
+      "titulo": "Hábito",
+      "campos": []
+    },
+    {
+      "chave": "habitos-marcas",
+      "nome": "Dias marcados",
+      "singular": "dia marcado",
+      "novo": "Marcar um dia",
+      "icone": "calendar-check",
+      "titulo": "Hábito",
+      "campos": [
+        {
+          "nome": "Dia",
+          "tipo": "data"
+        },
+        {
+          "nome": "Feito",
+          "tipo": "opcao",
+          "opcoes": [
+            {
+              "nome": "Sim",
+              "cor": "verde"
+            },
+            {
+              "nome": "Não",
+              "cor": "cinza"
+            }
+          ]
+        }
+      ],
+      "visoes": [
+        {
+          "nome": "Todos",
+          "tipo": "tabela",
+          "ordem": "-Dia"
+        }
+      ]
+    }
+  ],
+  "pagina": {
+    "nome": "Hábitos",
+    "icone": "flame"
+  },
+  "instrucoes": "Hábitos tem um registro por hábito. Dias marcados tem um registro por hábito e por dia, com o nome do hábito no título. Para desmarcar, mude Feito para Não. Só marque um dia quando o usuário disser que fez.",
+  "exemplos": {
+    "habitos": [
+      {
+        "title": "Treinar"
+      },
+      {
+        "title": "Ler 10 páginas"
+      },
+      {
+        "title": "Beber 2 litros de água"
+      }
+    ],
+    "habitos-marcas": [
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-0",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-1",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-2",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-3",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-4",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-5",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-6",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-7",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-9",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-10",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-11",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-12",
+        "feito": "Sim"
+      },
+      {
+        "title": "Beber 2 litros de água",
+        "dia": "-13",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-1",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-2",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-3",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-4",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-6",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-7",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-8",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-11",
+        "feito": "Sim"
+      },
+      {
+        "title": "Ler 10 páginas",
+        "dia": "-12",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-0",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-2",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-4",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-5",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-7",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-9",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-11",
+        "feito": "Sim"
+      },
+      {
+        "title": "Treinar",
+        "dia": "-13",
+        "feito": "Sim"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{#- Campos de um registro para o topo da sua página nas Notas: os mesmos controles do
+    painel lateral, editados pelo database.js do mesmo jeito. -#}
+{% from "partials/icons.html" import icon %}
+{% from "partials/fields.html" import control %}
+<div class="record-props" data-collection="{{ collection.slug }}" data-id="{{ row.record.id }}" data-props-url="/c/{{ collection.slug }}/{{ row.record.id }}/props">
+  <dl class="props">
+    {% for p in collection.properties if p.kind not in ("title", "long_text", "icon") %}
+    <div class="prop">
+      <dt>{{ icon(p.kind) }}<span>{{ p.label }}</span></dt>
+      <dd>{{ control(row.cells[p.name], "Vazio") }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+  <script type="application/json" data-options>{{ options | tojson }}</script>
+</div>

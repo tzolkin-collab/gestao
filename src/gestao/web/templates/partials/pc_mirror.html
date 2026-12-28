@@ -1,0 +1,39 @@
+{#- O espelho do PC (js/pc.js monta; css/pc.css): a imagem ao vivo, o que o toque faz e o
+    teclado. Usado na página PC e na aba PC do painel das sessões. -#}
+<p class="pc-state" data-pc-state>Conferindo…</p>
+<section class="pc-off" data-pc-off hidden>
+  <p><b>O controle do computador está desligado.</b></p>
+  <p>Ele só liga na janela da Gestão no PC: IA › Ambiente › Computador. Com ele ligado, aqui aparece a tela do PC, com toque e teclado.</p>
+</section>
+<section class="pc-mirror" data-pc-on hidden aria-label="Tela do PC">
+  <div class="pc-bar">
+    <div class="pc-seg" data-pc-screens role="group" aria-label="Monitor"></div>
+    <div class="pc-seg" role="group" aria-label="O que o toque faz">
+      <button type="button" data-pc-tap="esquerdo" aria-pressed="true">Clique</button>
+      <button type="button" data-pc-tap="duplo" aria-pressed="false">Duplo</button>
+      <button type="button" data-pc-tap="direito" aria-pressed="false">Direito</button>
+    </div>
+    <span class="pc-grow"></span>
+    <button type="button" class="btn" data-pc-zoom aria-pressed="false" title="Também com dois dedos (pinça) ou Ctrl + roda">Ampliar</button>
+    <button type="button" class="btn" data-pc-full aria-pressed="false">Tela cheia</button>
+    <button type="button" class="btn" data-pc-pause aria-pressed="false">Pausar</button>
+  </div>
+  <div class="pc-stage" data-pc-stage>
+    <img data-pc-img alt="Tela do PC" draggable="false">
+    <span class="pc-ping" data-pc-ping hidden></span>
+  </div>
+  <p class="pc-note" data-pc-note></p>
+  <div class="pc-keys">
+    <form class="pc-type" data-pc-type>
+      <input type="text" name="texto" placeholder="Digitar no PC…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+      <button type="submit" class="btn-primary">Digitar</button>
+    </form>
+    <div class="pc-chips" role="group" aria-label="Teclas">
+      {%- for key, label in [("enter", "Enter"), ("esc", "Esc"), ("tab", "Tab"), ("apagar", "Apagar"), ("cima", "↑"), ("baixo", "↓"), ("esquerda", "←"), ("direita", "→"), ("ctrl+c", "Copiar"), ("ctrl+v", "Colar"), ("ctrl+z", "Desfazer"), ("alt+tab", "Alt Tab"), ("win", "Win"), ("alt+f4", "Fechar janela")] %}
+      <button type="button" class="chip" data-pc-key="{{ key }}">{{ label }}</button>
+      {%- endfor %}
+      <button type="button" class="chip" data-pc-wheel="3">Rolar ↑</button>
+      <button type="button" class="chip" data-pc-wheel="-3">Rolar ↓</button>
+    </div>
+  </div>
+</section>

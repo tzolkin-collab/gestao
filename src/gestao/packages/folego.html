@@ -1,0 +1,101 @@
+<style>
+  .folha { max-width: 980px; margin: 0 auto; }
+  .topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; }
+  .frase { display: block; margin: 0; max-width: 16ch; font: 700 clamp(28px, 4.6vw, 46px)/1.08 var(--font-display); letter-spacing: -0.025em; }
+  .frase em { color: var(--cor); font-style: normal; }
+  .conta span { display: block; margin-bottom: 4px; color: var(--text-2); font-size: 13px; }
+  .conta input { width: 170px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; height: auto; margin: 26px 0 8px; overflow: visible; }
+  svg text { fill: var(--text-2); font: 12px var(--font-text); }
+  .grade { stroke: var(--line); }
+  .zero { stroke: var(--text-3); stroke-dasharray: 3 4; }
+  .linha { fill: none; stroke: var(--cor); stroke-width: 2.5; stroke-linejoin: round; }
+  .area { fill: var(--cor); opacity: 0.12; }
+  .meses { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-top: 1px solid var(--line-strong); }
+  .meses div { padding: 12px 12px 12px 0; font-variant-numeric: tabular-nums; }
+  .meses b { display: block; margin: 2px 0 6px; font: 600 19px/1.2 var(--font-display); }
+  .meses span { display: block; color: var(--text-2); font-size: 12.5px; }
+  .ruim { color: var(--danger); }
+  @media (max-width: 767px) { .meses { grid-template-columns: 1fr 1fr; } svg text { font-size: 22px; } }
+</style>
+<div class="folha">
+  <div class="topo"><h1 class="frase" id="frase"></h1><label class="conta"><span>Quanto você tem hoje</span><input id="saldo" inputmode="numeric" placeholder="R$ 0"></label></div>
+  <svg id="grafico" viewBox="0 0 960 280" role="img" aria-label="Saldo previsto para os próximos seis meses"></svg>
+  <div class="meses" id="meses"></div>
+  <p class="nota" id="base"></p>
+</div>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const DIAS = 182, HOJE = new Date(new Date().setHours(12, 0, 0, 0));
+  const novo = (tag, texto = "", classe = "") => Object.assign(document.createElement(tag), { textContent: texto, className: classe });
+  const brl = (v) => (v / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  const dias = (data) => Math.round((new Date(`${data}T12:00`) - HOJE) / 864e5);
+  let lancamentos = [];
+  let saldo = Number(localStorage.getItem("saldo") ?? 0);
+
+  // O que está pendente, e o que repete todo mês depois do último já lançado.
+  function previstos() {
+    const fila = [], ultimos = new Map();
+    for (const { titulo, valores: v } of lancamentos) {
+      const valor = (v.kind === "despesa" ? -1 : 1) * (v.amount_cents || 0);
+      if (v.status === "pendente") fila.push({ dia: v.due_on ? Math.max(0, dias(v.due_on)) : 30, valor });
+      if (v.recurrence === "mensal" && v.due_on) {
+        const chave = `${titulo}|${v.kind}|${v.project_id}`;
+        if (!(ultimos.get(chave)?.data >= v.due_on)) ultimos.set(chave, { data: v.due_on, valor });
+      }
+    }
+    for (const { data, valor } of ultimos.values()) {
+      const [ano, mes, dia] = data.split("-").map(Number);
+      for (let m = 0; m < 24; m++) {
+        const d = new Date(ano, mes + m, 1, 12);
+        d.setDate(Math.min(dia, new Date(ano, mes + m + 1, 0).getDate()));
+        const quando = Math.round((d - HOJE) / 864e5);
+        if (quando > DIAS) break;
+        if (quando >= 0) fila.push({ dia: quando, valor });
+      }
+    }
+    return fila.filter((f) => f.dia <= DIAS);
+  }
+
+  function desenhar() {
+    const fila = previstos(), curva = [];
+    let atual = saldo;
+    for (let d = 0; d <= DIAS; d++) { atual += fila.filter((f) => f.dia === d).reduce((s, f) => s + f.valor, 0); curva.push(atual); }
+    const fim = curva.findIndex((x) => x < 0), quando = (d) => { const x = new Date(HOJE); x.setDate(x.getDate() + d); return x; };
+    document.body.style.setProperty("--cor", fim < 0 ? "var(--s-balance)" : "var(--s-expense)");
+    const frase = $("frase");
+    if (!lancamentos.length) frase.textContent = "Sem lançamentos para prever";
+    else if (fim < 0) frase.replaceChildren("O dinheiro passa ", novo("em", "dos seis meses"));
+    else if (fim === 0) frase.replaceChildren("O que vence já ", novo("em", "passa do saldo"));
+    else frase.replaceChildren("O dinheiro vai até ", novo("em", quando(fim).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })));
+
+    const alto = Math.max(...curva, 0), baixo = Math.min(...curva, 0), vao = alto - baixo || 1;
+    const x = (d) => (d / DIAS) * 960, y = (v) => 240 - ((v - baixo) / vao) * 220;
+    const tracado = curva.map((v, d) => `${d ? `H${x(d).toFixed(1)}V` : "M0 "}${y(v).toFixed(1)}`).join("");
+    const meses = [];
+    for (let m = 1; m <= 6; m++) { const d = new Date(HOJE.getFullYear(), HOJE.getMonth() + m, 1, 12); meses.push([Math.round((d - HOJE) / 864e5), d]); }
+    // Só números e nomes de meses entram aqui; nenhum texto dos registros.
+    $("grafico").innerHTML = meses.filter(([d]) => d < DIAS).map(([d, data]) => `<line class="grade" x1="${x(d)}" x2="${x(d)}" y1="10" y2="250"/><text x="${x(d) + 5}" y="268">${data.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</text>`).join("")
+      + `<line class="zero" x1="0" x2="960" y1="${y(0)}" y2="${y(0)}"/><path class="area" d="${tracado}V${y(0)}H0Z"/><path class="linha" d="${tracado}"/>`;
+
+    $("meses").replaceChildren(...meses.map(([fimMes, d], i) => {
+      const inicio = i ? meses[i - 1][0] : 0, caixa = novo("div"), ate = Math.min(fimMes - 1, DIAS);
+      const soma = (sinal) => fila.filter((f) => f.dia >= inicio && f.dia <= ate && Math.sign(f.valor) === sinal).reduce((s, f) => s + Math.abs(f.valor), 0);
+      const nome = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
+      caixa.append(novo("span", nome), novo("b", brl(curva[ate]), curva[ate] < 0 ? "ruim" : ""), novo("span", `entra ${brl(soma(1))}`), novo("span", `sai ${brl(soma(-1))}`));
+      return caixa;
+    }));
+    $("base").textContent = "Conta o que está pendente e o que repete todo mês. Atrasado entra como hoje; sem data, daqui a 30 dias.";
+  }
+  $("saldo").value = saldo ? brl(saldo) : "";
+  $("saldo").onchange = () => {
+    const negativo = $("saldo").value.trim().startsWith("-");
+    saldo = (negativo ? -1 : 1) * Math.round((parseFloat($("saldo").value.replace(/[^\d,]/g, "").replace(",", ".")) || 0) * 100);
+    localStorage.setItem("saldo", saldo);
+    $("saldo").value = brl(saldo);
+    desenhar();
+  };
+  async function ler() { lancamentos = (await gestao.listar("lancamentos")).registros; desenhar(); }
+  gestao.aoMudar(ler);
+  await ler();
+</script>

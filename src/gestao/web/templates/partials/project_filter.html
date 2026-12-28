@@ -1,0 +1,19 @@
+{#- Filtro de projeto em dois níveis: o de cima (raiz) e, quando há, o subprojeto. -#}
+{% macro project_filter(levels) %}
+<label class="pick{{ ' on' if levels.root_value }}">
+  <span>Projeto</span>
+  <select name="raiz" data-clears="projeto">
+    <option value="">Todos</option>
+    {% for o in levels.roots %}<option value="{{ o.value }}"{% if o.value == levels.root_value %} selected{% endif %}>{{ o.label or "Sem nome" }}</option>{% endfor %}
+  </select>
+</label>
+{% if levels.subs %}
+<label class="pick{{ ' on' if levels.sub_value }}">
+  <span>Subprojeto</span>
+  <select name="projeto">
+    <option value="">Todos</option>
+    {% for o in levels.subs %}<option value="{{ o.value }}"{% if o.value == levels.sub_value %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+  </select>
+</label>
+{% endif %}
+{% endmacro %}

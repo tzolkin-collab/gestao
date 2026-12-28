@@ -1,0 +1,41 @@
+{#- Aba Calendário do painel da sessão; ai-agenda.js põe isto no lugar. -#}
+{% from "partials/icons.html" import icon %}
+{% from "partials/panel_scope.html" import scope %}
+<div class="work-bar"><b>Calendário</b>{{ scope(project, scoped) }}<a class="icon-btn" href="/calendario?mes={{ month.first.strftime('%Y-%m') }}" aria-label="Abrir a página Calendário" title="Abrir a página Calendário">{{ lucide_svg("arrow-up-right") }}</a></div>
+<div class="agenda-body" data-agenda-body>
+  <div class="mini-head">
+    <b>{{ month.title }}</b>
+    {% if picked != today %}<button type="button" class="text-btn" data-agenda-day="{{ today.isoformat() }}">Hoje</button>{% endif %}
+    <button type="button" class="icon-btn" data-agenda-day="{{ previous.isoformat() }}" aria-label="Mês anterior">{{ icon("left") }}</button>
+    <button type="button" class="icon-btn" data-agenda-day="{{ following.isoformat() }}" aria-label="Próximo mês">{{ icon("right") }}</button>
+  </div>
+  <div class="mini-month">
+    {% for name in weekdays %}<span class="mini-name" aria-hidden="true">{{ name[0] }}</span>{% endfor %}
+    {% for week in month.weeks %}{% for d in week %}
+    {%- set colors = d.items | rejectattr("done") | map(attribute="color") | unique | list %}
+    <button type="button" class="mini-day{{ ' out' if not d.in_month }}{{ ' today' if d.is_today }}" data-agenda-day="{{ d.date.isoformat() }}" aria-pressed="{{ 'true' if d.date == picked else 'false' }}" aria-label="{{ long_date(d.date) }}{% if d.items %}, {{ d.items | length }} {{ 'item' if d.items | length == 1 else 'itens' }}{% endif %}">
+      <span>{{ d.date.day }}</span>
+      <i class="mini-dots">{% for color in colors[:3] %}<i class="tag-{{ color }}"></i>{% endfor %}</i>
+    </button>
+    {% endfor %}{% endfor %}
+  </div>
+  {% for day, label, items in agenda %}
+  <section class="agenda-group">
+    <h3>{{ label }}{% if label == "Hoje" or label == "Amanhã" %}, {{ day.day }}{% endif %}<button type="button" class="cal-add" data-cal-add="{{ day.isoformat() }}" aria-label="Novo em {{ long_date(day) }}: tarefa, reunião, despesa ou receita">{{ icon("plus") }}</button></h3>
+    {% if items %}
+    <ul class="agenda-list">
+      {% for item in items %}
+      <li>
+        {%- set when = item.start or (item.detail if item.kind in ("income", "expense") else "") %}
+        {%- set inside %}<i class="agenda-key tag-{{ item.color }}"></i><span class="agenda-title">{{ item.title }}</span>{% if when %}<small>{{ when }}</small>{% endif %}{% endset %}
+        {%- set cls = "agenda-row agenda-item" ~ (" done" if item.done) ~ (" is-late" if item.late) %}
+        {%- if item.record_id %}<button type="button" class="{{ cls }}" data-collection="{{ item.collection }}" data-id="{{ item.record_id }}" data-open>{{ inside }}</button>
+        {%- elif item.href %}<a class="{{ cls }}" href="{{ item.href }}" title="Agendado dos agentes">{{ inside }}</a>
+        {%- else %}<div class="{{ cls }}" tabindex="0" data-tip='{{ item.tip | tojson }}'>{{ inside }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="hint">Nada marcado.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>

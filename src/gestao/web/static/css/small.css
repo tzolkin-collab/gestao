@@ -1,0 +1,785 @@
+/* Telas pequenas (até 820px): a única folha dessa faixa. Antes eram duas
+   (responsive.css e mobile.css), valendo ao mesmo tempo; a ordem aqui é a mesma em que
+   elas eram lidas, então o que vencia continua vencendo. */
+
+@media (width <= 820px) {
+  .sidebar { position: fixed; z-index: var(--z-gaveta); left: 0; top: 0; transform: translateX(-100%); transition: transform 160ms ease-out; }
+  body.sidebar-open .sidebar { transform: none; box-shadow: var(--shadow-pop); }
+  body.sidebar-open .scrim { display: block; position: fixed; inset: 0; z-index: var(--z-veu); background: rgba(15, 15, 15, 0.4); }
+  .sidebar-toggle { display: grid; }
+  .nav-item { height: 40px; }
+  .page-title { font-size: 26px; }
+  .page-title .icon { width: 24px; height: 24px; }
+  .toolbar { flex-wrap: wrap; padding-bottom: 6px; }
+  .tabs { flex-basis: 100%; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .filter { flex: 1; }
+  .filter label input { width: 100%; margin-left: 6px; }
+  .btn-primary { height: 34px; }
+  .figures, .task-figures { grid-template-columns: 1fr 1fr; row-gap: 16px; }
+  .row-prop { display: none; }
+  .figures div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .row-meta, .row-tag { display: none; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .fin-head { flex-wrap: wrap; row-gap: 12px; }
+  .cal { border-left: 0; }
+  .cal-week.cal-names { display: none; }
+  .cal-week { display: block; }
+  .cal-day { min-height: 0; padding: 6px 0 8px; border-right: 0; }
+  .cal-day.out, .cal-day:not(.has):not(.today) { display: none; }
+  .cal-weekday { display: inline; flex: 1; margin-left: 6px; color: var(--text-2); font-size: 12px; }
+  .cal-add { opacity: 1; }
+  .cal-item { min-height: 30px; font-size: 14px; }
+  .hero-number { font-size: 40px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .plot { grid-template-columns: 48px minmax(0, 1fr); --plot-height: 180px; }
+  .plot-y span { right: 8px; font-size: 11px; }
+  .plot-note { padding-left: 48px; }
+  .legend { justify-content: flex-start; }
+  /* O texto em cima, na largura toda; os botões lado a lado embaixo. */
+  .rows li.integration { flex-wrap: wrap; gap: 10px; }
+  .integration > div { flex: 1 1 calc(100% - 46px); }
+  .rows li.module { flex-wrap: nowrap; }
+  .module > div { flex: 1; }
+  /* Pacote: o botão fica no canto do título, e o que ele traz usa a largura toda. */
+  .rows li.package { position: relative; }
+  .package > :is(.switch, .btn, .btn-primary) { position: absolute; top: 14px; right: 6px; margin: 0; }
+  .package > div > :is(.row-title, .row-meta) { padding-right: 104px; }
+  .package .row-title { flex-wrap: wrap; }
+  /* Os botões ficam embaixo do texto, alinhados com ele e não com o ícone. */
+  .integration > div + :is(.btn, .btn-primary, .text-btn) { margin-left: 46px; }
+  .acc > summary { height: 38px; padding: 0 12px; }
+  .integration .row-meta { display: block; }  /* aqui o texto explica o que fazer */
+  /* Abas sozinhas na barra: cabem inteiras com o nome curto e uma linha só embaixo. */
+  .toolbar:has(> .tabs-fit) { padding-bottom: 0; border-bottom: 0; }
+  .tabs-fit { padding-right: 0; mask-image: none; }
+  .tab-long { display: none; }
+  .tab-short { display: inline; }
+  .integration > .btn, .integration > .btn-primary, .integration > .text-btn { height: 38px; }
+  .prop { grid-template-columns: 130px minmax(0, 1fr); min-height: 40px; }
+  .card, .add-row, .field { min-height: 40px; }
+  .db-table th, .db-table td { height: 40px; }
+  .plain { display: block; overflow-x: auto; }
+}
+
+@media (width <= 820px) {
+  .resizer-sidebar, .resizer-peek { display: none !important; }
+  .mini-select select { max-width: 112px; }
+  .folder-chip { max-width: 140px; }
+}
+
+@media (width <= 820px) {
+  /* Números do topo: dois por linha; com cinco, três por linha, para não sobrar um. */
+  .figures:has(> :nth-child(5)), .task-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .figures:has(> :nth-child(5)) div:nth-child(odd), .task-figures div:nth-child(odd) { padding-left: 20px; border-left: 1px solid var(--line); }
+  .figures:has(> :nth-child(5)) div:nth-child(3n + 1), .task-figures div:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+  .brief-head, .block-head, .plugins-section-head { flex-wrap: wrap; gap: 2px 12px; }
+  .segmented a { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+@media (max-width: 560px) {
+  .figures, .figures:has(> :nth-child(5)), .task-figures { grid-template-columns: 1fr 1fr; }
+  .figures:has(> :nth-child(5)) div:nth-child(n), .figures div:nth-child(n), .task-figures div:nth-child(n) { padding-left: 20px; border-left: 1px solid var(--line); }
+  .figures:has(> :nth-child(5)) div:nth-child(odd), .figures div:nth-child(odd), .task-figures div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  /* Barra da lista: a busca ocupa a linha inteira; os botões vêm abaixo, o principal à direita. */
+  .toolbar .filter { flex: 1 0 100%; }
+  .toolbar .filter label input { width: 100%; }
+  .toolbar .btn-primary { margin-left: auto; }
+  /* Cadastros: nome em cima, etiqueta e ação embaixo. */
+  .choices > .choice { grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: 0; padding: 4px 0; }
+  .choices > .choice .tag { display: none; }
+  /* Filtros: grade de duas colunas, cada um ocupando a sua. */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters > .pick, .filters > label { min-width: 0; width: 100%; }
+  .filters > .pick select, .filters > label select { flex: 1; min-width: 0; width: 100%; max-width: none; }
+  .filters > .seg, .filters > nav, .filters > p, .filters > .hint { grid-column: 1 / -1; }
+  /* Lista: o título pode ocupar duas linhas; a data encurta. */
+  .rows .row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; margin: 8px 0; line-height: 1.35; }
+  .rows .row-date { font-size: 12.5px; }
+  .mode-ai .ai-panel, .mode-ai .ai-panel.docked, .mode-ai .ai-panel:has(.work-tabs) { width: 100vw; }
+}
+
+/* O app no celular: a mesma tela do PC, com a casca de um app de telefone.
+   Fundo mais escuro, botões redondos no topo, menu que desliza da esquerda e
+   uma barra em pílula embaixo com as telas do dia a dia. Só abaixo de 820px. */
+
+.dock { display: none; }
+
+@media (width <= 820px) {
+  /* No celular a barra de cima é mais alta (botões redondos) e desce com o entalhe. */
+  :root { --gutter: 16px; --dock: 48px; --topbar-h: calc(env(safe-area-inset-top) + 58px); }
+  /* As cores do tema escuro no celular ficam no tokens.css. */
+
+  /* Casca fixa: topo e barra de baixo parados, só a página rola por dentro.
+     A altura só segue a área visível (--vvh, do base.html) com o teclado
+     aberto; seguir sempre fazia a tela inteira pular quando a barra do
+     navegador aparece ou some. */
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  body { height: 100dvh; font-size: 15.5px; -webkit-tap-highlight-color: transparent; }
+  /* Instalado na tela inicial do iPhone, nenhuma unidade acerta: 100dvh vem
+     curto (a barra de baixo sobe e sobra uma faixa vazia) e 100lvh conta a
+     barra de status, que a página não ocupa (a barra de baixo some pela borda).
+     --apph é window.innerHeight, medido no base.html. Sem barra de navegador,
+     não há o que pular. */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    body { height: var(--apph, 100dvh); }
+  }
+  .kb-open body { position: relative; top: var(--vvt, 0px); height: var(--vvh, 100dvh); }
+  main { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  /* Integrações: o iPhone dá zoom em campo com letra menor que 16px. */
+  .key-input { height: 44px; font-size: 16px; }
+  .key-form .btn-primary { height: 40px; }
+  .key-form.add-form { grid-template-columns: minmax(0, 1fr); }
+  .add-field :is(input, select) { height: 44px; font-size: 16px; }
+  .add-field textarea { font-size: 16px; }
+  .add-checks label { min-height: 36px; }
+
+  /* Trocar de tela não pisca: a tela velha fica até a nova estar pronta e as
+     duas se cruzam rápido; topo e barra de baixo nem se mexem. */
+  @view-transition { navigation: auto; }
+  .topbar { view-transition-name: topo; }
+  .dock { view-transition-name: barra; }
+  ::view-transition-group(root) { animation-duration: 140ms; }
+  ::view-transition-old(barra), ::view-transition-new(barra) { animation: none; }
+  ::view-transition-old(topo), ::view-transition-new(topo) { animation-duration: 120ms; }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+  }
+  button, a, summary, label { touch-action: manipulation; }
+  /* Campo com letra menor que 16px faz o iPhone dar zoom na página ao tocar. */
+  @media (pointer: coarse) { input, select, textarea { font-size: 16px !important; } }
+
+  /* Topo: botões redondos e o nome da tela no meio. */
+  .topbar { height: var(--topbar-h); gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
+  .topbar .icon-btn, .peek-bar .icon-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+  .topbar .icon-btn .icon, .peek-bar .icon-btn .icon { width: 19px; height: 19px; }
+  .crumb { justify-content: center; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .crumb > * { overflow: hidden; text-overflow: ellipsis; }
+  /* Só o último nível do caminho: "IA / Finalizar CRM" vira "Finalizar CRM". */
+  .crumb-sep, .crumb > :has(+ .crumb-sep) { display: none; }
+  .crumb > .icon { flex: none; }
+  /* Como no Claude: título à esquerda, sem ícone, e as ações da direita juntas
+     numa pílula só quando são duas. */
+  .topbar .crumb { justify-content: flex-start; padding-left: 4px; font-size: 17px; }
+  .topbar .crumb > .icon { display: none; }
+  /* O botão do tema continua no HTML, escondido: não conta como vizinho (sem isto, o do
+     painel ficava com um lado reto). */
+  .topbar > .icon-btn:not(.sidebar-toggle):has(+ .icon-btn:not([data-theme-toggle])) { border-radius: 21px 0 0 21px; box-shadow: none; }
+  .topbar > .icon-btn:not(.sidebar-toggle) + .icon-btn { margin-left: -8px; border-radius: 0 21px 21px 0; box-shadow: none; }
+
+  /* Menu: gaveta larga, itens altos. */
+  .sidebar { width: min(86vw, 340px); padding: calc(env(safe-area-inset-top) + 10px) 8px calc(env(safe-area-inset-bottom) + 12px); border-right: 0; border-radius: 0 26px 26px 0; font-size: 16px; transition-duration: 240ms; transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+  body.sidebar-open .scrim { background: rgba(0, 0, 0, 0.55); }
+  .workspace { height: 48px; padding: 0 12px; font-size: 19px; }
+  .workspace-mark { width: 30px; height: 30px; border-radius: 7px; }
+  .mode-switch a { width: 40px; height: 40px; }
+  /* O tema sai da barra de cima e vai para o menu, ao lado de Gestão e IA. */
+  .topbar > [data-theme-toggle] { display: none; }
+  .workspace .workspace-theme { display: grid; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--bg-hover); box-shadow: none; color: var(--text); }
+  .nav-item { height: 46px; gap: 12px; padding: 0 12px; border-radius: 12px; }
+  .nav-item .icon { width: 20px; height: 20px; }
+  .nav-item kbd { display: none; }
+  .nav-label { margin: 20px 0 4px; padding: 0 12px; font-size: 13px; }
+  /* Sessões no menu: uma linha cada, título maior, sem a data embaixo. */
+  .chat-link { justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 16px; }
+  .chat-link small { display: none; }
+  .chat-link, .chat-link span { font-weight: 400; }
+  .chat-link.active, .chat-link.active span { font-weight: 600; }
+
+  /* Sessão nova: a caixa fica embaixo, ao alcance do polegar; o resto rola acima dela. */
+  .chat:has(.chat-start) { overflow: hidden; }
+  .chat:has(.chat-start) > .chat-log { margin-top: 0; padding: 36px 0 22px; }
+  .chat:has(.chat-start) > .start-below { flex: 1; order: 1; width: auto; max-width: none; min-height: 0; margin: 0 -14px; padding: 0 14px 20px; overflow: hidden auto; }
+  .chat:has(.chat-start) > .composer { order: 2; }
+  .chat-start { margin: 0; text-align: left; }
+  .chat-start h2 { justify-content: flex-start; font-size: 27px; }
+  .chat-start .workspace-mark { display: none; }
+  .start-projects { flex-wrap: nowrap; justify-content: flex-start; margin-inline: -14px; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; }
+  .start-chip { flex: none; height: 44px; padding: 0 17px; border-radius: 22px; background: var(--bg-card); box-shadow: none; color: var(--text); font-size: 15px; }
+  .start-chip.on { background: var(--accent); color: var(--accent-fg); }
+  .start-recent { margin-top: 30px; }
+  .start-recent > header { font-size: 15px; }
+  .start-recent .create-recent { display: flex; gap: 12px; margin-inline: -14px; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; }
+  .start-recent .create-recent a { flex: 0 0 150px; }
+
+  /* Página */
+  .page, .page.narrow, .page.wide { padding: 8px 16px 40px; }
+  .page-title { font-size: 28px; letter-spacing: -0.02em; margin-bottom: 16px; }
+  .page-title .icon { display: none; }
+  .greeting { margin-top: 20px; font-family: "New York", "Iowan Old Style", Georgia, serif; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
+
+  /* Início, como a tela inicial do app de referência: saudação no meio, sem o
+     nome repetido no topo; cada seção com um rótulo cinza no lugar do cabeçalho
+     com linha; cada item é uma linha de título com o detalhe cinza embaixo, sem
+     divisórias. O nível do alerta vira um ponto colorido. */
+  body:has(.home) .topbar .crumb > span:not(.crumb-brand) { display: none; }
+  /* Conversa por voz: no PC o Atom fica no canto; aqui ele cobriria o texto, então
+     vai pequeno ao lado do título. */
+  .atom-corner { display: none; }
+  body:has(.atom-corner:not([hidden])) .topbar .crumb::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(ellipse 1.5px 3px at 35% 50%, #16171c 80%, transparent), radial-gradient(ellipse 1.5px 3px at 65% 50%, #16171c 80%, transparent), radial-gradient(circle at 34% 28%, #fff, #d9dbe3 60%, #9a9dab); }
+  .crumb-brand { display: flex; align-items: center; gap: 9px; }
+  .crumb-brand .workspace-mark { width: 26px; height: 26px; border-radius: 6px; }
+  .home .greeting { margin: 4px 0 24px; font-size: 28px; }
+  .home .block { margin-top: 30px; }
+  .home .block-head { flex-wrap: nowrap; padding-bottom: 4px; border-bottom: 0; }
+  .home .block-head h2 { flex: 1 1 auto; font-size: 15px; font-weight: 500; color: var(--text-3); }
+  .home .block-head .count { display: none; }
+  .home .block-head a { flex: none; font-size: 15px; color: var(--text-2); }
+  .home .rows li { min-height: 0; border-bottom: 0; }
+  .home .row-link { padding: 10px 0; border-radius: 0; }
+  .home .row-link:active { background: var(--bg-hover); }
+  .home .rows .row-title { display: block; margin: 0; overflow: hidden; font-size: 16.5px; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; }
+  .home .brief-alert { align-items: flex-start; gap: 12px; }
+  .home .brief-level { width: 8px; height: 8px; margin-top: 7px; padding: 0; border-radius: 50%; background: var(--dot-gray); font-size: 0; line-height: 0; }
+  .home .brief-level.brief-critico { background: var(--dot-red); }
+  .home .brief-level.brief-atencao { background: var(--dot-yellow); }
+  .home .brief-alert .row-title { padding: 0; white-space: normal; }
+  .home .brief-alert small { margin-top: 3px; overflow: hidden; color: var(--text-3); font-size: 14px; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; }
+  .home .brief-facts { gap: 14px; margin-top: 10px; font-size: 14px; }
+  .home .brief-facts div { display: grid; gap: 2px; }
+  .home .brief-facts dt { width: auto; color: var(--text-3); }
+  .home .brief-facts dd { display: -webkit-box; overflow: hidden; color: var(--text-2); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .home .rows li:has(> .check) { align-items: flex-start; }
+  .home .rows .check { width: 20px; height: 20px; margin: 11px 12px 0 0; }
+  .home .row-link:has(> .row-date) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
+  .home .row-link > .row-title { grid-column: 1; grid-row: 1; }
+  .home .row-link > .row-date { grid-column: 1; grid-row: 2; color: var(--text-3); font-size: 14px; }
+  .home .row-link > .row-date.overdue { color: var(--danger); }
+  .home .row-link > .row-amount { grid-column: 2; grid-row: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+  .home .row-link > :is(.row-tag, .row-meta) { display: none; }
+
+  /* Barra de baixo: pílula com as telas e o botão redondo da busca. Faz parte
+     da coluna da página, então nada fica escondido atrás dela. */
+  /* Barra de baixo como a do app de referência: ícones soltos sobre o fundo, sem
+     caixa nem contorno; a aba atual ganha uma pílula suave que desliza até a
+     aba tocada (o shell.js acende a aba no toque) e segue deslizando na troca
+     de página. A lupa fica num círculo do mesmo tom suave. */
+  /* Com o "Novo" preso em cima, o vão entre ele e a barra não mostra pedaço da lista. */
+  body:has(.new-bar) .dock::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: 13px; background: var(--bg); pointer-events: none; }
+  body:has(.new-bar) .dock { position: relative; }
+  .dock { display: flex; align-items: center; gap: 6px; flex: none; padding: 6px 12px max(env(safe-area-inset-bottom), 8px); }
+  .dock-pill { position: relative; flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: var(--dock); }
+  /* Uma coluna de largura (anda de coluna em coluna com 100%); a pílula de até
+     64px é o fundo recortado no meio dela. */
+  .dock-sel { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / 6); background: var(--bg-active); clip-path: inset(0 max(0px, (100% - 56px) / 2) round 22px); opacity: 0; translate: calc(var(--i, 0) * 100%) 0; transition: translate 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms; pointer-events: none; view-transition-name: dock-sel; }
+  /* O marcador vem depois das abas no HTML, para a regra de irmão (~) saber em
+     que coluna está a aba atual. */
+  .dock-pill > a[aria-current] ~ .dock-sel { opacity: 1; }
+  .dock-pill > a:nth-of-type(2)[aria-current] ~ .dock-sel { --i: 1; }
+  .dock-pill > a:nth-of-type(3)[aria-current] ~ .dock-sel { --i: 2; }
+  .dock-pill > a:nth-of-type(4)[aria-current] ~ .dock-sel { --i: 3; }
+  .dock-pill > a:nth-of-type(5)[aria-current] ~ .dock-sel { --i: 4; }
+  .dock-pill > a:nth-of-type(6)[aria-current] ~ .dock-sel { --i: 5; }
+  .dock-pill a { position: relative; display: grid; place-items: center; color: var(--text-3); transition: color 200ms; }
+  .dock-pill a[aria-current="page"] { color: var(--text); }
+  .dock-pill a[aria-current="page"] .icon { stroke-width: 2; }
+  .dock .icon { width: 23px; height: 23px; stroke-width: 1.6; transition: scale 180ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .dock-pill a:active .icon { scale: 0.84; }
+  .dock-orb { display: grid; place-items: center; flex: none; width: var(--dock); height: var(--dock); border-radius: 50%; background: var(--bg-active); color: var(--text); transition: scale 180ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .dock-orb:active { scale: 0.9; }
+  ::view-transition-group(dock-sel) { animation-duration: 360ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+  @media (prefers-reduced-motion: reduce) { .dock-sel, .dock .icon, .dock-orb { transition: none; } }
+  .kb-open .dock { display: none; }
+
+  /* Painel de detalhes do registro: tela cheia. */
+  .peek { width: 100vw; }
+  .peek-bar { height: auto; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; gap: 8px; }
+  /* Sem o nome da coleção no topo, as ações cabem sem cortar a última. */
+  .peek-bar > .crumb { display: none; }
+  .peek-body { padding: 12px 18px calc(env(safe-area-inset-bottom) + 60px); }
+
+  /* Tabela larga: rola para o lado dentro da própria área. */
+  .db-scroll, .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Números das tarefas: em grade, sem faixa que corre para o lado. */
+  .figures.task-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 6px; }
+  /* Tarefas por prazo: linhas soltas, sem divisória, como as listas de referência. */
+  .deadline-group .rows > li { border-bottom: 0; border-top: 0; }
+  .figures.task-figures > div:nth-child(n) { min-width: 0; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--bg-card); box-shadow: none; }
+  .task-figures dt { overflow: hidden; margin-right: -6px; font-size: 12px; letter-spacing: -0.02em; text-overflow: ellipsis; white-space: nowrap; }
+  .task-figures dd { font-size: 19px; line-height: 1.3; }
+
+  /* Chat da IA: caixa de escrever na largura da tela, controles numa linha só
+     que corre para o lado, e o botão de enviar sempre visível à direita. */
+  .chat > .composer { width: 100%; border-radius: 22px; padding: 10px 8px 8px 14px; }
+  /* Em repouso a caixa é uma pílula de uma linha: anexar, o texto, voz e
+     enviar. Ao tocar para escrever ela abre a linha de baixo com projeto,
+     pasta, agentes e modo, como no app do Claude com o teclado aberto. */
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) { flex-direction: row; align-items: center; gap: 2px; padding: 5px 5px 5px 6px; border-radius: 26px; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .composer-foot { display: contents; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .composer-foot > :not(.attach-btn, .mic-btn, .send-btn) { display: none; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .attach-btn { order: -1; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) textarea { flex: 1; min-width: 0; max-height: 24px; overflow: hidden; padding: 0 4px; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .send-btn { position: static; box-shadow: none; }
+  .chat > .composer .composer-files[hidden] { display: none; }
+  /* Como a caixa do Claude: borda fina, "+" e voz em círculos escuros. */
+  .chat > .composer { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .chat > .composer textarea { font-size: 17px !important; }
+  .chat > .composer .attach-btn, .chat > .composer .mic-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--bg-card); color: var(--text); }
+  .chat > .composer .attach-btn > * { display: none; }
+  .chat > .composer .attach-btn::before { content: ""; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 100% 1.75px no-repeat, linear-gradient(currentColor, currentColor) center / 1.75px 100% no-repeat; }
+  .chat > .composer .send-btn { width: 42px; height: 42px; }
+  /* Aberta, as escolhas quebram linha em vez de rolar para o lado: numa faixa que
+     rola, o modelo dos agentes ficava fora da tela e passava por baixo de voz e
+     enviar. Voz, enviar e parar fecham a última linha, à direita. */
+  .chat > .composer .composer-foot { flex-wrap: wrap; row-gap: 6px; overflow: visible; }
+  .chat > .composer .composer-foot .mic-btn { order: 1; margin-left: auto; }
+  .chat > .composer .composer-foot .send-btn { order: 2; position: static; margin-left: 4px; box-shadow: none; }
+  .chat[data-busy] > .composer .composer-foot .stop-btn { order: 3; }
+  /* Escolhas do tamanho do dedo; letra de 16px para o iPhone não dar zoom ao abrir. */
+  .chat > .composer .mini-select, .chat > .composer .folder-chip, .chat > .composer .agent-chip { height: 36px; border-radius: 18px; background: var(--bg-card); }
+  .chat > .composer .mini-select { padding: 0 4px 0 10px; }
+  .chat > .composer .folder-chip { max-width: 120px; margin-right: 0; font-size: 15px; }
+  .chat > .composer .agent-chip { padding-right: 4px; color: var(--text); }
+  .chat > .composer .agent-chip label { width: 34px; height: 34px; }
+  .chat > .composer .agent-extra label { width: auto; padding: 0 10px; font-size: 15px; }
+  .chat > .composer .composer-foot select { height: 34px; font-size: 16px; color: var(--text); }
+  .chat > .composer .project-select select { max-width: 120px; }
+  .chat > .composer .agent-chip select { max-width: 110px; }
+  .chat > .composer .mode-btn { padding-right: 10px; color: var(--text); font-size: 15px; }
+  /* Duas linhas, sem sobrar o botão de enviar sozinho numa terceira: em cima, anexar,
+     projeto e modo; embaixo, os agentes com voz e enviar à direita. A pasta segue o
+     projeto e se troca no painel, em Ambiente. */
+  .chat > .composer .folder-chip { display: none; }
+  .chat > .composer .composer-foot::after { content: ""; flex: 1 0 100%; height: 0; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .composer-foot::after { display: none; }
+  .chat > .composer .composer-foot > .agent-chip { order: 1; }
+  /* Voz e enviar ficam presos no canto; o ::before guarda o lugar dos dois na última
+     linha, então nunca se separam nem passam por cima de uma escolha. */
+  .chat > .composer .composer-foot { position: relative; }
+  .chat > .composer .composer-foot::before { content: ""; order: 2; flex: none; width: 90px; height: 42px; margin-left: auto; }
+  .chat > .composer:is(:focus-within, :has(.composer-files:not([hidden]))) .composer-foot .mic-btn { position: absolute; right: 48px; bottom: 0; }
+  .chat > .composer:is(:focus-within, :has(.composer-files:not([hidden]))) .composer-foot .send-btn { position: absolute; right: 0; bottom: 0; }
+  .chat > .composer:not(:focus-within):not(:has(.composer-files:not([hidden]))) .composer-foot::before { display: none; }
+  .chat > .composer .mode-btn .effort-bars { display: none; }
+  .chat > .composer .mode-label { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Projeto e modelos partem de uma largura mínima e crescem no que sobra da linha. */
+  .chat > .composer .composer-foot > .project-select { flex: 1 1 64px; min-width: 0; }
+  .chat > .composer .composer-foot > .agent-chip:not(.agent-extra) { flex: 1 1 78px; min-width: 0; max-width: 150px; }
+  .chat > .composer .composer-foot > :is(.project-select, .agent-chip) select { flex: 1 1 0; width: 0; min-width: 0; max-width: none; text-overflow: ellipsis; }
+  .chat > .composer:has([data-extra]:checked) .composer-foot > .agent-chip:not(.agent-extra) { flex: none; }
+  @media (max-width: 340px) { .chat > .composer .mode-label { max-width: 100px; } }
+
+  /* Conversa como a do Claude: texto grande sem moldura, o trabalho do agente
+     numa linha cinza com seta, avisos como texto cinza solto e a sua mensagem
+     num balão à direita. */
+  .chat-log .markdown, .chat-log .msg-body { font-size: 17px; line-height: 1.5; }
+  .chat-log .msg-copy { display: none; }
+  .chat-log .msg-who { font-size: 14px; font-weight: 500; }
+  .chat-log .msg-user .msg-who { display: none; }
+  .chat-log .msg-user .msg-body { padding: 10px 16px; border-radius: 22px; background: var(--bubble-user); }
+  .chat-log .msg-note { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text-2); font-size: 15px; }
+  .chat-log .msg-work > summary { width: fit-content; padding: 4px 0; font-size: 16px; color: var(--text-2); }
+  .chat-log .msg-work > summary::before { display: none; }
+  /* O resumo quebra linha. Sem poder encolher, "pensou ~4,6 mil tokens · modelo…" passava
+     da tela e a conversa inteira rolava para o lado. */
+  .chat-log .msg-work > summary { flex-wrap: nowrap; max-width: 100%; }
+  .chat-log .msg-work > summary .work-label { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .chat-log .msg-work > summary::after { flex: none; }
+  /* Trava final: a conversa só rola para cima e para baixo. Tabela, código e quadro
+     largos rolam dentro deles. */
+  .chat-log { overflow-x: hidden; }
+  .chat-log > * { min-width: 0; max-width: 100%; }
+  .chat-log .markdown :not(pre) > code { overflow-wrap: anywhere; }
+  .duo-lanes { grid-template-columns: minmax(0, 1fr); }
+  .mesa-line { flex-wrap: wrap; }
+  .mesa-line small { margin-left: auto; }
+  .mesa-line .mesa-text { order: 1; flex: 1 0 100%; overflow-wrap: anywhere; }
+  .chat-log .msg-work > summary .used-chips { display: none; }
+  .chat-log .msg-work > summary::after { content: "›"; display: inline-block; margin-left: 4px; font-size: 20px; line-height: 1; transition: transform 120ms; }
+  .chat-log .msg-work[open] > summary::after { transform: rotate(90deg); }
+  .chat > .composer textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .composer-foot { flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .composer-foot::-webkit-scrollbar { display: none; }
+  .composer-foot > * { flex: none; }
+  .composer-foot .send-btn { position: sticky; right: 0; width: 34px; height: 34px; margin-left: auto; box-shadow: -12px 0 10px var(--bg-card); }
+  /* O menu de modo se posiciona pela caixa toda, então a linha que rola não o corta. */
+  .mode-picker { position: static; }
+  .mode-menu { left: 8px; right: 8px; width: auto; }
+  /* Conversa com a margem do celular, não a de 24px do PC. */
+  .chat-log { padding: 12px 16px 16px; }
+  /* O texto some suave sob o topo e sobre a caixa de escrever, sem corte seco. */
+  .chat-log { mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 14px), transparent); }
+  /* Sessões filhas numa linha só, que corre para o lado: empilhadas tomavam um quarto
+     da conversa. */
+  .child-strip { width: 100%; padding: 0 14px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .child-strip::-webkit-scrollbar { display: none; }
+  .child-strip > * { flex: none; }
+  .child-chip { height: 32px; max-width: 220px; border-radius: 16px; }
+  /* Linha de passo com altura de dedo. */
+  .chat-log .work-step-head { padding-block: 6px; }
+  /* "22 passos · 7 com erro": o resumo numa linha inteira e as ferramentas usadas
+     numa faixa embaixo que corre para o lado, em vez de empilhar uma por linha. */
+  .msg-work > summary { flex-wrap: wrap; width: 100%; row-gap: 6px; }
+  .msg-work > summary .work-label { flex: 1 1 0; min-width: 0; }
+  .msg-work > summary .used-chips { flex: 1 0 100%; flex-wrap: nowrap; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
+  .msg-work > summary .used-chips::-webkit-scrollbar { display: none; }
+  .used-chip { flex: none; }
+
+  /* Coleções (Lançamentos, Projetos, Contatos…) no jeito das listas do app do
+     Claude: título grande na página, lupa e filtro numa pílula no topo, e a
+     lista simples, sem cartão em volta. */
+  body:has(main .page-title, .plugins-head):not(:has(.cal-head)) .topbar .crumb { visibility: hidden; }
+  .page > .page-title { margin: 14px 0 18px; font-size: 24px; letter-spacing: -0.01em; }
+  .topbar-pill.sheet-only { display: flex; }
+  .topbar-pill .icon-btn { box-shadow: none; }
+  .topbar-pill .icon-btn:first-child { border-radius: 21px 0 0 21px; }
+  .topbar-pill .icon-btn:last-child { border-radius: 0 21px 21px 0; }
+  .topbar-pill .icon-btn.on { color: var(--link); }
+
+  /* No celular nenhuma barra de rolagem aparece (como no iPhone), nem na janela
+     estreita do app no PC. */
+  @media (pointer: coarse) { * { scrollbar-width: none; } }
+  @media (pointer: coarse) { ::-webkit-scrollbar { display: none; } }
+
+  /* Folha de filtros, só do celular: sobe de baixo com a busca, as
+     visualizações e os filtros em grupos, cada filtro numa linha. */
+  .view-controls { display: none; }
+  body.sheet-open .sheet-scrim { display: block; position: fixed; z-index: calc(var(--z-folha) - 1); inset: 0; background: rgba(0, 0, 0, 0.5); animation: sheet-fade 200ms ease-out; }
+  body.sheet-open .view-controls { position: fixed; z-index: var(--z-folha); left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 14px; max-height: calc(var(--vvh, 100vh) * 0.88); overflow-y: auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px); border-radius: 26px 26px 0 0; background: var(--bg-pop); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.3); animation: sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-fade { from { opacity: 0; } }
+  .view-controls .sheet-head { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .view-controls .sheet-head b { font-size: 19px; }
+  .view-controls .sheet-head .btn { height: 38px; padding: 0 16px; border-radius: 19px; background: var(--bg-card); box-shadow: none; color: var(--text); font-size: 15px; font-weight: 600; }
+  .view-controls > *, .view-controls .toolbar > * { flex: none; }
+  .view-controls .toolbar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; min-height: 0; margin: 0; border: 0; }
+  .view-controls .toolbar > .filter { order: -1; height: 46px; border-radius: 23px; background: var(--bg-card); }
+  .view-controls .toolbar > .filter label { gap: 8px; padding: 0 16px; }
+  .view-controls .filter input, .view-controls .filter:focus-within input { flex: 1; width: auto; margin: 0; font-size: 16px; }
+  .view-controls .toolbar > .btn { justify-content: center; height: 46px; border-radius: 23px; background: var(--bg-card); box-shadow: none; color: var(--text); font-size: 15px; }
+  .view-controls .toolbar > :is(.btn-primary, [data-columns], .nest-pick) { display: none; }
+  /* Visualizações: um grupo com a marcada em azul. */
+  .view-controls .tabs { flex-direction: column; flex: none; gap: 0; padding: 0; overflow: hidden; border-radius: 18px; background: var(--bg-card); mask-image: none; }
+  .view-controls .tab { height: 48px; margin: 0; padding: 0 16px; gap: 12px; border-radius: 0; color: var(--text); font-size: 16px; font-weight: 400; }
+  .view-controls .tab + .tab { background: linear-gradient(var(--line), var(--line)) 44px 0 / calc(100% - 44px) 1px no-repeat; }
+  .view-controls .tab .icon { width: 18px; height: 18px; color: var(--text-2); }
+  .view-controls .tab.active { font-weight: 600; }
+  .view-controls .tab.active::after { content: "✓"; position: static; height: auto; margin-left: auto; background: none; color: var(--link); font-weight: 600; }
+  /* Filtros: nome à esquerda, escolha à direita, como nos Ajustes. */
+  .view-controls .view-filters { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; padding: 0; overflow: hidden; border-radius: 18px; background: var(--bg-card); }
+  .view-controls .view-filters > .pick { justify-content: space-between; width: auto; height: 50px; padding: 0 6px 0 16px; border-radius: 0; background: none; box-shadow: none; color: var(--text); font-size: 16px; }
+  .view-controls .view-filters > .pick + .pick { background: linear-gradient(var(--line), var(--line)) 16px 0 / calc(100% - 16px) 1px no-repeat; }
+  .view-controls .view-filters > .pick.on > span { color: var(--link); }
+  .view-controls .view-filters > .pick select { max-width: 62%; height: 50px; color: var(--text-2); font-size: 16px; font-weight: 400; text-align: right; }
+  .view-controls .view-filters > .text-btn { justify-content: center; height: 48px; background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat; color: var(--link); font-size: 16px; }
+
+  /* "Novo": a pílula larga e clara presa em cima da barra de baixo. */
+  .new-bar.sheet-only { position: sticky; z-index: 5; bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; margin-top: 16px; border-radius: 26px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); font-size: 17px; font-weight: 600; }
+  .new-bar .icon { width: 20px; height: 20px; }
+  /* Lista curta: o "Novo" fica embaixo, no mesmo lugar das outras, e não no meio da tela. */
+  main:has(.new-bar) #view { display: flex; flex-direction: column; min-height: 100%; }
+  .page:has(> .new-bar) { flex: 1; display: flex; flex-direction: column; width: 100%; padding-bottom: 12px; }
+  .page:has(> .new-bar) > * { flex: none; min-width: 0; }
+  .page:has(> .new-bar) > .new-bar { margin-top: auto; }
+  .page:has(> .new-bar) > :has(+ .new-bar) { margin-bottom: 16px; }
+
+  /* A lista: cada registro numa linha simples, sem cartão nem divisória. Em
+     cima o ícone, o título e o valor; embaixo, em cinza, só o que está
+     preenchido. Tocar na linha abre o registro (os campos se editam nele). */
+  .table-scroll:has(> .db-table) { overflow: visible; margin-inline: 0; padding-inline: 0; }
+  .db-table { display: block; min-width: 0 !important; }
+  .db-table colgroup, .db-table thead, .db-table tfoot, .db-table .pick-cell, .db-table tr.sums, .db-table .row-grip, .db-table .tree-toggle, .db-table .child-btn { display: none; }
+  .db-table tbody { display: flex; flex-direction: column; }
+  .db-table tbody tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; max-height: 59px; overflow: hidden; margin-bottom: 11px; padding: 11px 0 0; border-radius: 12px; }
+  .db-table tbody tr::after { content: ""; order: 1; flex-basis: 100%; }
+  .db-table tbody tr:active { background: var(--bg-hover); }
+  .db-table tbody td { position: static; display: block; order: 2; height: auto; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; color: var(--text-2); font-size: 15px; }
+  /* Campos vazios saem da linha. (:has não pode ir dentro de :has: uma regra
+     assim derruba a lista inteira, por isso cada caso vem separado.) */
+  .db-table tbody td:not([data-prop]) { display: none; }
+  .db-table tbody td:has(> input.field[value=""]) { display: none; }
+  .db-table tbody td:has(> .field.select[data-value=""]) { display: none; }
+  .db-table tbody td:has(> .field-url > input[value=""]) { display: none; }
+  .db-table tbody td .field { min-height: 22px; height: 22px; padding: 0; background: none; box-shadow: none; color: inherit; font-size: 15px; }
+  /* "25 de dez. de 2026": com 6.4em o iPhone cortava o ano. */
+  .db-table tbody td > input.field[type="date"] { width: auto; min-width: 9.6em; }
+  .db-table tbody td > input.field:not(.num, [type="date"]) { width: auto; max-width: 14em; field-sizing: content; text-overflow: ellipsis; }
+  .db-table tbody td > input.field[type="date"]::-webkit-calendar-picker-indicator { display: none; }
+  .db-table tbody td .tag, .db-table tbody td .rel { padding: 0; background: none; box-shadow: none; color: var(--text-2); font-size: 15px; text-decoration: none; font-weight: 400; }
+  .db-table tbody td.title-cell { order: 0; display: flex; align-items: center; flex: 1 1 0; color: var(--text); }
+  .db-table .title-cell .title-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding-left: calc(var(--depth, 0) * 14px); }
+  .db-table .title-cell .field { min-height: 26px; height: 26px; color: var(--text); font-size: 17px; font-weight: 500; text-overflow: ellipsis; }
+  .db-table tbody td:has(> input.field.num) { order: 0; flex: none; }
+  .db-table tbody td > input.field.num { width: 7.5em; color: var(--text); font-size: 16px; font-weight: 600; text-align: right; }
+  .db-table .open-btn { position: static; display: block; width: 0; height: 0; padding: 0; overflow: visible; background: none; box-shadow: none; font-size: 0; }
+  .db-table .open-btn > * { display: none; }
+  .db-table .open-btn::after { content: ""; position: absolute; inset: 0; }
+
+  /* Calendário: o mês em cima, a visão num seletor de três partes com ‹ Hoje › ao
+     lado, os tipos em pílulas que rolam, e cada dia num grupo arredondado com um
+     item por linha (bolinha de cor, título e hora), como a agenda do iPhone. */
+  .cal-head { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 12px; }
+  .cal-head .page-title { margin: 0; font-size: 28px; }
+  .cal-jump, .cal-bar .hint, .cal-hint { display: none; }
+  .cal-nav { flex-wrap: nowrap; gap: 6px; }
+  .cal-nav .segmented { flex: 1; height: 38px; margin: 0; padding: 3px; border-radius: 19px; background: var(--bg-card); }
+  .cal-nav .segmented a { flex: 1; height: 32px; border-radius: 16px; line-height: 32px; text-align: center; font-size: 15px; }
+  .cal-nav .segmented a.on { background: var(--bg-active); box-shadow: none; }
+  .cal-nav > .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--bg-card); box-shadow: none; }
+  .cal-nav > .btn { height: 38px; padding: 0 14px; border-radius: 19px; background: var(--bg-card); box-shadow: none; }
+  .cal-bar { flex-wrap: nowrap; gap: 8px; margin: 0 -16px 14px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  .cal-bar::-webkit-scrollbar { display: none; }
+  .cal-bar > * { flex: none; }
+  .cal-bar .legend { flex-wrap: nowrap; gap: 8px; }
+  .cal-bar .filters { display: flex; flex-wrap: nowrap; order: -1; }
+  .kind-toggle { height: 36px; padding: 0 14px; border-radius: 18px; background: var(--bg-card); font-size: 14px; white-space: nowrap; }
+  .cal-bar .pick { width: auto; height: 36px; border-radius: 18px; background: var(--bg-card); box-shadow: none; }
+  .cal-bar .pick select { flex: none; width: auto; max-width: 160px; field-sizing: content; }
+  .cal { border: 0; }
+  .cal-week { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .cal-week:not(:has(> .cal-day:is(.has, .today):not(.out))) { display: none; }
+  .cal-day { padding: 4px 0; border: 0; border-radius: 20px; background: var(--bg-card); }
+  .cal-weekly .cal-day { min-height: 0; }
+  .cal-date { height: 44px; padding: 0 8px 0 16px; }
+  .cal-day .cal-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 17px; font-weight: 600; }
+  .cal-weekday { margin-left: 8px; font-size: 15px; }
+  .cal-add { width: 36px; height: 36px; border-radius: 50%; color: var(--text-2); }
+  .cal-day.today { scroll-margin-top: 12px; }
+  /* Dia: a faixa "dia todo" e as horas num grupo só. */
+  .cal-dayview { border: 0; border-radius: 20px; background: var(--bg-card); }
+  .cal-dayview > .dv-allday.cal-day.cal-day { border-radius: 0; background: none; }
+  /* Dia: a altura do item é a duração dele. Com a altura mínima da lista, os de meia
+     hora caíam uns sobre os outros; a hora fica mais alta, para caber o dedo. */
+  .dv-grid { --hour: 68px !important; }
+  .cal-dayview .dv-event .cal-item.cal-item { min-height: 0; padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, var(--tag-dot, var(--text-3)) 14%, var(--bg-card)); }
+  .cal-dayview .dv-event .cal-item.cal-item.done { opacity: 1; }
+  .cal-dayview .dv-event .cal-item.done > * { opacity: 0.85; }
+  .cal-dayview .dv-event .cal-item small { font-size: 12px; }
+  .cal-dayview .dv-event.dv-short .cal-item.cal-item { padding-block: 0; }
+  .cal-dayview .dv-event.dv-short .cal-item span { display: block; white-space: nowrap; }
+  .cal-item, .cal-item.done, .cal-weekly .cal-item { display: flex; align-items: center; gap: 12px; min-height: 46px; margin: 0; padding: 0 16px; border-radius: 0; background: linear-gradient(var(--line), var(--line)) 38px 0 / calc(100% - 38px) 1px no-repeat; font-size: 16px; }
+  .cal-item .key, .cal-weekly .cal-item .key { width: 10px; height: 10px; margin: 0; }
+  .cal-item small { font-size: 14px; }
+  /* O título do item cabe em duas linhas: numa só, quase todos saíam cortados. */
+  .cal-item span, .cal-weekly .cal-item span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+  .cal-item, .cal-item.done, .cal-weekly .cal-item { padding-block: 9px; }
+
+  /* Aviso: o texto usa duas linhas e "Dispensar" vira um ×, para sobrar largura. */
+  .notice { gap: 8px; padding: 6px 12px; align-items: flex-start; }
+  .notice::before { margin-top: 6px; }
+  .notice-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; font-size: 12.5px; line-height: 1.4; }
+  .notice-action { flex: none; font-size: 12.5px; line-height: 1.4; }
+  .notice-more { height: 22px; padding: 0 6px; }
+  .notice-close { width: 22px; height: 22px; padding: 0; font-size: 0; }
+  .notice-close::before { content: "×"; font-size: 17px; line-height: 22px; }
+
+  /* Tarefas por prazo: o título usa a largura toda e a data desce para baixo dele. */
+  .deadline .row-link:has(> .row-date) { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 0; text-align: left; }
+  .deadline .row-link > .row-title { margin: 8px 0 1px; }
+  .deadline .row-link > .row-date { min-width: 0; margin: 0 0 8px; text-align: left; color: var(--text-3); font-size: 12.5px; }
+  .deadline .row-link > .row-date.overdue { color: var(--danger); }
+  .deadline .row-link > .row-prop { display: none; }
+}
+
+@media (width <= 820px) {
+  /* Avisos acima da barra de baixo (antes ficavam por cima dela). */
+  .toast { bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 28px); }
+  /* Com o teclado aberto, o que ocupa a tela inteira segue a área visível (--vvh, medida
+     no base.html): o iPhone não encolhe a página, e o fim do painel ficava atrás do teclado. */
+  .drawer { height: var(--vvh, 100dvh); }
+  .kb-open .peek { top: var(--vvt, 0px); bottom: auto; height: var(--vvh, 100dvh); }
+}
+
+/* Pelo celular (túnel da nuvem), arquivos, terminal, segredos e o controle do computador
+   são barrados no PC (services/remote_control.py): o que depende deles não aparece, em vez
+   de ficar "Carregando…" ou mostrar erro. */
+[data-remote] :is([data-work-tab="files"], [data-work-tab="changes"], [data-work-tab="terminal"], [data-work-tab="browser"], [data-local-only], [data-env-connectors], [data-ext], [data-desk]) { display: none; }
+
+/* Celular: uma margem só. O texto da conversa começa a 16px da borda, como o Início e o
+   Financeiro (antes eram 30: a margem da seção somada à da lista), e o que fica
+   embaixo (sessões filhas, caixa de escrever) encosta na barra sem vão sobrando. */
+@media (max-width: 560px) {
+  .chat { padding-bottom: 10px; }
+  .chat-log { padding: 12px 2px 14px; gap: 16px; }
+  .child-strip { padding-inline: 2px; margin-bottom: 6px; }
+  .chat-log .msg-note { max-width: 100%; }
+  .chat-log .msg-user { max-width: 86%; }
+  /* Comunicações: a coluna única tem a largura da tela, não a do conteúdo mais
+     comprido (a busca e as abas saíam pela direita). */
+  .wa { grid-template-columns: minmax(0, 1fr); }
+  .wa-side { min-width: 0; }
+}
+
+/* Celular: o que se toca com o dedo e o que a lista mostra. */
+@media (max-width: 820px) {
+  /* A área de toque passa do desenho: o círculo continua com 18px, o dedo acerta 40. */
+  .check, .ai-pick, .notice-close { position: relative; }
+  .check::after, .ai-pick::after, .notice-close::after { content: ""; position: absolute; inset: -11px; }
+  .ai-pick::after { inset: -8px; }
+  .sub-list li { min-height: 36px; }
+  .sub-list .check.small::after { inset: -11px -9px; }
+  .sub-list .ai-pick.small::after { inset: -8px; }
+
+  /* Ficha: Duplicar e Excluir só com o ícone, à direita, para caberem sempre na barra. */
+  .peek-bar > [data-duplicate] { margin-left: auto; }
+  .peek-bar > :is([data-duplicate], [data-delete]) { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .peek-bar > :is([data-duplicate], [data-delete]) > span { display: none; }
+
+  /* O menu de cada item ligado (no PC é o botão direito). */
+  .related li { display: flex; align-items: center; }
+  .related li > .row-link { flex: 1; min-width: 0; min-height: 40px; }
+  .related li > .item-menu.sheet-only { display: grid; place-items: center; flex: none; width: 40px; height: 40px; color: var(--text-3); font-size: 18px; }
+
+  /* Lista vazia diz que está vazia (a linha sumia junto com as células sem propriedade). */
+  .db-table tbody tr.empty-row { max-height: none; }
+  .db-table tbody tr.empty-row td { display: block; padding: 0; height: auto; }
+
+  /* Com o "Novo" preso embaixo, o aviso sobe para não cair em cima dele. */
+  body:has(.new-bar) .toast { bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 84px); }
+
+  /* Agendados: o texto ocupa a linha e as ações descem (ele ficava com 60px de largura). */
+  .schedule { flex-wrap: wrap; column-gap: 12px; row-gap: 4px; padding-inline: 0; }
+  .schedule-main { flex: 1 1 calc(100% - 60px); }
+  .schedule-main .hint { font-size: 13px; }
+  .schedule > .text-btn { height: 40px; }
+  .schedule > [data-schedule-run] { margin-left: 40px; }
+
+  /* Contratado somado dos subprojetos (não se edita): na mesma coluna dos outros valores. */
+  .db-table tbody td[data-prop="contract_value_cents"]:has(> .static.num) { order: 0; flex: none; }
+  .db-table tbody td[data-prop="contract_value_cents"] > .static.num { color: var(--text); font-size: 16px; font-weight: 600; }
+
+  /* Projetos: sem o cabeçalho, a cor por escrito e três valores seguidos não dizem nada.
+     Ficam o contratado, à direita, e o resto na ficha. */
+  [data-collection="projetos"] .db-table td:is([data-prop="contact_ids"], [data-prop="tags"], [data-prop="started_on"], [data-prop="folder"], [data-prop="color"], [data-prop="total_contract_cents"], [data-prop="received_cents"], [data-prop="outstanding_cents"], [data-prop="progress"]) { display: none; }
+}
+
+/* Celular: tabela de números com o nome preso à esquerda; os valores rolam por baixo dele. */
+@media (width <= 820px) {
+  .plain { overscroll-behavior-x: contain; }
+  .plain :is(th, td):first-child { position: sticky; z-index: 1; left: 0; background: var(--bg); }
+  .plain.contracts td:first-child { min-width: 132px; max-width: 132px; }
+}
+
+@media (max-width: 560px) {
+  /* Drive: dois cartões por linha, e a prévia com a largura toda da tela (as setas
+     descem para um rodapé e o nome do arquivo ganha a linha dele). */
+  .drive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drive-view { grid-template: auto minmax(0, 1fr) auto / 1fr 1fr; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .drive-view-bar { flex-wrap: wrap; row-gap: 8px; }
+  .drive-view-name { flex: 1 1 60%; }
+  .drive-view-bar .btn { flex: 1; justify-content: center; height: 40px; }
+  .drive-view-stage { grid-area: 2 / 1 / 3 / -1; padding: 0 8px; }
+  .drive-view-step { grid-row: 3; width: 48px; height: 48px; margin: 8px 16px; }
+  .drive-view-step.prev { justify-self: end; }
+  .drive-view-step.next { justify-self: start; }
+}
+
+/* Configurações no celular: uma folha que sobe, com as seções em cartões; cada uma abre na
+   sua página, com o nome no topo e o botão de voltar ([data-aberta], ai-common.js). */
+@media (width <= 820px) {
+  .config-dialog { --card: var(--bg-card); width: 100vw; height: calc(100dvh - env(safe-area-inset-top) - 12px); margin: auto 0 0; border-radius: 34px 34px 0 0; box-shadow: none; background: var(--bg); }
+  .config-dialog[open] { animation: folha 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+  @keyframes folha { from { transform: translateY(100%); } }
+  @media (prefers-reduced-motion: reduce) { .config-dialog[open] { animation: none; } }
+  .config-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+  /* Fechar (ou voltar) à esquerda e o nome no meio. */
+  .config-top { position: relative; flex: none; justify-content: center; height: auto; min-height: 76px; padding: 16px 18px 12px; border-bottom: 0; }
+  .config-top h2 { font-size: 17px; font-weight: 600; }
+  .config-top .icon-btn { position: absolute; top: 16px; left: 18px; width: 44px; height: 44px; border-radius: 50%; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+  .config-top .icon-btn .icon { width: 20px; height: 20px; }
+  .config-dialog[data-aberta] .config-back { display: grid; }
+  .config-dialog[data-aberta] [data-config-close] { right: 18px; left: auto; }
+  .config-body { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 8px 18px calc(env(safe-area-inset-bottom) + 28px); }
+
+  .config-nav { width: auto; padding: 0; border-right: 0; gap: 22px; }
+  .config-group { display: block; overflow: hidden; border-radius: 24px; background: var(--card); }
+  .config-nav .nav-item, .config-nav .nav-item.active { position: relative; width: 100%; height: 52px; gap: 14px; padding: 0 18px; border-radius: 0; background: none; color: var(--text); }
+  .config-nav .nav-item:active { background: var(--bg-hover); }
+  .config-nav .nav-item > .icon:first-child { width: 21px; height: 21px; }
+  .config-nav .nav-item > span { flex: 1; min-width: 0; font-size: 16.5px; font-weight: 500; }
+  .config-nav .config-go { display: block; flex: none; width: 17px; height: 17px; color: var(--text-3); }
+  /* A linha entre itens começa no texto, não no ícone. */
+  .config-group > .nav-item + .nav-item::before { content: ""; position: absolute; top: 0; right: 18px; left: 53px; height: 1px; background: var(--line); }
+  .config-nav .config-about { height: 72px; border-radius: 24px; background: var(--card); }
+  .config-about img { flex: none; border-radius: 11px; }
+  .config-nav .nav-item small { display: block; margin-top: 1px; color: var(--text-2); font-size: 14px; font-weight: 400; }
+
+  .config-pane, .config-dialog[data-aberta] .config-nav { display: none; }
+  .config-dialog[data-aberta] .config-pane { display: block; }
+  .config-pane { padding: 0; overflow: visible; }
+  .config-pane h3 { display: none; }  /* o nome já está no topo */
+  .config-lead { margin: 0 6px 14px; font-size: 14px; line-height: 1.45; }
+
+  .config-up { display: none; }  /* o botão de voltar do topo já faz isso */
+  .config-ais { overflow: hidden; border-radius: 24px; background: var(--card); }
+  .config-ai { position: relative; min-height: 54px; gap: 14px; padding: 0 18px; border: 0; font-size: 16.5px; }
+  .config-ai + .config-ai::before { content: ""; position: absolute; top: 0; right: 18px; left: 52px; height: 1px; background: var(--line); }
+  .config-ai small { font-size: 15px; }
+
+  /* Um cartão por seção. Nome e controle na mesma linha; a explicação embaixo. */
+  .config-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 14px 18px; background: linear-gradient(var(--line), var(--line)) 18px 100% / calc(100% - 36px) 1px no-repeat var(--card); border-bottom: 0; }
+  :not(.config-row) + .config-row { border-radius: 24px 24px 0 0; }
+  .config-row:not(:has(+ .config-row)) { border-radius: 0 0 24px 24px; background: var(--card); }
+  :not(.config-row) + .config-row:not(:has(+ .config-row)) { border-radius: 24px; }
+  .config-row > div:first-child { display: contents; }
+  .config-row b { grid-area: 1 / 1; font-size: 16px; }
+  .config-row p { grid-area: 2 / 1 / 3 / -1; margin: 0; font-size: 14px; }
+  .config-row > :last-child { grid-area: 1 / 2; }
+  .config-row > .config-select { width: auto; max-width: 48vw; height: 38px; padding: 0 10px; border-radius: 12px; }
+  .config-row > :is(.config-ctrl, .btn) { grid-area: 3 / 1 / 4 / -1; justify-self: start; margin-top: 8px; }
+  .config-row .btn { height: 40px; padding: 0 16px; border-radius: 12px; }
+  .config-row .switch { width: 46px; height: 28px; }
+  .config-row .switch span { border-radius: 14px; }
+  .config-row .switch span::after { top: 3px; left: 3px; width: 22px; height: 22px; }
+  .config-row .switch input:checked + span::after { transform: translateX(18px); }
+  /* Arquivos: nome, descrição e de onde vem, um embaixo do outro. */
+  .config-list { overflow: hidden; border-radius: 24px; background: var(--card); }
+  .config-item { flex-direction: column; align-items: stretch; gap: 1px; min-height: 56px; margin: 0; padding: 12px 18px; border-radius: 0; }
+  .config-item + .config-item { background: linear-gradient(var(--line), var(--line)) 18px 0 / calc(100% - 36px) 1px no-repeat; }
+  .config-item-main { flex: none; }
+  .config-item-main b { font-size: 16px; }
+  .config-item :is(small, .panel-meta) { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* O menu da IA no celular: abre empurrando a tela para o lado; em cima as fixadas e as
+   recentes, embaixo engrenagem, busca e sessão nova. */
+@media (width <= 820px) {
+  .mode-ai { --gaveta: min(89vw, 380px); background: var(--bg-sidebar); }
+  .mode-ai .shell { position: relative; background: var(--bg); transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .mode-ai.sidebar-open .shell { transform: translateX(var(--gaveta)); overflow: hidden; border-radius: 40px; box-shadow: 0 0 0 1px var(--line-strong); }
+  body.mode-ai.sidebar-open .scrim { background: none; }
+  .mode-ai .sidebar { width: var(--gaveta); padding: calc(env(safe-area-inset-top) + 8px) 0 0; border-radius: 0; }
+  body.mode-ai.sidebar-open .sidebar { box-shadow: none; }
+  .kb-open .mode-ai .sidebar { top: var(--vvt, 0px); height: var(--vvh, 100dvh); }
+  @media (prefers-reduced-motion: reduce) { .mode-ai .shell, .mode-ai .sidebar { transition: none; } }
+
+  .mode-ai .workspace { flex: none; height: 56px; margin: 0; padding: 0 16px 0 22px; }
+  .mode-ai .workspace :is(.workspace-mark, .workspace-theme), .mode-ai .mode-switch .on, .mode-ai .sidebar > .credit { display: none; }
+  .mode-ai .workspace-name { flex: 1; font-family: "New York", "Iowan Old Style", Georgia, serif; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
+  .mode-ai .mode-switch { padding: 0; background: none; box-shadow: none; border: 0; }
+  .mode-ai .mode-switch a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+  .mode-ai .mode-switch .icon { width: 20px; height: 20px; }
+
+  .ai-nav { flex: none; padding: 6px 10px 0; border: 0; }
+  .ai-nav :is(.ai-new, .ai-nav-plugins) { display: none; }  /* embaixo e nas Configurações */
+  .ai-nav .nav-item { color: var(--text); font-weight: 500; }
+  .ai-side-body { padding: 0 10px calc(env(safe-area-inset-bottom) + 96px); }
+  .mode-ai .chat-list { flex: none; overflow: visible; }
+  .chat-section { height: 40px; margin: 18px 0 2px; color: var(--text-3); font-size: 15px; font-weight: 600; }
+  .chat-view { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; color: var(--text-2); }
+  .chat-view .icon { width: 20px; height: 20px; }
+  .mode-ai .chat-link { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 48px; padding: 0 12px; font-size: 16.5px; -webkit-touch-callout: none; user-select: none; }
+  .mode-ai .chat-link, .mode-ai .chat-link span { font-weight: 500; color: var(--text); }
+  .mode-ai .chat-link span { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-section + ul .chat-more { opacity: 0; pointer-events: none; }
+  /* Trabalhando agora: a roda à direita, no lugar do ponto. */
+  .mode-ai .chat-link.running span::before { display: none; }
+  .mode-ai .chat-link.running::after { content: ""; flex: none; width: 17px; height: 17px; margin-left: 12px; border: 2px solid var(--text-3); border-top-color: transparent; border-radius: 50%; animation: girar 1s linear infinite; }
+  @keyframes girar { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { .mode-ai .chat-link.running::after { animation: none; } }
+
+  /* Os três ao alcance do polegar; a lista some por trás deles. */
+  .ai-side-foot { position: absolute; right: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: 12px; padding: 28px 18px calc(env(safe-area-inset-bottom) + 16px); border: 0; background: linear-gradient(transparent, var(--bg-sidebar) 45%); pointer-events: none; }
+  .ai-side-foot > * { flex: none; pointer-events: auto; }
+  .ai-side-foot :is([data-config-open], .side-new) { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+  .ai-side-foot [data-config-open] { background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+  .ai-side-foot [data-config-open] span { display: none; }
+  .ai-side-foot .side-search { display: block; flex: 1; min-width: 0; height: 48px; padding: 0 18px; border: 0; border-radius: 24px; background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 16px; font-weight: 400; text-align: left; outline: none; }
+  .side-search::placeholder, button.side-search { color: var(--text-3); }
+  .side-search:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+  .side-search::-webkit-search-cancel-button { display: none; }
+  .ai-side-foot .side-new { background: var(--text); color: var(--bg); }
+  .ai-side-foot .icon { width: 21px; height: 21px; }
+  .chat-menu { min-width: 210px; padding: 6px; border-radius: 16px; background: var(--bg-pop); }
+  .chat-menu-item { padding: 12px 14px; border-radius: 10px; font-size: 16px; }
+}

@@ -1,0 +1,209 @@
+{%- from "partials/icons.html" import icon -%}
+{%- macro nav(key, href, icon_name, label) -%}
+<a class="nav-item{{ ' active' if active == key }}" href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
+{%- endmacro -%}
+{#- Barra de baixo das telas pequenas (small.css): as quatro telas do dia a dia. -#}
+{%- macro dock(href, icon_name, label, on) -%}
+<a href="{{ href }}" aria-label="{{ label }}"{% if on %} aria-current="page"{% endif %}>{{ icon(icon_name) }}</a>
+{%- endmacro -%}
+{%- set remote = request is defined and request.headers.get("x-tzolkin-remote") -%}
+{%- set path = request.url.path if request is defined else "" -%}
+{%- set v = asset_version() -%}
+<!doctype html>
+<html lang="pt-BR" data-assistant="{{ brand.assistant }}"{% if remote %} data-remote{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {#- Foto de contato vem do Google, que recusa pedido com o endereço do app. #}
+  <meta name="referrer" content="same-origin">
+  {%- if remote %}
+  {#- Aberto num aparelho de fora, pela nuvem: pode ir para a tela inicial do celular. #}
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Gestão">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/_m/manifest.webmanifest?v=3">
+  <link rel="apple-touch-icon" href="/_m/icons/apple-touch-icon.png?v=3">
+  {%- endif %}
+  <title>{% block title %}{% endblock %} · {{ workspace }}</title>
+  <link rel="icon" href="{{ brand.logo or '/static/v' ~ v ~ '/img/tzolkin.svg' }}">
+  <script>
+    // Veio de 127.0.0.1 (/origem): guarda aqui as preferências que estavam lá.
+    if (location.hash.indexOf("#__ls=") === 0) {
+      try {
+        var moved = JSON.parse(decodeURIComponent(location.hash.slice(6)));
+        Object.keys(moved).forEach(function (k) { if (localStorage.getItem(k) === null) localStorage.setItem(k, moved[k]); });
+      } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    // O iPhone não encolhe a página quando o teclado abre: mede a área visível e
+    // avisa o CSS (small.css), para a caixa de escrever ficar acima do teclado.
+    if (window.visualViewport) {
+      var tallest = {};  // a maior altura já vista em cada largura: a tela sem teclado
+      var fit = function () {
+        var v = window.visualViewport, root = document.documentElement, el = document.activeElement;
+        var seen = Math.round(v.height * v.scale), wide = window.innerWidth;
+        tallest[wide] = Math.max(tallest[wide] || 0, window.innerHeight, seen);
+        // Instalado na tela inicial, o iPhone encolhe innerHeight junto com a área visível
+        // e a conta entre as duas dá zero: por isso compara com a maior altura vista.
+        var typing = !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+        var open = window.innerHeight - seen > 120 || (typing && tallest[wide] - seen > 120);
+        root.style.setProperty("--vvh", Math.round(v.height) + "px");
+        // A altura da janela de fato: instalado na tela inicial, nenhuma unidade
+        // CSS acerta em todo iPhone (dvh vem curto, lvh passa da barra de status).
+        root.style.setProperty("--apph", window.innerHeight + "px");
+        // Com zoom de pinça a área visível também encolhe; v.scale separa os dois.
+        root.classList.toggle("kb-open", open);
+        if (open && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+        // O que o iPhone ainda empurrar para cima, a página acompanha (small.css).
+        root.style.setProperty("--vvt", (open ? Math.round(v.offsetTop) : 0) + "px");
+      };
+      window.visualViewport.addEventListener("resize", fit);
+      window.visualViewport.addEventListener("scroll", fit);
+      document.addEventListener("focusin", function () { setTimeout(fit, 60); setTimeout(fit, 350); });
+      document.addEventListener("focusout", function () { setTimeout(fit, 60); setTimeout(fit, 350); });
+      window.addEventListener("resize", fit);
+      window.addEventListener("pageshow", fit);
+      fit();
+    }
+    {%- if not remote %}
+    // Janela do app no Windows (WebView2): a faixa de título é a da página (window-frame.js).
+    // No navegador não existe chrome.webview e nada muda.
+    if (window.chrome && window.chrome.webview) document.documentElement.classList.add("win-frame");
+    {%- endif %}
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  {#- As medidas guardadas (lateral, painel), aplicadas antes de o CSS desenhar: script
+      comum e pequeno, de propósito no caminho da primeira pintura. #}
+  <script src="/static/v{{ v }}/js/lentidao.js" defer></script>
+  <script src="/static/v{{ v }}/js/layout.js"></script>
+  <link rel="stylesheet" href="/static/v{{ v }}/css/app.css">
+  {%- if brand.theme %}
+  <link rel="stylesheet" href="{{ brand.theme }}">
+  {%- endif %}
+  <script type="module" src="/static/v{{ v }}/js/app.js"></script>
+  {#- Todos os módulos de uma vez, em vez de um nível de imports por volta. #}
+  {%- for module in module_preloads(v) %}
+  <link rel="modulepreload" href="/static/v{{ v }}/{{ module }}">
+  {%- endfor %}
+  {%- if remote %}
+  <script type="module" src="/static/v{{ v }}/js/pc-away.js"></script>
+  {#- Celular: a próxima tela da barra de baixo já vem buscada quando o dedo encosta. #}
+  <script type="speculationrules">{"prefetch": [{"where": {"selector_matches": ".dock a"}, "eagerness": "conservative"}]}</script>
+  {%- endif %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {#- Agora que o <body> existe: painel escondido e lado do painel, antes do conteúdo. #}
+  <script>window.tzLayout && tzLayout.apply();</script>
+  <aside class="sidebar" id="sidebar">
+    <div class="workspace">
+      <img class="workspace-mark" src="{{ brand.logo or '/static/v' ~ v ~ '/img/tzolkin.svg' }}" alt="" width="22" height="22">
+      <span class="workspace-name">{{ workspace }}</span>
+      <nav class="mode-switch" aria-label="Modo">
+        <a href="/" class="{{ '' if active == 'ia' else 'on' }}" title="Gestão" aria-label="Gestão"{% if active != 'ia' %} aria-current="true"{% endif %}>{{ icon("layout-grid") }}</a>
+        <a href="/ia" class="{{ 'on' if active == 'ia' }}" title="IA: chat, cofre e contexto" aria-label="IA"{% if active == 'ia' %} aria-current="true"{% endif %}>{{ icon("sparkles") }}</a>
+      </nav>
+      {#- No celular o tema mora no menu (o da barra de cima some lá). #}
+      <button type="button" class="icon-btn workspace-theme" data-theme-toggle aria-label="Alternar tema claro e escuro">{{ icon("theme") }}</button>
+    </div>
+    {% block sidebar %}
+    <nav>
+      <button type="button" class="nav-item" data-search>{{ icon("search") }}<span>Buscar</span><kbd>Ctrl K</kbd></button>
+      {{ nav("home", "/", "home", "Início") }}
+
+      <p class="nav-label">Trabalho</p>
+      {{ nav("tarefas", "/c/tarefas", "check", "Tarefas") }}
+      {{ nav("projetos", "/c/projetos", "folder", "Projetos") }}
+      {{ nav("reunioes", "/c/reunioes", "video", "Reuniões") }}
+      {{ nav("contatos", "/c/contatos", "users", "Contatos") }}
+      {{ nav("comunicacoes", "/comunicacoes", "chat", "Comunicações") }}
+      {{ nav("calendario", "/calendario", "date", "Calendário") }}
+      {{ nav("linha", "/linha-do-tempo", "timeline", "Linha do tempo") }}
+      {{ nav("drive", "/drive", "drive", "Drive") }}
+
+      <p class="nav-label">Financeiro</p>
+      {{ nav("financeiro", "/financeiro", "chart", "Visão geral") }}
+      {{ nav("lancamentos", "/c/lancamentos", "list", "Lançamentos") }}
+
+      <p class="nav-label">Vida</p>
+      {{ nav("metas", "/c/metas", "target", "Metas") }}
+
+      {% for list in (package_lists() if package_lists is defined else []) %}
+      {% if loop.first %}<p class="nav-label">Pacotes</p>{% endif %}
+      {{ nav(list.slug, "/c/" ~ list.slug, list.icon, list.label) }}
+      {% endfor %}
+
+      {% set screens = package_pages() if package_pages is defined else [] %}
+      {% if screens and not (package_lists() if package_lists is defined else []) %}<p class="nav-label">Pacotes</p>{% endif %}
+      {% for screen in screens %}
+      {{ nav("pagina:" ~ screen.key, "/pagina/" ~ screen.key, screen.icone, screen.nome) }}
+      {% endfor %}
+
+      <p class="nav-label">Sistema</p>
+      {{ nav("pc", "/pc", "monitor", "PC") }}
+      {{ nav("cadastros", "/cadastros", "library", "Cadastros") }}
+      {{ nav("integracoes", "/integracoes", "plug", "Integrações") }}
+      {{ nav("marketplace", "/marketplace", "store", "Marketplace") }}
+    </nav>
+    {% endblock %}
+    <a class="credit" href="/sobre" title="Sobre o Tzolkin"><img src="/static/v{{ v }}/img/tzolkin.svg" alt="" width="20" height="20">Tzolkin</a>
+  </aside>
+  <div class="scrim" data-sidebar-close></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <button type="button" class="icon-btn sidebar-toggle" data-sidebar-open aria-label="Abrir menu">{{ icon("menu") }}</button>
+      <div class="crumb">{% block crumb %}{% endblock %}</div>
+      {% block topbar_actions %}{% endblock %}
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Alternar tema claro e escuro">{{ icon("theme") }}</button>
+    </header>
+    <div class="notices" data-notices hidden></div>
+    <main>
+      <div id="view">{% block content %}{% endblock %}</div>
+    </main>
+    <nav class="dock" aria-label="Atalhos">
+      <div class="dock-pill">
+        {{ dock("/", "home", "Início", active == "home") }}
+        {{ dock("/c/tarefas", "check", "Tarefas", active == "tarefas") }}
+        {{ dock("/ia", "sparkles", "IA", active == "ia" and not path.startswith("/ia/notas")) }}
+        {{ dock("/ia/notas", "page", "Notas", path.startswith("/ia/notas")) }}
+        {{ dock("/financeiro", "chart", "Financeiro", active == "financeiro") }}
+        {{ dock("/pc", "monitor", "PC", active == "pc") }}
+        <span class="dock-sel" aria-hidden="true"></span>
+      </div>
+      <button type="button" class="dock-orb" data-search aria-label="Buscar">{{ icon("search") }}</button>
+    </nav>
+  </div>
+  {% block aside %}{% endblock %}
+  {%- if not remote %}
+  {#- Botões da janela e borda de cima, só na janela do app (window-frame.css). #}
+  <div class="win-controls" role="group" aria-label="Janela">
+    <button type="button" data-win="minimizar" aria-label="Minimizar" title="Minimizar"></button>
+    <button type="button" data-win="maximizar" aria-label="Maximizar" title="Maximizar"></button>
+    <button type="button" data-win="fechar" aria-label="Fechar" title="Fechar"></button>
+  </div>
+  <div class="win-edge" data-win-edge="cima"></div>
+  <div class="win-edge" data-win-edge="cima-esquerda"></div>
+  <div class="win-edge" data-win-edge="cima-direita"></div>
+  {%- endif %}
+
+  <aside class="peek" id="peek" aria-label="Detalhes do registro"></aside>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <dialog class="search" id="search" aria-label="Procurar">
+    <div class="search-box">
+      <input type="search" placeholder="Procurar" title="Entre barras, como /nota \d+/, procura uma expressão no texto das notas" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="search-list" aria-label="Procurar" autofocus>
+      <button type="button" class="icon-btn" data-search-close aria-label="Fechar">{{ icon("close") }}</button>
+    </div>
+    <div class="search-tabs" role="tablist" aria-label="Tipo">
+      {% for key, name in (("", "Todos"), ("tarefa", "Tarefas"), ("projeto", "Projetos"), ("contato", "Contatos"), ("conversa", "Conversas"), ("nota", "Notas"), ("app", "Apps"), ("agendado", "Agendados")) %}
+      <button type="button" role="tab" tabindex="-1" data-search-kind="{{ key }}" aria-selected="{{ 'false' if key else 'true' }}">{{ name }}</button>
+      {% endfor %}
+    </div>
+    <div class="search-list" id="search-list" role="listbox" aria-label="Resultados" data-search-list></div>
+    <footer class="search-foot"><span>Fechar <kbd>Esc</kbd></span><span>Tipo <kbd>←</kbd><kbd>→</kbd></span><span>Escolher <kbd>↑</kbd><kbd>↓</kbd></span><span>Abrir <kbd>↵</kbd></span></footer>
+  </dialog>
+</body>
+</html>

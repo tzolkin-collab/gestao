@@ -1,0 +1,179 @@
+{#- Wallpaper da área de trabalho (desktop_shell.py): uma cena 3D que reage aos agentes.
+    Parado, o robô sobre os anéis; pensando, a câmera desce para o globo e os cartões
+    mostram o raciocínio e cada ação do agente. A cena está em wallpaper.js. -#}
+{%- set v = asset_version() -%}
+<!doctype html>
+<html lang="pt-BR" data-assistant="{{ brand.assistant }}" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Wallpaper · {{ workspace }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/v{{ v }}/img/tzolkin.svg">
+  <link rel="stylesheet" href="/static/v{{ v }}/css/wallpaper.css">
+  <script src="/static/v{{ v }}/js/lentidao.js" defer></script>
+  <script type="importmap">{"imports": {"three": "/static/vendor/three/three.module.js"}}</script>
+  <script type="module" src="/static/v{{ v }}/js/wallpaper.js"></script>
+</head>
+<body class="wallpaper">
+  <div id="toast" hidden></div>
+  <canvas data-wallpaper aria-hidden="true"></canvas>
+  <svg class="wp-links" data-links aria-hidden="true"></svg>
+  <div class="wp-labels" data-labels></div>
+  {#- A barra da voz (wallpaper.js): quem responde (Claude ou Antigravity, clique troca) e o
+      campo de fala (clique ouve; mostra o que ele ouve e o que o agente está fazendo). -#}
+  {#- A legenda da conversa falada (wallpaper.js): o que ele entendeu de você e o que o
+      Atom está dizendo, em letra grande, acima da barra. -#}
+  <div class="wp-caption" data-caption aria-hidden="true"><span data-caption-who></span><p data-caption-text></p></div>
+  <div class="wp-voice" data-voice-bar>
+    <button type="button" class="wp-voice-agent" data-voice-agent title="Quem responde"><img class="wp-voice-logo" data-voice-agent-logo src="/static/v{{ v }}/img/brands/claude.svg" alt=""><span data-voice-agent-name>Claude</span>{{ lucide_svg("chevrons-up-down") }}</button>
+    <button type="button" class="wp-voice-field" data-voice-field title="Falar com o {{ brand.assistant }}">{{ lucide_svg("mic") }}<canvas class="wp-voice-wave" data-voice-wave width="72" height="40"></canvas><span class="wp-voice-text" data-voice-text></span><i class="wp-voice-progress" data-voice-progress></i></button>
+    <button type="button" class="wp-voice-chat" data-scene-home title="Voltar ao início" hidden>{{ lucide_svg("chevron-up") }}</button>
+    <button type="button" class="wp-voice-chat" data-chat-toggle title="Ver a conversa">{{ lucide_svg("message-square") }}</button>
+  </div>
+  {#- A conversa em curso (wallpaper.js: chat), aberta pelo balão da barra ou por um cartão:
+      o que foi pedido, o que ele respondeu e onde está o raciocínio agora. No lugar de
+      abrir a janela do gestão. -#}
+  <section class="wp-chat" data-chat hidden>
+    <header><img class="wp-voice-logo" data-chat-logo src="/static/v{{ v }}/img/brands/claude.svg" alt=""><b data-chat-title></b><button type="button" data-chat-open title="Abrir no gestão">{{ lucide_svg("external-link") }}</button><button type="button" data-chat-close title="Fechar">{{ lucide_svg("x") }}</button></header>
+    <div class="wp-chat-body" data-chat-body></div>
+  </section>
+  {#- O HUD do workspace (wallpaper-hud.js): nos quatro cantos do mapa, com a moldura em
+      volta dele. Só mostra; os cliques passam para a cena. -#}
+  <section class="wp-hud" data-hud data-state="idle" aria-hidden="true">
+    <div class="wp-hud-frame"><i></i><i></i><i></i><i></i><span class="wp-hud-ring"></span></div>
+    <div class="wp-hud-block wp-hud-tl">
+      <span class="wp-hud-label">Workspace</span>
+      <b class="wp-hud-title" data-hud-scope>Cofre inteiro</b>
+      <div class="wp-hud-stats">
+        <span><b data-hud-notes>0</b>notas</span>
+        <span><b data-hud-links>0</b>ligações</span>
+        <span><b data-hud-groups>0</b>grupos</span>
+      </div>
+    </div>
+    <div class="wp-hud-block wp-hud-tr">
+      <b class="wp-hud-clock" data-hud-clock>00:00</b>
+      <span class="wp-hud-label" data-hud-date></span>
+      <div class="wp-hud-status"><i></i><b>{{ brand.assistant }}</b><span data-hud-state>Em espera</span></div>
+      <span class="wp-hud-dim" data-hud-agent></span>
+    </div>
+    <div class="wp-hud-block wp-hud-bl">
+      <span class="wp-hud-label">Agentes</span>
+      <ul class="wp-hud-agents" data-hud-agents></ul>
+      <span class="wp-hud-label">Quadros</span>
+      <span class="wp-hud-dim" data-hud-windows>nenhum na tela</span>
+    </div>
+    <div class="wp-hud-block wp-hud-br" data-hud-focus>
+      <span class="wp-hud-label">Em foco</span>
+      <b class="wp-hud-focus" data-hud-focus-title>Passe o mouse numa nota</b>
+      <span class="wp-hud-dim" data-hud-focus-meta></span>
+    </div>
+  </section>
+  <section class="wp-thinking" data-thinking>
+    <div class="wp-column wp-column-left">
+      <article class="wp-card wp-thought" data-thought hidden>
+        <header><span class="wp-icon">{{ lucide_svg("brain") }}</span><b>Raciocínio</b><span class="wp-live" aria-hidden="true"></span><span class="wp-agent" data-thought-agent></span></header>
+        <p data-thought-text></p>
+      </article>
+    </div>
+    <div class="wp-column wp-column-right wp-timeline" data-steps></div>
+  </section>
+  {#- A explicação visual do Atom (wallpaper-diagram.js): pílula, cartões e setas. -#}
+  <svg class="wp-dia-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <marker id="wp-dia-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1 L9 5 L1 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+  </svg>
+  <section class="wp-diagram" data-diagram hidden>
+    <svg class="wp-dia-wires" data-diagram-wires aria-hidden="true"></svg>
+    <header class="wp-dia-pill" data-diagram-pill>
+      <button type="button" class="wp-dia-btn" data-diagram-back title="Voltar" hidden>{{ lucide_svg("arrow-left") }}</button>
+      <span class="wp-dia-dot" aria-hidden="true"></span>
+      <div class="wp-dia-text"><b data-diagram-ask></b><span data-diagram-state></span></div>
+      <button type="button" class="wp-dia-btn" data-diagram-close title="Limpar">{{ lucide_svg("x") }}</button>
+    </header>
+    <div class="wp-dia-board" data-diagram-board></div>
+  </section>
+  {#- O quadro livre do Atom (wallpaper-session.js): a página que o agente escreve com
+      painel_desenhar, numa moldura isolada. Cada quadro é uma janela: arrasta pela barra,
+      redimensiona pelo canto e pode ficar fixada na tela como app. -#}
+  <div class="wp-stages" data-stages></div>
+  <template data-stage-template>
+    <section class="wp-stage">
+      <header>
+        <span class="wp-icon">{{ lucide_svg("presentation") }}</span>
+        <b data-stage-title></b>
+        <span class="wp-stage-versions" data-stage-versions hidden>
+          <button type="button" class="wp-note-btn" data-stage-prev title="Versão anterior">{{ lucide_svg("chevron-left") }}</button>
+          <span data-stage-count></span>
+          <button type="button" class="wp-note-btn" data-stage-next title="Versão seguinte">{{ lucide_svg("chevron-right") }}</button>
+        </span>
+        <button type="button" class="wp-note-btn" data-stage-pin title="Fixar na tela como app">{{ lucide_svg("pin") }}</button>
+        <button type="button" class="wp-note-btn" data-stage-browser title="Abrir no navegador (com teclado)">{{ lucide_svg("external-link") }}</button>
+        <button type="button" class="wp-note-btn" data-stage-close title="Fechar">{{ lucide_svg("x") }}</button>
+      </header>
+      <div class="wp-stage-view" data-stage-view><iframe data-stage-frame sandbox="allow-scripts" title="Quadro do {{ brand.assistant }}"></iframe></div>
+      <i class="wp-stage-grip" data-stage-grip></i>
+    </section>
+  </template>
+  {#- Os widgets, dentro do wallpaper (o miolo do Hoje vem de /widgets/hoje?parte=lista). -#}
+  <aside class="wp-dock" data-dock>
+    <nav class="wp-dock-tabs" data-dock-tabs>
+      <button type="button" data-dock-tab="hoje" class="is-on">Hoje</button>
+      <button type="button" data-dock-tab="sessao">{{ brand.assistant }}</button>
+      <button type="button" data-dock-tab="notas" hidden>Notas</button>
+    </nav>
+    <article class="wp-widget is-tab" data-widget-panel="hoje">
+      <header>
+        <div class="wp-widget-day"><span data-hoje-weekday></span><b data-hoje-date></b></div>
+        <button type="button" class="wp-note-btn" data-open-app="/" title="Abrir o gestão">{{ lucide_svg("arrow-up-right") }}</button>
+      </header>
+      <div class="wp-widget-body" data-hoje-list></div>
+      <button type="button" class="wp-widget-add" data-add-task>{{ lucide_svg("plus") }}<span>Nova tarefa para hoje</span></button>
+    </article>
+    {#- A sessão do Atom (wallpaper-session.js): em que conversa e projeto a voz está,
+        trocar de conversa, passar para outro projeto e reabrir o que foi desenhado nela. -#}
+    <article class="wp-widget wp-session" data-widget-panel="sessao">
+      <header>
+        <div class="wp-session-head"><span data-session-label>{{ brand.assistant }} está em</span><b data-session-title>Nenhuma conversa ainda</b></div>
+        <button type="button" class="wp-note-btn" data-session-open title="Abrir a conversa no gestão">{{ lucide_svg("arrow-up-right") }}</button>
+      </header>
+      <div class="wp-session-bar">
+        <button type="button" class="wp-session-chip" data-session-move title="Passar para outro projeto">{{ lucide_svg("folder") }}<span data-session-project>Geral</span>{{ lucide_svg("chevrons-up-down") }}</button>
+        <button type="button" class="wp-session-chip" data-session-new title="O próximo pedido abre uma conversa nova">{{ lucide_svg("plus") }}<span>Nova</span></button>
+      </div>
+      <div class="wp-widget-body" data-session-body></div>
+    </article>
+  </aside>
+  {#- A setinha da borda direita: abre e recolhe o trilho dos widgets (wallpaper.js). -#}
+  <button type="button" class="wp-rail-toggle" data-rail-toggle title="Widgets">{{ lucide_svg("chevron-left") }}</button>
+  {#- O molde de uma nota fixada como widget (wallpaper.js: pinNote). -#}
+  <template data-pinned-template>
+    <article class="wp-widget wp-pinned">
+      <header>
+        <button type="button" class="wp-pinned-title" data-pin-open><span class="wp-icon">{{ lucide_svg("file-text") }}</span><b></b></button>
+        <button type="button" class="wp-note-btn" data-pin-close title="Tirar da área de trabalho">{{ lucide_svg("x") }}</button>
+      </header>
+      <div class="wp-widget-body wp-note-body"></div>
+    </article>
+  </template>
+  {#- A nota aberta por um clique no grafo ou num cartão (wallpaper.js: showNote). -#}
+  <article class="wp-note" data-note-panel hidden>
+    <header>
+      <span class="wp-icon">{{ lucide_svg("file-text") }}</span>
+      <div class="wp-note-head"><b data-note-title></b><span data-note-folder></span></div>
+      <button type="button" class="wp-note-btn" data-note-pin title="Fixar como widget">{{ lucide_svg("pin") }}</button>
+      <button type="button" class="wp-note-btn" data-note-gestao title="Abrir no gestão">{{ lucide_svg("external-link") }}</button>
+      <button type="button" class="wp-note-btn" data-note-close title="Fechar">{{ lucide_svg("x") }}</button>
+    </header>
+    <div class="wp-note-body" data-note-body></div>
+    <footer class="wp-note-links" data-note-backlinks></footer>
+  </article>
+  {#- Os ícones das ações, copiados para cada cartão pelo wallpaper.js. -#}
+  <div hidden>
+    {%- for key, name in [("terminal", "terminal"), ("files", "file-text"), ("search", "search"), ("web", "globe"), ("agent", "bot"), ("gestao", "notebook-pen"), ("mcp", "plug"), ("other", "wrench"), ("run", "loader-circle"), ("done", "check"), ("error", "x")] %}
+    <template data-icon="{{ key }}">{{ lucide_svg(name) }}</template>
+    {%- endfor %}
+  </div>
+</body>
+</html>

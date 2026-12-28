@@ -1,0 +1,51 @@
+{% from "partials/icons.html" import icon %}
+<div class="page narrow library" data-ai="biblioteca" data-library>
+  <header class="store-head">
+    <h1 class="page-title">Biblioteca</h1>
+    <details class="library-new">
+      <summary class="btn-primary">Criar</summary>
+      <div>
+        <a href="/ia/criar">{{ icon("layout-template") }}A partir de um modelo</a>
+        <a href="/ia#nova" data-chat-new>{{ icon("chat") }}Conversa</a>
+        <a href="/ia/notas">{{ icon("file-text") }}Nota</a>
+        <a href="/ia/agendados">{{ icon("calendar-clock") }}Agendado</a>
+        <a href="/marketplace">{{ icon("store") }}App</a>
+      </div>
+    </details>
+  </header>
+  <nav class="page-tabs" role="tablist" aria-label="Biblioteca">
+    <button type="button" role="tab" data-library-kind="" aria-selected="true">Recentes</button>
+    {% for key, (name, _) in library_kinds.items() %}
+    <button type="button" role="tab" data-library-kind="{{ key }}" aria-selected="false">{{ name }}</button>
+    {% endfor %}
+  </nav>
+  <div class="library-tools">
+    <label class="library-search">{{ icon("search") }}<input type="search" placeholder="Pesquisar na biblioteca" aria-label="Pesquisar na biblioteca" autocomplete="off" data-library-search><kbd>Ctrl F</kbd></label>
+    <select aria-label="Projeto" data-library-project><option value="">Todos os projetos</option>{% for name in library_projects %}<option>{{ name }}</option>{% endfor %}</select>
+    <select aria-label="Situação" data-library-state>
+      <option value="">Qualquer situação</option><option>Trabalhando</option><option>Respondeu</option><option>Falhou</option><option value="git">Com mudanças no código</option>
+    </select>
+  </div>
+
+  {% for day, items in library %}
+  <section data-library-day>
+    <h2>{{ day }}</h2>
+    <ul>
+      {% for i in items %}
+      <li data-kind="{{ i.kind }}" data-project="{{ i.project if i.kind == 'conversa' }}" data-state="{{ i.state or '' }}"{% if i.folder %} data-folder="{{ i.folder }}"{% endif %}{% if i.kind == "conversa" %} data-chat="{{ i.id }}"{% endif %}>
+        <a href="{{ i.href }}">
+          <span class="library-mark">{{ mark("", i.icon) if i.icon else icon(library_kinds[i.kind][1]) }}</span>
+          <span class="library-name"><b>{{ i.title }}</b>
+            <small><span>{{ {"conversa": "Conversa", "nota": "Nota", "app": "App", "agendado": "Agendado"}[i.kind] }}</span>{% if i.project %}<span>{{ i.project }}</span>{% endif %}{% if i.at %}<time datetime="{{ i.at.isoformat() }}">{{ i.at.strftime("%H:%M") if day in ("Hoje", "Ontem") else i.at.strftime("%d/%m/%Y") }}</time>{% endif %}</small></span>
+          <span class="library-git" data-git></span>
+          <span class="library-state" data-tone="{{ i.tone or '' }}" data-state-text>{{ i.state or "" }}</span>
+          {% if i.kind == "app" and i.id in covers %}<img src="/static/vitrine/{{ i.id }}.webp" alt="" loading="lazy" width="64" height="40">{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  <p class="note" data-library-empty hidden>Nada encontrado com esses filtros.</p>
+  <button type="button" class="btn library-more" data-library-more hidden>Mostrar mais</button>
+</div>

@@ -1,0 +1,85 @@
+{% from "partials/icons.html" import icon %}
+{% from "partials/fields.html" import control, value, icon_button %}
+<div class="peek-inner" data-collection="{{ collection.slug }}" data-id="{{ row.record.id }}">
+  <header class="peek-bar">
+    <button type="button" class="icon-btn" data-peek-close aria-label="Fechar painel">{{ icon("collapse") }}</button>
+    <span class="crumb">{{ icon(collection.icon) }}<span>{{ collection.label }}</span></span>
+    {% if collection.slug == "lancamentos" %}
+    {% if row.record.recurrence %}
+    <button type="button" class="text-btn" data-set='{"recurrence": null}' title="Apaga as cópias dos meses seguintes">{{ icon("repeat") }}Parar de repetir</button>
+    {% else %}
+    <button type="button" class="text-btn" data-set='{"recurrence": "mensal"}' title="Cria este lançamento nos próximos 11 meses">{{ icon("repeat") }}Repetir todo mês</button>
+    {% endif %}
+    {% endif %}
+    {% if collection.slug in ("projetos", "contatos", "reunioes", "metas", "tarefas") %}
+    <button type="button" class="text-btn" data-record-page title="Abre a página deste registro nas Notas (o texto fica no cofre, junto das outras notas)">{{ icon("file-text") }}Página</button>
+    {% endif %}
+    {% if collection.slug == "reunioes" and row.record.call_id %}
+    <button type="button" class="text-btn" data-minutes title="Um agente lê a transcrição e escreve a ata: resumo, decisões e as tarefas no projeto. Leva alguns minutos.">{{ icon("sparkles") }}{{ "Refazer ata" if row.record.notes else "Gerar ata" }}</button>
+    {% endif %}
+    {% if collection.slug in ("projetos", "contatos") %}
+    <button type="button" class="text-btn" data-ai-context title="O que o Claude Code e o Antigravity recebem quando perguntam sobre isto">{{ icon("sparkles") }}Contexto da IA</button>
+    {% endif %}
+    <button type="button" class="text-btn" data-duplicate aria-label="Duplicar" title="Cria uma cópia deste registro">{{ icon("copy") }}<span>Duplicar</span></button>
+    <button type="button" class="text-btn danger" data-delete aria-label="Excluir" title="Manda este registro para a lixeira">{{ icon("trash") }}<span>Excluir</span></button>
+  </header>
+
+  <div class="peek-body">
+    {% if collection.icon_field %}<div class="peek-icon">{{ icon_button(row.record, collection, "large") }}</div>{% endif %}
+    {%- set title = row.cells[collection.title.name] %}
+    {% if title.prop.editable and not title.locked -%}
+    <textarea class="field title-field" rows="1" data-field="{{ title.prop.name }}" placeholder="Sem título" aria-label="{{ title.prop.label }}" autocomplete="off" spellcheck="false">{{ title.raw or '' }}</textarea>
+    {%- else %}{{ control(title, "Sem título") }}{% endif %}
+
+    <dl class="props">
+      {% for p in collection.properties if p.kind not in ("title", "long_text", "icon") %}
+      <div class="prop">
+        <dt>{{ icon(p.kind) }}<span>{{ p.label }}</span></dt>
+        <dd>{{ control(row.cells[p.name], "Vazio") }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+
+    {% for section in related %}
+    <section class="related" data-link='{{ (section.defaults or {"project_id": row.record.id}) | tojson }}' data-title-field="{{ section.collection.title.name }}">
+      <header><h3>{{ icon(section.collection.icon) }}{{ section.label or section.collection.label }}</h3><span class="count">{{ section.rows | length }}</span></header>
+      <ul>
+        {% for r in section.rows %}
+        <li data-collection="{{ section.collection.slug }}" data-id="{{ r.record.id }}">
+          <button type="button" class="row-link" data-open>
+            {{ record_icon(r.record, section.collection) }}
+            <span class="row-title">{{ r.cells[section.collection.title.name].text or "Sem título" }}</span>
+            {% for name in section.show if r.cells[name].text %}<span class="row-prop">{{ value(r.cells[name]) }}</span>{% endfor %}
+          </button>
+          <button type="button" class="item-menu sheet-only" data-item-menu aria-label="Opções de {{ r.cells[section.collection.title.name].text or "Sem título" }}">…</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <span data-collection="{{ section.collection.slug }}"><button type="button" class="add-row" data-new data-open-after data-defaults='{{ (section.defaults or {"project_id": row.record.id}) | tojson }}'>{{ icon("plus") }}{{ section.new_label or section.collection.new_label }}</button></span>
+    </section>
+    {% endfor %}
+
+    {% if has_page %}
+    <section class="peek-page">
+      <header>
+        <h3>{{ icon("file-text") }}Página</h3>
+        <button type="button" class="text-btn" data-page-edit>{{ icon("pencil") }}Editar aqui</button>
+        <button type="button" class="text-btn" data-record-page title="Abre a página nas Notas">Abrir nas Notas</button>
+      </header>
+      {% if page and page.html %}
+      <article class="markdown peek-page-body" data-page-path="{{ page.path }}" title="Clique duas vezes para editar">{{ page.html | safe }}</article>
+      {% else %}
+      <p class="hint peek-page-empty" data-page-edit>Escreva aqui o texto deste registro (decisões, histórico, contexto). Ele fica na página do registro nas Notas, onde as IAs também leem.</p>
+      {% endif %}
+    </section>
+    {% for p in collection.properties if p.kind == "long_text" and row.cells[p.name].text %}
+    {{ control(row.cells[p.name], "Escreva uma anotação…") }}
+    {% endfor %}
+    {% else %}
+    {% for p in collection.properties if p.kind == "long_text" %}
+    {{ control(row.cells[p.name], "Escreva uma anotação…") }}
+    {% endfor %}
+    {% endif %}
+  </div>
+  <script type="application/json" data-options>{{ options | tojson }}</script>
+</div>

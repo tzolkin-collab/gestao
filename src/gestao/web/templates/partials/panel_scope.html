@@ -1,0 +1,9 @@
+{#- Só o projeto da sessão ou tudo; aparece quando a sessão tem projeto. -#}
+{%- macro scope(project, scoped) -%}
+{%- if project %}
+<span class="notes-views agenda-scope" role="group" aria-label="O que mostrar">
+  <button type="button" class="text-btn" data-agenda-all="0" aria-pressed="{{ 'true' if scoped else 'false' }}" title="Só {{ project.name }}">{{ project.name }}</button>
+  <button type="button" class="text-btn" data-agenda-all="1" aria-pressed="{{ 'false' if scoped else 'true' }}">Tudo</button>
+</span>
+{%- endif %}
+{%- endmacro -%}

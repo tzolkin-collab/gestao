@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Tzolkin Agentes: liberar site?</title><link rel="stylesheet" href="ui.css"></head>
+<body>
+  <h1>Um agente quer usar este site</h1>
+  <div class="site" id="host"></div>
+  <p>Se você liberar, o agente pode ler a página, clicar e digitar nas abas dele neste site. Senhas, cartões e códigos de verificação continuam só com você.</p>
+  <div class="row">
+    <button class="primary" data-choice="always">Sempre</button>
+    <button data-choice="once">Só nesta sessão</button>
+    <button class="danger" data-choice="deny">Negar</button>
+  </div>
+  <p style="margin-top:12px"><small>Sem resposta em <span id="left">60</span> s, o pedido é negado.</small></p>
+  <script src="approve.js"></script>
+</body>
+</html>

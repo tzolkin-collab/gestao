@@ -1,0 +1,106 @@
+<style>
+  body { padding: 24px clamp(14px, 3vw, 40px); }
+  header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  header h1 { flex: 1; margin: 0; font-size: 26px; white-space: nowrap; }
+  .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); }
+  .dia { min-height: 320px; padding: 10px 8px 24px; border-left: 1px solid var(--line); }
+  .dia:first-child { border-left: 0; }
+  .dia > b { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; color: var(--text-2); font-size: 12.5px; font-weight: 500; }
+  .dia > b span { color: var(--text); font: 600 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .dia.hoje > b span { color: var(--s-expense); }
+  .dia.alvo, .solta.alvo { background: var(--bg-hover); }
+  .cartao { display: block; width: 100%; min-height: 0; margin-bottom: 6px; padding: 7px 9px; border-radius: 6px; background: var(--fundo); box-shadow: none; color: var(--tinta); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: grab; }
+  .cartao:hover:not(:disabled) { background: var(--fundo); filter: brightness(0.97); }
+  .cartao small { display: block; opacity: 0.75; font-size: 11.5px; font-weight: 400; }
+  .cartao.pego { outline: 2px solid var(--text); outline-offset: 1px; }
+  .solta { margin-top: 22px; padding: 4px; border-radius: 8px; }
+  .solta h2 { margin: 0 0 10px; }
+  .solta > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .solta .cartao { width: auto; max-width: 260px; margin: 0; }
+  @media (max-width: 767px) {
+    header h1 { font-size: 20px; }
+    .dias { grid-template-columns: minmax(0, 1fr); }
+    .dia { display: grid; grid-template-columns: 52px minmax(0, 1fr); min-height: 60px; padding: 10px 4px; border: 0; border-top: 1px solid var(--line); }
+    .dia > b { grid-row: 1 / 99; flex-direction: column-reverse; justify-content: flex-end; gap: 3px; margin: 0; }
+    .dia .cartao { grid-column: 2; }
+  }
+</style>
+<header>
+  <h1 id="titulo"></h1>
+  <button type="button" id="antes" aria-label="Semana anterior"><i data-icone="chevron-left"></i></button>
+  <button type="button" id="agora">Hoje</button>
+  <button type="button" id="depois" aria-label="Próxima semana"><i data-icone="chevron-right"></i></button>
+</header>
+<div class="dias" id="dias"></div>
+<section class="solta" id="solta"><h2 id="quantas"></h2><div id="soltas"></div></section>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const novo = (tag, classe, texto = "") => Object.assign(document.createElement(tag), { className: classe, textContent: texto });
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const CORES = ["blue", "orange", "green", "pink", "purple", "yellow", "red"];
+  let tarefas = [], salto = 0, pega = null;
+
+  // Cada projeto fica sempre com a mesma cor.
+  const cor = (t) => {
+    const nome = t.textos.project_id;
+    if (!nome) return "gray";
+    return CORES[[...nome].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) % CORES.length];
+  };
+
+  function cartao(t) {
+    const b = novo("button", `cartao${pega === t.id ? " pego" : ""}`, t.titulo);
+    b.type = "button";
+    b.draggable = true;
+    b.style.setProperty("--fundo", `var(--tag-${cor(t)}-bg)`);
+    b.style.setProperty("--tinta", `var(--tag-${cor(t)})`);
+    if (t.textos.project_id) b.append(novo("small", "", t.textos.project_id));
+    b.ondragstart = (e) => { pega = t.id; e.dataTransfer.setData("text/plain", t.id); };
+    b.ondragend = () => { pega = null; };
+    b.onclick = (e) => { e.stopPropagation(); pega = pega === t.id ? null : t.id; desenhar(); };
+    b.ondblclick = () => gestao.abrir("tarefas", t.id);
+    return b;
+  }
+
+  function lugar(caixa, data) {
+    caixa.ondragover = (e) => { e.preventDefault(); caixa.classList.add("alvo"); };
+    caixa.ondragleave = () => caixa.classList.remove("alvo");
+    caixa.ondrop = (e) => { e.preventDefault(); caixa.classList.remove("alvo"); mover(data); };
+    caixa.onclick = () => mover(data);
+  }
+
+  async function mover(data) {
+    const t = tarefas.find((x) => x.id === pega);
+    pega = null;
+    if (t && t.valores.due_on !== data) {
+      t.valores.due_on = data;
+      desenhar();
+      await gestao.editar("tarefas", t.id, { due_on: data }).catch(() => {});
+      await ler();
+    } else desenhar();
+  }
+
+  function desenhar() {
+    const segunda = new Date();
+    segunda.setDate(segunda.getDate() - ((segunda.getDay() + 6) % 7) + salto * 7);
+    const hoje = iso(new Date());
+    const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(segunda); d.setDate(d.getDate() + i); return d; });
+    $("titulo").textContent = dias[3].toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase());
+    $("dias").replaceChildren(...dias.map((d) => {
+      const data = iso(d), caixa = novo("div", `dia${data === hoje ? " hoje" : ""}`), topo = novo("b", "");
+      topo.append(novo("span", "", d.getDate()), d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""));
+      caixa.append(topo, ...tarefas.filter((t) => t.valores.due_on === data).map(cartao));
+      lugar(caixa, data);
+      return caixa;
+    }));
+    const soltas = tarefas.filter((t) => !t.valores.due_on || (t.valores.due_on < hoje && t.valores.due_on < iso(segunda)));
+    $("quantas").textContent = pega ? "Agora toque no dia" : soltas.length ? `Sem dia ou atrasadas (${soltas.length}): arraste para um dia` : "Tudo tem dia marcado";
+    $("soltas").replaceChildren(...soltas.map(cartao));
+  }
+  lugar($("solta"), null);
+  async function ler() { tarefas = (await gestao.listar("tarefas", { abertos: true })).registros; desenhar(); }
+  $("antes").onclick = () => { salto--; desenhar(); };
+  $("depois").onclick = () => { salto++; desenhar(); };
+  $("agora").onclick = () => { salto = 0; desenhar(); };
+  gestao.aoMudar(ler);
+  await ler();
+</script>

@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% from "partials/fields.html" import chip %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/figures.html" import receivables %}
+{% set o = overview %}
+{% set c = charts %}
+{% from "partials/project_filter.html" import project_filter %}
+{% block title %}Financeiro{% endblock %}
+{% block crumb %}{{ icon("chart") }}<span>Financeiro</span>{% endblock %}
+
+{% macro count(n) %}{{ n }} {{ "lançamento" if n == 1 else "lançamentos" }}{% endmacro %}
+
+{% macro axis(scale) %}
+<div class="plot-y" aria-hidden="true">
+  {% for t in scale.ticks %}<span style="bottom: {{ t.pct }}%">{{ t.label }}</span>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro grid(scale) %}
+{% for t in scale.ticks %}<i class="plot-grid{{ ' zero' if t.zero }}" style="bottom: {{ t.pct }}%"></i>{% endfor %}
+{% endmacro %}
+
+{% macro months(items) %}
+<div class="plot-x" aria-hidden="true">
+  {% for item in items %}
+  <span{% if item.month.forecast %} class="soft"{% endif %}>{{ item.month.label }}{% if loop.first or item.month.month.month == 1 %}<small>{{ item.month.month.year }}</small>{% elif item.month.forecast and loop.previtem and not loop.previtem.month.forecast %}<small>previsto</small>{% endif %}</span>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{# Um total pendente repartido por prazo: uma barra segmentada e a legenda com os valores. #}
+{% macro aging(title, pending, view, empty) %}
+<div class="aging">
+  <p class="aging-head"><a href="/c/lancamentos?view={{ view }}">{{ title }}</a><strong>{{ brl(pending.total_cents) }}</strong></p>
+  {% if pending.slices %}
+  <div class="segbar">
+    {% for s in pending.slices %}
+    <i class="seg-{{ s.color }}" style="flex-grow: {{ s.cents }}" tabindex="0"
+       data-tip='{{ {"title": s.label, "rows": [[title, brl(s.cents), ""]]} | tojson }}'></i>
+    {% endfor %}
+  </div>
+  <ul class="keys">
+    {% for s in pending.slices %}
+    <li><i class="key seg-{{ s.color }}"></i><span>{{ s.label }}</span><span class="hint">{{ count(s.count) }}</span><span class="keys-value">{{ brl(s.cents) }}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">{{ empty }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="page wide">
+  <header class="fin-head">
+    <h1 class="page-title">{{ icon("chart") }}Financeiro</h1>
+    <span data-collection="lancamentos"><button type="button" class="btn" data-new data-open-after data-defaults='{"status": "pendente"}'>Novo lançamento</button></span>
+  </header>
+
+  <form class="filters" method="get" action="/financeiro" data-autosubmit>
+    <nav class="seg" aria-label="Período">
+      {% for key, label in periods.items() %}
+      <a href="/financeiro?{{ dict(filters, periodo=key) | urlencode }}"{% if key == filters.periodo %} class="active" aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <input type="hidden" name="periodo" value="{{ filters.periodo }}">
+    {{ project_filter(levels) }}
+    <label class="pick{{ ' on' if filters.categoria }}">
+      <span>Categoria</span>
+      <select name="categoria">
+        <option value="">Todas</option>
+        {% for k in categories %}<option value="{{ k.value }}"{% if k.value == filters.categoria %} selected{% endif %}>{{ k.label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if o.filtered %}<a class="text-btn" href="/financeiro?periodo={{ filters.periodo }}">Limpar filtros</a>{% endif %}
+  </form>
+
+  <section class="summary">
+    <div class="hero">
+      <p class="hero-label">{{ "Saldo acumulado deste filtro" if o.filtered else "Saldo em caixa" }}</p>
+      <p class="hero-number{{ ' negative' if o.balance_cents < 0 }}">{{ brl(o.balance_cents) }}</p>
+      <p class="hero-text">
+        {% if o.filtered %}
+        Receitas menos despesas pagas dentro do filtro, em todo o histórico.
+        {% elif o.runway_months is not none %}
+        Cobre {{ ("%.1f" | format(o.runway_months)) | replace(".", ",") }} meses {{ "das contas lançadas (" ~ brl(o.committed_expense_cents) ~ " por mês)" if o.committed_expense_cents else "de despesas no ritmo dos meses anteriores" }}.
+        {% else %}
+        Tudo que entrou menos tudo que saiu até hoje.
+        {% endif %}
+      </p>
+    </div>
+    <dl class="figures">
+      <div>
+        <dt>Resultado de {{ o.current.name }}</dt>
+        <dd>{{ brl(o.current.result_cents) }}</dd>
+        <dd class="hint">
+          {% if o.result_delta_cents %}{{ brl(o.result_delta_cents | abs) }} {{ "acima" if o.result_delta_cents > 0 else "abaixo" }} de {{ o.previous.name }}{% else %}igual a {{ o.previous.name }}{% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt><a href="/c/lancamentos?view=a-receber">A receber</a></dt>
+        <dd>{{ brl(o.receivable.total_cents) }}</dd>
+        <dd class="hint{{ ' negative' if o.receivable.overdue_cents }}">{{ brl(o.receivable.overdue_cents) ~ " vencidos" if o.receivable.overdue_cents else "nada vencido" }}</dd>
+      </div>
+      <div>
+        <dt><a href="/c/lancamentos?view=despesas">A pagar</a></dt>
+        <dd>{{ brl(o.payable.total_cents) }}</dd>
+        <dd class="hint{{ ' negative' if o.payable.overdue_cents }}">{{ brl(o.payable.overdue_cents) ~ " vencidos" if o.payable.overdue_cents else "nada vencido" }}</dd>
+      </div>
+      <div>
+        <dt>Caixa projetado</dt>
+        <dd{% if o.projected_balance_cents < 0 %} class="negative"{% endif %}>{{ brl(o.projected_balance_cents) }}</dd>
+        <dd class="hint">no fim de {{ o.horizon_name }}, se os pendentes entrarem e saírem</dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="fin-grid">
+    <div class="fin-main">
+      <section class="block">
+        <header class="block-head">
+          <h2>Receitas e despesas pagas</h2>
+          <ul class="legend">
+            <li><i class="key income"></i>Receitas <b>{{ brl(o.period_income_cents) }}</b></li>
+            <li><i class="key expense"></i>Despesas <b>{{ brl(o.period_expense_cents) }}</b></li>
+            <li>Resultado <b>{{ brl(o.period_result_cents) }}</b>{% if o.period_margin_pct is not none %} <span class="hint">margem de {{ o.period_margin_pct }}%</span>{% endif %}</li>
+          </ul>
+        </header>
+        <div class="plot">
+          {{ axis(c.flow_scale) }}
+          <div class="plot-area">
+            {{ grid(c.flow_scale) }}
+            <div class="cols">
+              {% for col in c.columns %}
+              <div class="col{{ ' soft' if col.month.forecast }}" tabindex="0" data-tip='{{ col.tip | tojson }}'
+                   aria-label="{{ col.month.name }}: receitas {{ brl(col.month.income_cents) }}, despesas {{ brl(col.month.expense_cents) }}">
+                {% if col.month.income_cents %}<i class="bar income" style="height: {{ col.income_pct }}%"></i>{% endif %}
+                {% if col.month.expense_cents %}<i class="bar expense" style="height: {{ col.expense_pct }}%"></i>{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {{ months(c.columns) }}
+        </div>
+        <p class="hint plot-note">{% if not o.has_history %}Nenhum lançamento pago neste período. {% endif %}{% if o.forecast %}Os meses claros são previsão: pendentes pela data de vencimento; o que está vencido entra em {{ o.forecast[0].name }}.{% endif %}</p>
+      </section>
+
+      <section class="block">
+        <header class="block-head">
+          <h2>Caixa no fim de cada mês</h2>
+          <ul class="legend">
+            {% if o.committed_expense_cents %}
+            <li>Contas por mês <b>{{ brl(o.committed_expense_cents) }}</b> <span class="hint">média das despesas lançadas para os próximos 3 meses</span></li>
+            {% else %}
+            <li>Despesa média <b>{{ brl(o.average_expense_cents) }}</b> <span class="hint">por mês, nos meses anteriores com lançamentos</span></li>
+            {% endif %}
+          </ul>
+        </header>
+        <div class="plot short">
+          {{ axis(c.balance_scale) }}
+          <div class="plot-area">
+            {{ grid(c.balance_scale) }}
+            <svg class="plot-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path class="area" d="{{ c.area }}"/>
+              <path class="stroke" d="{{ c.line }}" vector-effect="non-scaling-stroke"/>
+              <path class="stroke soft" d="{{ c.projection }}" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="cols">
+              {% for p in c.points %}
+              <div class="col hit{{ ' soft' if p.month.forecast }}" tabindex="0" data-tip='{{ p.tip | tojson }}'
+                   aria-label="{{ p.month.name }}: caixa de {{ brl(p.month.balance_cents) }}">
+                <i class="dot{{ ' last' if p == c.last }}" style="bottom: {{ p.y }}%"></i>
+                {% if p == c.last %}<b class="dot-label" style="bottom: {{ p.y }}%">{{ brl(p.month.balance_cents) }}</b>{% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {{ months(c.points) }}
+        </div>
+      </section>
+
+      <section class="block">
+        <header class="block-head"><h2>Números do período</h2><span class="count">{{ o.series | length }} {{ "mês" if o.series | length == 1 else "meses" }}, {{ count(o.income_count + o.expense_count) }} pagos{% if o.active | length < o.series | length %} · médias pelos {{ o.active | length }} {{ "mês" if o.active | length == 1 else "meses" }} com lançamentos{% endif %}</span></header>
+        <dl class="stats">
+          <div><dt>Receita média por mês</dt><dd>{{ brl(o.average_income_cents) }}</dd></div>
+          <div><dt>Despesa média por mês</dt><dd>{{ brl(o.period_average_expense_cents) }}</dd></div>
+          <div><dt>Resultado médio por mês</dt><dd>{{ brl(o.average_result_cents) }}</dd></div>
+          <div><dt>Margem</dt><dd>{{ o.period_margin_pct ~ "%" if o.period_margin_pct is not none else "Sem receita" }}</dd></div>
+          <div><dt>Ticket médio</dt><dd>{{ brl(o.ticket_cents) if o.ticket_cents is not none else "Sem recebimento" }}</dd>{% if o.income_count %}<dd class="hint">{{ o.income_count }} {{ "recebimento" if o.income_count == 1 else "recebimentos" }}</dd>{% endif %}</div>
+          <div><dt>Melhor mês</dt>{% if o.best_month %}<dd>{{ brl(o.best_month.result_cents) }}</dd><dd class="hint">{{ o.best_month.name }} de {{ o.best_month.month.year }}</dd>{% else %}<dd>Sem movimento</dd>{% endif %}</div>
+          <div><dt>Pior mês</dt>{% if o.worst_month %}<dd>{{ brl(o.worst_month.result_cents) }}</dd><dd class="hint">{{ o.worst_month.name }} de {{ o.worst_month.month.year }}</dd>{% else %}<dd>Sem comparação</dd>{% endif %}</div>
+          <div><dt>A receber já vencido</dt><dd{% if o.overdue_share_pct %} class="negative"{% endif %}>{{ o.overdue_share_pct ~ "%" if o.overdue_share_pct is not none else "Nada a receber" }}</dd>{% if o.receivable.overdue_count %}<dd class="hint">atraso mais antigo: {{ o.receivable.oldest_overdue_days }} dias</dd>{% endif %}</div>
+        </dl>
+      </section>
+
+      <details class="block fold">
+        <summary>Mês a mês em tabela</summary>
+        <table class="plain">
+          <thead><tr>
+            <th scope="col">Mês</th><th scope="col" class="num">Receitas</th><th scope="col" class="num">Despesas</th>
+            <th scope="col" class="num">Resultado</th><th scope="col" class="num">Caixa no fim</th>
+          </tr></thead>
+          <tbody>
+            {% for m in o.series | reverse %}
+            <tr>
+              <td>{{ m.name }} de {{ m.month.year }}</td>
+              <td class="num">{{ brl(m.income_cents) }}</td>
+              <td class="num">{{ brl(m.expense_cents) }}</td>
+              <td class="num">{{ brl(m.result_cents) }}</td>
+              <td class="num">{{ brl(m.balance_cents) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+
+      <div class="split">
+        <section class="block">
+          <header class="block-head"><h2>Próximos recebimentos</h2><a href="/c/lancamentos?view=a-receber">Ver todos</a></header>
+          {{ receivables(o.receivable.upcoming, o.today) }}
+        </section>
+        <section class="block">
+          <header class="block-head"><h2>Próximas contas</h2><a href="/c/lancamentos?view=despesas">Ver todas</a></header>
+          {{ receivables(o.payable.upcoming, o.today, "despesas", "Nenhuma conta pendente.") }}
+        </section>
+      </div>
+
+      <section class="block">
+        <header class="block-head"><h2>Maiores despesas do período</h2><a href="/c/lancamentos?view=despesas">Ver despesas</a></header>
+        {{ receivables(o.top_expenses, none, "despesas", "Nenhuma despesa paga neste período.") }}
+      </section>
+
+      {% if o.contracts %}
+      <section class="block">
+        <header class="block-head"><h2>Contratos</h2><a href="/c/projetos">Ver projetos</a></header>
+        <table class="plain contracts">
+          <thead><tr>
+            <th scope="col">Projeto</th><th scope="col" class="num">Contratado</th><th scope="col" class="num">Recebido</th>
+            <th scope="col" class="num">Parcelas lançadas</th><th scope="col" class="num">Sem parcela</th><th scope="col">Recebimento</th>
+          </tr></thead>
+          <tbody>
+            {% for k in o.contracts %}
+            <tr>
+              <td><a href="/c/projetos?open={{ k.project.id }}">{{ chip(k.project) }}</a></td>
+              <td class="num">{{ brl(k.contracted_cents) }}</td>
+              <td class="num">{{ brl(k.received_cents) }}</td>
+              <td class="num">{{ brl(k.scheduled_cents) }}</td>
+              <td class="num{{ ' negative' if k.unscheduled_cents }}">{{ brl(k.unscheduled_cents) }}</td>
+              <td><span class="progress"><span class="progress-track"><i style="width: {{ k.progress_pct }}%"></i></span>{{ k.progress_pct }}%</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="fin-side">
+      <section class="block">
+        <header class="block-head"><h2>Pede atenção</h2>{% if o.alerts %}<span class="count">{{ o.alerts | length }}</span>{% endif %}</header>
+        <ul class="rows">
+          {% for alert in o.alerts %}
+          <li><a class="row-link alert" href="{{ alert.href }}">{{ icon("alert") }}<span class="row-title wrap">{{ alert.text }}</span></a></li>
+          {% else %}
+          <li class="empty">Nada vencido e caixa em ordem.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="block">
+        <header class="block-head"><h2>Pendente por prazo</h2></header>
+        {{ aging("A receber", o.receivable, "a-receber", "Nada pendente de recebimento.") }}
+        {{ aging("A pagar", o.payable, "despesas", "Nenhuma conta pendente.") }}
+      </section>
+
+      <section class="block">
+        <header class="block-head"><h2>Para onde foi o dinheiro</h2><a href="/c/lancamentos?view=despesas">Ver despesas</a></header>
+        {% if o.expense_categories %}
+        <ul class="bars">
+          {% for s in o.expense_categories %}
+          <li>
+            <span class="bars-label">{{ s.label }}</span>
+            <span class="bars-track"><i class="tag-{{ s.color }}" style="width: {{ s.pct }}%"></i></span>
+            <span class="bars-value">{{ brl(s.cents) }}</span>
+            <span class="bars-count">{{ (s.cents / o.period_expense_cents * 100) | round | int if o.period_expense_cents else 0 }}% das despesas</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">Nenhuma despesa paga neste período.</p>
+        {% endif %}
+      </section>
+
+      <section class="block">
+        <header class="block-head"><h2>De onde veio a receita</h2></header>
+        {% if o.income_sources %}
+        <ul class="bars">
+          {% for s in o.income_sources %}
+          <li>
+            <span class="bars-label">{{ s.label }}</span>
+            <span class="bars-track"><i class="tag-{{ s.color }}" style="width: {{ s.pct }}%"></i></span>
+            <span class="bars-value">{{ brl(s.cents) }}</span>
+            <span class="bars-count">{{ (s.cents / o.period_income_cents * 100) | round | int }}% das receitas</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty">Nenhuma receita paga neste período.</p>
+        {% endif %}
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

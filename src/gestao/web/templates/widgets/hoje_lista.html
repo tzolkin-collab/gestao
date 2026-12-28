@@ -1,0 +1,63 @@
+{#- O miolo do widget Hoje; /widgets/hoje?parte=lista devolve só isto para redesenhar. -#}
+{%- macro task_row(t, show_date) -%}
+<li data-id="{{ t.id }}">
+  <button type="button" class="widget-check" data-done="{{ t.id }}" aria-label="Concluir: {{ t.title }}"></button>
+  <a class="widget-task" href="/c/tarefas?open={{ t.id }}" data-open-app="/c/tarefas?open={{ t.id }}">
+    <span class="widget-task-title">{{ t.title }}</span>
+    {%- set late_mark = show_date and t.due_on < today -%}
+    {%- set bits = [t.due_time, t.priority | replace("media", "média") if t.priority, t.project.name if t.project] | select | list -%}
+    {%- if late_mark or bits %}
+    <span class="widget-task-meta">
+      {%- if late_mark %}<span class="late">{{ t.due_on.strftime("%d/%m") }}</span>{% endif -%}
+      {%- for bit in bits %}{% if late_mark or not loop.first %} · {% endif %}{{ bit }}{% endfor -%}
+    </span>
+    {%- endif %}
+  </a>
+</li>
+{%- endmacro -%}
+{%- set late = tasks | selectattr("due_on", "lt", today) | list -%}
+
+<section class="widget-section">
+  <h2>Agenda</h2>
+  {%- if agenda %}
+  <ul class="widget-agenda">
+    {%- for e in agenda %}
+    <li class="{{ 'is-past' if e.end and e.end <= now }}{{ ' is-now' if e.start and e.start <= now < (e.end or e.start) }}" style="--c: var(--dot-{{ e.color }}, var(--text-3))"
+      {%- if e.record_id %} data-open-app="/c/{{ e.collection }}?open={{ e.record_id }}"{% endif %}>
+      <span class="ag-time">{{ e.start or "Dia todo" }}</span>
+      <span class="ag-title">{{ e.title }}</span>
+    </li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  <p class="widget-empty">Nenhum compromisso hoje.</p>
+  {%- endif %}
+</section>
+
+<section class="widget-section">
+  <h2>Tarefas <span class="widget-count" data-count="{{ tasks | length }}">
+    {%- if tasks -%}
+      {{ tasks | length }} {{ "tarefa" if tasks | length == 1 else "tarefas" }}
+      {%- if late %} · <span class="late">{{ late | length }} {{ "atrasada" if late | length == 1 else "atrasadas" }}</span>{% endif -%}
+    {%- endif -%}
+  </span></h2>
+  {%- if tasks %}
+  <ul class="widget-tasks">
+    {%- for t in tasks %}{{ task_row(t, true) }}{% endfor %}
+  </ul>
+  {%- else %}
+  <p class="widget-empty">Nada pendente para hoje.</p>
+  {%- endif %}
+</section>
+
+<section class="widget-section">
+  <h2>Próximos dias</h2>
+  {%- for label, items in ahead %}
+  <h3>{{ label }}</h3>
+  <ul class="widget-tasks">
+    {%- for t in items %}{{ task_row(t, false) }}{% endfor %}
+  </ul>
+  {%- else %}
+  <p class="widget-empty">Nada nos próximos 7 dias.</p>
+  {%- endfor %}
+</section>

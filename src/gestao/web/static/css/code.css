@@ -1,0 +1,41 @@
+/* Cores do código (code-colors.js): blocos ```lang das respostas e das notas, comandos
+   dos passos do agente e a saída do terminal. Paleta própria, uma para cada tema: as
+   cores de etiqueta do tema ficam brancas no escuro e não separam nada. */
+
+:root {
+  --code-kw: #a626a4; --code-str: #2f762e; --code-num: #9a5200; --code-com: #6a6f78;
+  --code-fn: #2b59c3; --code-type: #8a5a00; --code-var: #c0362d; --code-lit: #0b677e;
+  --code-add-bg: #e3f4e1; --code-add: #1f6b2a; --code-del-bg: #fbe5e3; --code-del: #a3261c;
+}
+:root[data-theme="dark"] {
+  --code-kw: #c98ce6; --code-str: #9ccc7d; --code-num: #e0a36e; --code-com: #868c96;
+  --code-fn: #6cb2f2; --code-type: #e6c27c; --code-var: #ee7f86; --code-lit: #5cc4cf;
+  --code-add-bg: #1f3a26; --code-add: #9fd59a; --code-del-bg: #44221f; --code-del: #f2a39c;
+}
+
+.tk-kw { color: var(--code-kw); }
+.tk-str { color: var(--code-str); }
+.tk-num { color: var(--code-num); }
+.tk-com { color: var(--code-com); font-style: italic; }
+.tk-fn { color: var(--code-fn); }
+.tk-type { color: var(--code-type); }
+.tk-var, .tk-tag { color: var(--code-var); }
+.tk-lit, .tk-flag { color: var(--code-lit); }
+.tk-prop { color: var(--code-num); }
+.tk-meta, .tk-dim { color: var(--code-com); }
+.tk-hunk { color: var(--code-fn); }
+.tk-add { color: var(--code-add); }
+.tk-del { color: var(--code-del); }
+.tk-bold { font-weight: 700; }
+/* No diff, a linha inteira ganha fundo, como na aba Alterações. */
+pre[data-lang="diff"] .tk-add, pre[data-lang="patch"] .tk-add { display: inline-block; min-width: 100%; background: var(--code-add-bg); }
+pre[data-lang="diff"] .tk-del, pre[data-lang="patch"] .tk-del { display: inline-block; min-width: 100%; background: var(--code-del-bg); }
+
+/* Bloco de código: a linguagem e Copiar numa faixa de cima, sempre à vista (no celular
+   não há "passar o mouse"). */
+.markdown pre[data-lang] { padding: 0; overflow: hidden; }
+.markdown pre[data-lang] > code { display: block; overflow-x: auto; padding: 10px 14px 12px; line-height: 1.55; scrollbar-width: thin; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 0 6px 0 14px; border-bottom: 1px solid var(--line); color: var(--text-3); font: 12px/1 system-ui, sans-serif; }
+.code-head > span:empty::before { content: "Código"; }
+.markdown pre[data-lang] .copy-code { position: static; opacity: 1; padding: 4px 8px; background: none; color: var(--text-2); font-size: 12px; }
+.markdown pre[data-lang] .copy-code:hover { background: var(--bg-active); color: var(--text); }

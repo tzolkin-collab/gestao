@@ -1,0 +1,29 @@
+/* Telas médias (até 1180px) e ajustes gerais que precisam vir depois das outras
+   folhas. O que vale só até 820px está em small.css, que vem em seguida. */
+
+@media (prefers-reduced-motion: reduce) {
+  .peek, .sidebar, .filter input { transition: none; }
+}
+
+/* Alças de arrastar: só onde a barra é fixa (nas gavetas, a largura é automática). */
+@media (width <= 1180px) { .resizer-panel { display: none; } }
+
+/* Painel da direita do chat em tela estreita: gaveta por cima da conversa, fechada até
+   pedir. As regras do painel encaixado (work.css) têm mais peso que as de ai.css, então
+   a gaveta precisa ser dita aqui com o mesmo peso. */
+@media (width <= 1180px) {
+  .mode-ai .ai-panel, .mode-ai .ai-panel.docked, .mode-ai .ai-panel:has(.work-tabs) { position: fixed; z-index: var(--z-painel); top: var(--topbar-h); right: 0; bottom: 0; width: min(92vw, 420px); height: auto; border-left: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+  body:not(.panel-open).mode-ai .ai-panel, body:not(.panel-open).mode-ai .ai-panel.docked, body:not(.panel-open).mode-ai .ai-panel:has(.work-tabs) { display: none; }
+  body.panel-open.mode-ai::after { content: ""; position: fixed; z-index: calc(var(--z-painel) - 1); inset: var(--topbar-h) 0 0; background: rgba(15, 15, 15, 0.4); }
+}
+
+/* Briefing: a etiqueta fica na linha do texto. */
+.brief-level { margin-top: 0; line-height: 20px; }
+
+/* Abas de visão que não cabem: a borda some aos poucos, mostrando que há mais. */
+.tabs, .work-tabs { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+
+.tabs { padding-right: 20px; }
+
+/* Painel do registro: ícone e título da seção Página com respiro. */
+.peek-page > header h3 { display: inline-flex; align-items: center; gap: 6px; }

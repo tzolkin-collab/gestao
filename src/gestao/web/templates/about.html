@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Sobre{% endblock %}
+{% block crumb %}<span>Sobre</span>{% endblock %}
+{% block content %}
+<div class="page about">
+  <h1 class="page-title">{{ workspace }}</h1>
+  <p>Versão {{ version }}. Feito com o Tzolkin Gestão, um sistema aberto: qualquer pessoa pode usar, estudar, mudar e distribuir, nos termos da licença AGPL-3.0.</p>
+  <p><a href="{{ source }}" data-external>Ver o código-fonte desta versão</a></p>
+  <p class="about-credit"><img src="/static/v{{ asset_version() }}/img/tzolkin.svg" alt="" width="24" height="24">Tzolkin</p>
+  <h2>O que vem junto</h2>
+  <ul>
+    {% for name, href in libraries %}<li><a href="{{ href }}" data-external>{{ name }}</a></li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

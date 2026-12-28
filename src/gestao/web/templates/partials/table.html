@@ -1,0 +1,72 @@
+{% from "partials/icons.html" import icon %}
+{% from "partials/fields.html" import control, icon_button %}
+{% set tree = db.nest == "aninhados" %}
+<div class="table-scroll">
+  <table class="db-table{{ ' db-tree' if tree }}" style="min-width: {{ db.width }}px"{% if db.nest %} data-nest="{{ db.nest }}" data-parent-field="{{ db.collection.parent }}"{% endif %}>
+    <colgroup>
+      <col class="col-pick">
+      {% for p in db.columns %}<col data-prop="{{ p.name }}" style="width: {{ p.width }}px">{% endfor %}
+      <col>
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="pick-cell"><input type="checkbox" data-select-all aria-label="Selecionar todos"></th>
+        {% for p in db.columns %}
+        <th scope="col" data-prop="{{ p.name }}"{% if db.nest and p.name == db.collection.parent %} data-default-hidden{% endif %}{% if not loop.first %} draggable="true" title="Arraste para mudar a ordem"{% endif %} data-kind="{{ p.kind }}">
+          {% if p.editable and p.kind != 'relations' %}
+          {% set next_dir = "desc" if sort == p.name and dir == "asc" else "asc" %}
+          <a href="?view={{ db.view.id }}&sort={{ p.name }}&dir={{ next_dir }}{% if q %}&q={{ q | urlencode }}{% endif %}">
+            {{ icon(p.kind) }}<span>{{ p.label }}</span>
+            {% if sort == p.name %}{{ icon("sort", "sort-" ~ dir) }}{% endif %}
+          </a>
+          {% else %}
+          <span class="th-static">{{ icon(p.kind) }}<span>{{ p.label }}</span></span>
+          {% endif %}
+        </th>
+        {% endfor %}
+        <th aria-hidden="true"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in db.rows %}
+      <tr data-id="{{ row.record.id }}"{% if tree %} data-depth="{{ row.depth }}"{% if row.parent %} data-parent="{{ row.parent }}"{% endif %}{% endif %}>
+        <td class="pick-cell"><input type="checkbox" data-select-row aria-label="Selecionar"></td>
+        {% for p in db.columns %}
+        <td data-prop="{{ p.name }}"{% if p.kind == "title" %} class="title-cell"{% if tree %} style="--depth: {{ row.depth }}"{% endif %}{% endif %}>
+          {% if p.kind == "title" %}<div class="title-wrap">
+            {%- if db.nest %}<span class="row-grip" draggable="true" data-row-grip title="Arraste para cima de outra linha para colocar dentro dela">{{ icon("grip-vertical") }}</span>{% endif -%}
+            {%- if tree %}{% if row.kids %}<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="true" aria-label="Mostrar ou esconder {{ row.kids }} {{ 'sub-item' if row.kids == 1 else 'sub-itens' }}">{{ icon("chevron-right") }}</button>{% else %}<span class="tree-toggle" aria-hidden="true"></span>{% endif %}{% endif -%}
+            {{ icon_button(row.record, db.collection) }}{{ control(row.cells[p.name], "Sem título") }}</div>
+          {% if db.nest %}<button type="button" class="child-btn" data-new data-defaults='{{ row.child_defaults | tojson }}' title="{{ db.collection.child_label }}" aria-label="{{ db.collection.child_label }}">{{ icon("plus") }}</button>{% endif %}
+          {% else %}{{ control(row.cells[p.name], "") }}{% endif %}
+          {% if p.kind == "title" %}
+          <button type="button" class="open-btn" data-open>{{ icon("expand") }}Abrir</button>
+          {% endif %}
+        </td>
+        {% endfor %}
+        <td aria-hidden="true"></td>
+      </tr>
+      {% else %}
+      {#- Visão sem nenhum registro: antes ficava só o cabeçalho, parecendo que não carregou. -#}
+      <tr class="empty-row"><td colspan="{{ db.columns | length + 2 }}">Nada em “{{ db.view.label }}”{{ " com essa busca ou esses filtros" if q or request.query_params.keys() | reject("in", ["view", "sort", "dir", "visao"]) | list }}.</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="{{ db.columns | length + 2 }}">
+          <button type="button" class="add-row"{% if db.nest %} data-tree-root{% endif %} data-new data-defaults='{{ db.defaults | tojson }}'>{{ icon("plus") }}{{ db.collection.new_label }}</button>
+        </td>
+      </tr>
+      {% if db.rows %}
+      <tr class="sums">
+        <td></td>
+        {% for p in db.columns %}
+        <td data-prop="{{ p.name }}">{% if loop.first %}<span class="sum-label">{{ db.rows | length }} {{ "registro" if db.rows | length == 1 else "registros" }}</span>
+          {% elif p.name in db.sums %}<span class="sum-label">{{ "Saldo" if db.collection.slug == "lancamentos" and p.name == "amount_cents" else "Soma" }}</span> {{ db.sums[p.name] }}{% endif %}</td>
+        {% endfor %}
+        <td aria-hidden="true"></td>
+      </tr>
+      {% endif %}
+    </tfoot>
+  </table>
+</div>

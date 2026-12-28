@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Comunicações{% endblock %}
+{% block crumb %}{{ icon("chat") }}<span>Comunicações</span>{% endblock %}
+
+{% block content %}
+<section class="wa" data-wa data-account="{{ account }}" data-tab="chats">
+  <aside class="wa-side">
+    <header class="wa-side-head">
+      <nav class="segmented wa-channels" aria-label="Canal">
+        {%- for key, label in accounts.items() %}
+        <a href="/comunicacoes?conta={{ key }}"{% if key == account %} class="on" aria-current="true"{% endif %}><span>{{ label | replace("WhatsApp ", "") | capitalize }}</span></a>
+        {%- endfor %}
+      </nav>
+      <span class="wa-state" data-wa-state></span>
+    </header>
+    <label class="wa-find">{{ icon("search") }}<input type="search" data-wa-find placeholder="Buscar conversa" autocomplete="off"></label>
+    <nav class="segmented wa-tabs" aria-label="Lista">
+      <button type="button" class="on" data-wa-tab="chats">Conversas</button>
+      <button type="button" data-wa-tab="pessoas">Contatos</button>
+      <button type="button" data-wa-tab="grupos">Grupos</button>
+      {%- if account == "oficial" %}
+      <button type="button" data-wa-tab="auto">Automações</button>
+      {%- endif %}
+    </nav>
+    <nav class="wa-chats" data-wa-chats aria-label="Conversas"></nav>
+  </aside>
+
+  <div class="wa-main">
+    {#- Sem conexão: o que falta, com o botão do QR. -#}
+    <div class="wa-gate" data-wa-gate hidden>
+      <h2 data-wa-gate-title></h2>
+      <p class="hint" data-wa-gate-text></p>
+      <img class="wa-qr" data-wa-qr alt="QR code do WhatsApp" hidden>
+      <p class="wa-pairing" data-wa-pairing hidden></p>
+      <button type="button" class="btn-primary" data-wa-connect hidden>Conectar WhatsApp</button>
+    </div>
+
+    {%- if account == "oficial" %}
+    {#- Cadastro de automações (whatsapp-automations.js); aparece com a aba Automações. -#}
+    <div class="wa-auto" data-wa-auto>
+      <form class="wa-auto-form" data-auto-form hidden>
+        <header class="wa-auto-head">
+          <h2 data-auto-title>Nova automação</h2>
+          <label class="wa-switch"><input type="checkbox" name="active"><span>Ligada</span></label>
+        </header>
+        <label class="wa-label-field"><span>Nome</span><input type="text" name="name" maxlength="120" placeholder="Ex.: Pedido de orçamento" required></label>
+        <label class="wa-label-field"><span>Quando</span><select name="trigger" data-auto-trigger></select></label>
+        <label class="wa-label-field" data-auto-when="keyword"><span>Palavras (separadas por vírgula)</span><input type="text" name="words" placeholder="orçamento, preço, valor"></label>
+        <div class="wa-auto-row" data-auto-when="hours">
+          <label class="wa-label-field"><span>Expediente começa</span><input type="time" name="start" value="09:00"></label>
+          <label class="wa-label-field"><span>Expediente termina</span><input type="time" name="end" value="18:00"></label>
+        </div>
+        <label class="wa-label-field"><span>Resposta</span><textarea name="reply" rows="5" placeholder="Oi {nome}! Recebi sua mensagem e já te respondo." required></textarea></label>
+        <p class="hint">Use {nome} para o primeiro nome de quem escreveu. Só responde em conversa individual, nunca em grupo.</p>
+        <label class="wa-label-field wa-short"><span>Não repetir para a mesma pessoa por (minutos)</span><input type="number" name="cooldown_minutes" min="0" max="43200" value="60"></label>
+        <footer class="wa-auto-actions">
+          <button type="submit" class="btn-primary">Salvar</button>
+          <button type="button" class="btn" data-auto-delete hidden>Excluir</button>
+          <span class="hint" data-auto-stats></span>
+        </footer>
+        <ul class="wa-auto-runs" data-auto-runs></ul>
+      </form>
+      <form class="wa-auto-try" data-auto-try>
+        <h3>Ensaiar</h3>
+        <p class="hint">Escreva uma mensagem como se fosse um cliente e veja qual automação ligada responderia. Nada é enviado.</p>
+        <div class="wa-auto-row">
+          <input type="text" name="text" placeholder="Quanto custa o site?" aria-label="Mensagem de ensaio">
+          <label class="wa-switch"><input type="checkbox" name="first"><span>Primeira mensagem</span></label>
+          <button type="submit" class="btn">Ensaiar</button>
+        </div>
+        <div class="wa-auto-result" data-auto-result hidden></div>
+      </form>
+    </div>
+    {%- endif %}
+
+    <div class="wa-empty" data-wa-empty hidden>
+      <p>Escolha uma conversa ao lado.</p>
+    </div>
+
+    <div class="wa-chat" data-wa-chat hidden>
+      <header class="wa-chat-head">
+        <button type="button" class="icon-btn wa-back" data-wa-back title="Voltar às conversas" aria-label="Voltar às conversas">{{ icon("chevron-left") }}</button>
+        <span class="wa-avatar" data-wa-avatar></span>
+        <div class="wa-who">
+          <b data-wa-name></b>
+          <small data-wa-sub></small>
+        </div>
+        <button type="button" class="btn wa-agents" data-wa-agents aria-pressed="false">{{ icon("sparkles") }}<span>Agentes</span></button>
+        <a class="btn" data-wa-contact hidden>Abrir contato</a>
+      </header>
+      <div class="wa-log" data-wa-log></div>
+      {#- Resposta preparada por um agente: só sai daqui com o toque do usuário. -#}
+      <section class="wa-draft" data-wa-draft hidden aria-label="Resposta preparada">
+        <b>Resposta preparada</b>
+        <p class="hint" data-wa-draft-why></p>
+        <p class="wa-draft-text" data-wa-draft-text></p>
+        <div class="wa-draft-actions">
+          <button type="button" class="btn-primary" data-wa-draft-send>Enviar</button>
+          <button type="button" class="btn" data-wa-draft-edit>Editar</button>
+          <button type="button" class="btn" data-wa-draft-ignore>Ignorar</button>
+        </div>
+      </section>
+      <form class="wa-compose" data-wa-compose>
+        <label class="icon-btn wa-attach" title="Anexar fotos, vídeos ou arquivos" aria-label="Anexar fotos, vídeos ou arquivos">
+          {{ icon("plus") }}<input type="file" data-wa-file multiple hidden>
+        </label>
+        <div class="wa-field">
+          <div class="wa-files" data-wa-files hidden></div>
+          <textarea data-wa-text rows="1" placeholder="Mensagem" aria-label="Mensagem"></textarea>
+        </div>
+        <button type="button" class="icon-btn wa-mic" data-wa-mic title="Gravar áudio" aria-label="Gravar áudio">{{ icon("mic") }}</button>
+        <button type="submit" class="btn-primary" data-wa-send>Enviar</button>
+        {#- No lugar do campo enquanto grava. -#}
+        <div class="wa-rec" data-wa-rec hidden>
+          <span class="wa-rec-time" data-wa-rec-time role="timer">Gravando 0:00</span>
+          <button type="button" class="btn" data-wa-rec-cancel>Descartar</button>
+          <button type="button" class="btn-primary" data-wa-rec-send>Enviar áudio</button>
+        </div>
+      </form>
+      <dialog class="wa-zoom" data-wa-zoom aria-label="Foto"><img alt="Foto ampliada"></dialog>
+    </div>
+  </div>
+</section>
+{% endblock %}

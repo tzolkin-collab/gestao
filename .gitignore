@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.env
+
+# Dados locais (SQLite, indice, webview, midia, backups, logs) ficam fora do git.
+# O cofre tem repo proprio em data/cofre/ (sincroniza com o celular pelo Obsidian):
+# ver scripts/cofre-sync.ps1 e a secao "O cofre" no CLAUDE.md.
+data/*
+/rust/target/

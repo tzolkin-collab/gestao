@@ -1,0 +1,94 @@
+{#- Como cada tipo de propriedade aparece e é editado. -#}
+{%- from "partials/icons.html" import icon -%}
+
+{%- macro value(cell) -%}
+  {%- set kind = cell.prop.kind -%}
+  {%- if not cell.text -%}
+  {%- elif kind == "status" -%}
+    <span class="tag pill tag-{{ cell.color }}"><i></i>{{ cell.text }}</span>
+  {%- elif kind == "select" -%}
+    <span class="tag tag-{{ cell.color }}">{{ cell.text }}</span>
+  {%- elif kind == "tags" -%}
+    <span class="tags">{% for o in cell.items %}<span class="tag tag-{{ o.color }}">{{ o.label }}</span>{% endfor %}</span>
+  {%- elif kind == "relations" -%}
+    {#- Quem tem foto ou logo aparece com ela; contato sem foto, com as iniciais; o resto,
+        com o ponto da cor. Com mais de um contato na célula, só o primeiro nome. -#}
+    {%- set target = collections[cell.prop.target] if cell.prop.target else none -%}
+    {%- set people = cell.prop.target == "contatos" -%}
+    <span class="tags">{% for o in cell.items -%}
+      {%- set chosen = (o.record[target.icon_field] if target and target.icon_field else o.record.icon) if o.record else none -%}
+      {%- set short = o.label.split()[0] if people and cell.items | length > 1 else o.label -%}
+      {%- if chosen -%}
+      <span class="rel with-glyph" title="{{ o.label }}">{{ glyph(chosen) }}<span>{{ short }}</span></span>
+      {%- elif people -%}
+      <span class="rel with-glyph" title="{{ o.label }}"><b class="rel-initials">{{ ((o.label.split() | map("first") | join)[:2]) | upper }}</b><span>{{ short }}</span></span>
+      {%- else -%}
+      <span class="rel tag-{{ o.color }}"><i></i><span>{{ o.label }}</span></span>
+      {%- endif -%}
+    {%- endfor %}</span>
+  {%- elif kind == "relation" and cell.color -%}
+    <span class="rel tag-{{ cell.color }}"><i></i><span>{{ cell.text }}</span></span>
+  {%- elif kind == "relation" -%}
+    <span class="rel">{{ icon("page") }}<span>{{ cell.text }}</span></span>
+  {%- elif kind == "progress" -%}
+    <span class="progress"><span class="progress-track"><i style="width: {{ (cell.raw * 100) | round | int }}%"></i></span>{{ cell.text }}</span>
+  {%- elif kind == "url" -%}
+    <span class="url">{{ cell.text | replace("https://", "") | truncate(32, true, "…") }}</span>
+  {%- else -%}
+    {{ cell.text }}
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Projeto com a sua cor (ou logo), para listas fora dos bancos de dados. -#}
+{%- macro chip(project) -%}
+  {%- if project.icon -%}
+  <span class="rel with-glyph">{{ glyph(project.icon) }}<span>{{ project }}</span></span>
+  {%- else -%}
+  <span class="rel tag-{{ project.tone }}"><i></i><span>{{ project }}</span></span>
+  {%- endif -%}
+{%- endmacro -%}
+
+{#- Botão do ícone do registro: abre o seletor de ícones, logos e fotos. -#}
+{%- macro icon_button(record, collection, size="") -%}
+  {%- set field = collection.icon_field -%}
+  {%- if field -%}
+  {%- set current = record[field] -%}
+  {%- set auto = default_icon(record) if not current else None -%}
+  <button type="button" class="icon-pick {{ size }}{{ ' empty' if not (current or auto) }}" data-icon-pick="{{ field }}" data-value="{{ current or '' }}" data-images aria-label="Escolher ícone">
+    {%- if current %}{{ glyph(current) }}{% elif auto %}{{ glyph(auto) }}{% else %}{{ icon("smile") }}{% endif -%}
+  </button>
+  {%- elif default_icon(record) -%}
+  <span class="icon-pick {{ size }}">{{ glyph(default_icon(record)) }}</span>
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro control(cell, placeholder="") -%}
+  {%- set p = cell.prop -%}
+  {%- if not p.editable or cell.locked -%}
+    <span class="field static{{ ' num' if p.kind in ('money', 'number') }}">{{ value(cell) }}</span>
+  {%- elif p.kind in ("title", "text") -%}
+    <input class="field" data-field="{{ p.name }}" value="{{ cell.raw or '' }}" placeholder="{{ placeholder }}" aria-label="{{ p.label }}" autocomplete="off" spellcheck="false">
+  {%- elif p.kind == "url" -%}
+    <span class="field-url">
+      <input class="field" type="url" data-field="{{ p.name }}" value="{{ cell.raw or '' }}" placeholder="{{ placeholder or 'https://' }}" aria-label="{{ p.label }}" autocomplete="off" spellcheck="false">
+      {%- if cell.raw %}<a class="icon-btn" href="{{ cell.raw }}" data-external aria-label="Abrir {{ p.label }}">{{ icon("external-link") }}</a>{% endif -%}
+    </span>
+  {%- elif p.kind == "long_text" -%}
+    <textarea class="field notes" data-field="{{ p.name }}" placeholder="{{ placeholder }}" aria-label="{{ p.label }}">{{ cell.raw or '' }}</textarea>
+  {%- elif p.kind in ("money", "number") -%}
+    <input class="field num" data-field="{{ p.name }}" value="{{ cell.text }}" placeholder="{{ placeholder }}" aria-label="{{ p.label }}" inputmode="decimal" autocomplete="off">
+  {%- elif p.kind == "progress" -%}
+    <label class="field progress-field">
+      <span class="progress-track"><i style="width: {{ ((cell.raw or 0) * 100) | round | int }}%"></i></span>
+      <input type="number" min="0" max="100" step="5" data-field="{{ p.name }}" value="{{ ((cell.raw * 100) | round | int) if cell.raw is not none else '' }}" placeholder="0" aria-label="{{ p.label }} em %"><span>%</span>
+    </label>
+  {%- elif p.kind == "date" -%}
+    <input class="field" type="date" data-field="{{ p.name }}" value="{{ cell.raw }}" aria-label="{{ p.label }}">
+  {%- elif p.kind == "time" -%}
+    <input class="field" type="time" data-field="{{ p.name }}" value="{{ cell.raw or '' }}" aria-label="{{ p.label }}">
+  {%- else -%}
+    <button type="button" class="field select" data-select="{{ p.name }}" data-value="{{ cell.raw | join(',') if p.kind in ('tags', 'relations') else (cell.raw or '') }}"{% if p.required %} data-required{% endif %}{% if p.catalog %} data-catalog="{{ p.catalog }}"{% endif %}{% if p.kind in ('relation', 'relations') and p.target and collections.get(p.target) %}{% set t = collections[p.target] %} data-target="{{ t.slug }}" data-target-title="{{ t.title.name }}" data-target-label="{{ t.singular }}"{% if p.kind == 'relations' %} data-multi{% endif %}{% endif %} aria-label="{{ p.label }}">
+      {{- value(cell) or ('<span class="placeholder">' ~ placeholder ~ '</span>') | safe -}}
+    </button>
+  {%- endif -%}
+{%- endmacro -%}

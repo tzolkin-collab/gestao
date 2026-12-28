@@ -1,0 +1,211 @@
+/* Notas no estilo do Obsidian com o tema Minimal (linha de 40rem, títulos discretos,
+   altura de linha 1.5) e as cores de título do Things (h3 azul, h4 amarelo). */
+
+.note {
+  --note-width: 40rem;
+  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --md-blue: var(--dot-blue); --md-green: var(--dot-green); --md-orange: var(--dot-orange);
+  --md-purple: var(--dot-purple); --md-yellow: var(--dot-yellow); --md-red: var(--dot-red);
+  display: flex; flex-direction: column; max-width: none; padding: 0;
+}
+.note-view { flex: 1; }
+.note .chat-empty { margin-top: 15vh; }
+
+/* Abas */
+.note-tabs { position: sticky; top: 0; z-index: 3; display: flex; align-items: flex-end; gap: 2px; min-height: 38px; padding: 6px 10px 0; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-bottom: 1px solid var(--line); }
+.note-tabs:empty { display: none; }
+.note-tab { display: flex; flex: 0 1 200px; align-items: center; gap: 4px; min-width: 0; height: 30px; padding: 0 6px 0 12px; border-radius: 8px 8px 0 0; color: var(--text-2); font-size: 13px; cursor: default; user-select: none; }
+.note-tab span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-tab:hover { background: var(--bg-hover); color: var(--text); }
+.note-tab.active { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 0 var(--bg-card), inset 0 0 0 1px var(--line); }
+.note-tab-close { flex: none; width: 20px; height: 20px; border-radius: 4px; color: var(--text-3); font-size: 15px; line-height: 1; opacity: 0; }
+.note-tab:hover .note-tab-close, .note-tab.active .note-tab-close { opacity: 1; }
+.note-tab-close:hover { background: var(--bg-active); color: var(--text); }
+.note-tab-add { flex: none; width: 28px; height: 28px; margin-bottom: 1px; color: var(--text-3); font-size: 17px; }
+
+/* Folha da nota */
+.note-sheet { width: 100%; max-width: calc(var(--note-width) + 64px); margin: 0 auto; padding: 40px 32px 30vh; font-size: 16px; }
+.note-sheet .note-title { padding: 0; font-size: 2em; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.note-sheet .note-bar { gap: 2px; margin: 6px 0 22px; padding-bottom: 10px; }
+.note-where { color: var(--text-3); font-size: 13px; }
+
+/* Texto: o mesmo desenho no editor ao vivo e na leitura */
+.note-live .cm-editor { background: transparent; color: var(--text); font-size: 16px; }
+.note-live .cm-editor.cm-focused { outline: none; }
+.note-live .cm-scroller { font-family: inherit; line-height: 1.5; overflow: visible; }
+.note-live .cm-content { padding: 0; caret-color: var(--accent); }
+.note-live .cm-line { padding: 0; }
+.note-live .cm-cursor { border-left: 2px solid var(--accent); }
+.note-live .cm-selectionBackground, .note-live .cm-focused .cm-selectionBackground, .note-live ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent) !important; }
+.note-live .cm-placeholder { color: var(--text-3); }
+.note-live .cm-selectionMatch { background: color-mix(in srgb, var(--dot-yellow) 25%, transparent); }
+
+.note-live .cm-h { font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
+.note-live .cm-h1, .note-read h1 { font-size: 1.6em; padding-top: 0.6em; }
+.note-live .cm-h2, .note-read h2 { font-size: 1.3em; padding-top: 0.5em; }
+.note-live .cm-h3, .note-read h3 { font-size: 1.125em; padding-top: 0.4em; color: var(--md-blue); }
+.note-live .cm-h4, .note-read h4 { font-size: 1em; padding-top: 0.3em; color: var(--md-yellow); }
+.note-live .cm-h5, .note-read h5 { font-size: 0.9em; color: var(--md-red); }
+.note-live .cm-h6, .note-read h6 { font-size: 0.85em; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.note-live .cm-strong { font-weight: 700; }
+.note-live .cm-em { font-style: italic; }
+.note-live .cm-strike, .note-live .cm-done { text-decoration: line-through; color: var(--text-3); }
+.note-live .cm-inline-code, .note-read :not(pre) > code { padding: 0.1em 0.3em; border-radius: 4px; background: var(--bg-hover); font-family: var(--font-mono); font-size: 0.86em; }
+.note-live .cm-link { color: var(--link); }
+.note-live .cm-wikilink { color: var(--link); cursor: pointer; }
+.note-live .cm-wikilink:hover { text-decoration: underline; }
+.note-live .cm-wikilink.raw { cursor: text; }
+.note-live .cm-wikilink.missing { color: var(--text-2); text-decoration: underline dashed; text-underline-offset: 3px; }
+.note-live .cm-tag, .note-read .note-tag { padding: 0.05em 0.5em; border-radius: 999px; background: var(--tag-blue-bg); color: var(--tag-blue); font-size: 0.85em; }
+/* Item de lista: a segunda linha começa embaixo do texto, não do marcador. */
+.note-live .cm-li { padding-left: calc(1.4em + var(--li, 0) * 0.28em); }
+.note-live .cm-li-first { text-indent: calc(-1.4em - var(--li, 0) * 0.28em); }
+.note-live .cm-li-first > * { text-indent: 0; }
+.note-live .cm-bullet { display: inline-block; width: 1.1em; color: var(--text-3); text-align: center; }
+.note-live .cm-task { width: 15px; height: 15px; margin: 0 6px 0 2px; vertical-align: -2px; accent-color: var(--accent); cursor: pointer; }
+.note-live .cm-quote { padding-left: 14px !important; border-left: 3px solid var(--line-strong); color: var(--text-2); }
+.note-live .cm-rule { display: inline-block; width: 100%; height: 1px; vertical-align: middle; background: var(--line-strong); }
+.note-live .cm-codeblock { padding: 0 14px !important; background: var(--bg-hover); font-family: var(--font-mono); font-size: 0.86em; }
+.note-live .cm-code-first { padding-top: 8px !important; border-radius: 8px 8px 0 0; }
+.note-live .cm-code-last { padding-bottom: 8px !important; border-radius: 0 0 8px 8px; }
+
+.note-read { max-width: none; line-height: 1.5; }
+.note-read > * + * { margin-top: 0.75em; }
+.note-read h1, .note-read h2, .note-read h3, .note-read h4 { margin-top: 0.6em; font-weight: 700; line-height: 1.3; }
+.note-read ul, .note-read ol { padding-left: 1.6em; }
+.note-read li + li { margin-top: 0.15em; }
+
+/* Busca dentro da nota (Ctrl F) e sugestões de [[ */
+.note-live .cm-panels { background: var(--bg-pop); border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+/* 44px é a altura das abas da nota (.note-tabs: 38 + 6), não a da barra de cima. */
+.note-live .cm-panels-top { position: sticky; top: 44px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.note-live .cm-search { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 13px; }
+.note-live .cm-search input, .note-live .cm-search button { height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+.note-live .cm-search label { display: inline-flex; gap: 4px; align-items: center; color: var(--text-2); }
+.note-live .cm-search [name=close] { border: 0; background: none; font-size: 16px; }
+.cm-tooltip.cm-tooltip-autocomplete { overflow: hidden; border: 0; border-radius: 8px; background: var(--bg-pop); box-shadow: var(--shadow-pop); }
+.cm-tooltip-autocomplete > ul { max-height: 260px; padding: 4px; font-family: inherit !important; }
+.cm-tooltip-autocomplete > ul > li { display: flex; gap: 10px; padding: 5px 10px !important; border-radius: 5px; color: var(--text); font-size: 13.5px; }
+.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--bg-active); color: var(--text); }
+.cm-completionDetail { margin-left: auto; color: var(--text-3); font-style: normal; }
+.cm-completionMatchedText { text-decoration: none; font-weight: 650; }
+
+/* Ligações de volta */
+.note-sheet .backlinks { max-width: none; margin-top: 56px; }
+
+/* Paleta: Ctrl O (notas) e Ctrl P (comandos) */
+.palette { width: min(620px, 92vw); margin: 12vh auto auto; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--bg-pop); color: var(--text); box-shadow: var(--shadow-pop); }
+.palette::backdrop { background: rgba(15, 15, 15, 0.35); }
+.palette input { width: 100%; height: 50px; padding: 0 18px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; }
+.palette-list { max-height: min(420px, 55vh); padding: 6px; overflow-y: auto; }
+.palette-list .hint { padding: 10px 12px; }
+.palette-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.palette-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-item kbd { color: var(--text-3); font-family: inherit; font-size: 12px; }
+.palette-item.on { background: var(--bg-active); }
+.palette-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 12px; }
+.palette-foot kbd { margin-right: 3px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; font-family: inherit; font-size: 11px; }
+
+@media (max-width: 760px) {
+  .note-sheet { padding: 24px 16px 30vh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .palette[open] { animation: palette-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+}
+
+/* Páginas de registro: chips nas ligações e propriedades no topo */
+.note-live .cm-chip, .note-read .record-chip { font-weight: 500; }
+.note-live .cm-chip-icon, .note-read .record-chip > .glyph, .note-read .record-chip > svg, .note-read .record-chip > img { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
+.cm-chip-icon :is(svg, img), .note-read .record-chip :is(svg, img) { width: 15px; height: 15px; border-radius: 3px; object-fit: contain; }
+.cm-chip-icon .glyph, .note-read .record-chip .glyph { display: inline-flex; }
+.note-live .cm-chip-status, .note-read .record-chip .tag { height: 18px; margin-left: 6px; font-size: 11.5px; font-weight: 500; line-height: 18px; vertical-align: 1px; text-decoration: none; }
+.note-read .record-chip { display: inline-flex; align-items: center; gap: 0; }
+.note-read .record-chip:hover > span:first-of-type { text-decoration: underline; }
+
+.note-props { margin: 0 0 28px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.note-props-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.note-props-kind { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.note-props-kind :is(svg, img) { width: 14px; height: 14px; border-radius: 3px; }
+.note-props-kind .glyph { display: inline-flex; }
+.note-props .props { margin: 0; padding: 0; border: 0; }
+.note-props .prop { grid-template-columns: 150px minmax(0, 1fr); min-height: 32px; }
+.note-props .prop dt { font-size: 13.5px; }
+.note-props .prop dt .icon { width: 15px; height: 15px; color: var(--text-3); }
+.note-props-fields { padding: 8px 0; }
+.note-props-notes { margin-top: 10px; }
+.note-props-notes summary { color: var(--text-2); font-size: 13px; cursor: pointer; }
+.note-props-notes .markdown { margin-top: 8px; padding: 10px 14px; border-radius: 8px; background: var(--bg-card); font-size: 14px; }
+
+/* -- tarefas no texto e listas vivas da Gestão ------------------------------------- */
+.cm-task-ref, .task-ref { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 4px; color: var(--text-3); font-size: 12px; text-decoration: none; vertical-align: 1px; opacity: 0.55; cursor: pointer; }
+.cm-task-ref:hover, .task-ref:hover { background: var(--bg-hover); color: var(--accent); opacity: 1; }
+.note-read li.task-item { list-style: none; margin-left: -1.3em; }
+.note-read .read-task { width: 15px; height: 15px; margin: 0 8px 0 0; vertical-align: -2px; accent-color: var(--accent); cursor: pointer; }
+.note-read li.task-item.done { color: var(--text-3); text-decoration: line-through; }
+
+.gestao-block-host { position: relative; margin: 6px 0 10px; }
+.gestao-block { border: 1px solid var(--line); border-radius: 8px; background: var(--bg-card); padding: 6px 4px 6px; font-size: 14px; line-height: 1.4; }
+.gb-head { display: flex; align-items: center; gap: 8px; padding: 4px 10px 6px; color: var(--text-3); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.gb-count { font-weight: 500; }
+.gb-all { margin-left: auto; color: var(--text-3); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12.5px; text-decoration: none; }
+.gb-all:hover { color: var(--accent); }
+.gb-list { list-style: none; margin: 0; padding: 0; }
+.gb-row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 3px 10px; border-radius: 6px; }
+.gb-row:hover { background: var(--bg-hover); }
+.gb-check { flex: none; width: 15px; height: 15px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.gb-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; color: var(--text); text-decoration: none; }
+.gb-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-title:hover span { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+.gb-icon { display: inline-flex; flex: none; color: var(--text-3); }
+.gb-icon :is(svg, img) { width: 15px; height: 15px; border-radius: 3px; }
+.gb-cells { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.gb-meta { color: var(--text-3); font-size: 12.5px; white-space: nowrap; }
+.gb-row.done .gb-title { color: var(--text-3); text-decoration: line-through; }
+.gb-empty, .gb-loading { margin: 0; padding: 6px 10px 8px; color: var(--text-3); }
+.gb-error { padding: 10px 12px; color: var(--md-red); border-color: color-mix(in srgb, var(--md-red) 35%, var(--line)); }
+.gb-edit { position: absolute; top: 6px; right: 120px; opacity: 0; font-size: 12.5px; }
+.gestao-block-host:hover .gb-edit, .gb-edit:focus-visible { opacity: 1; }
+.note-read .gb-edit { display: none; }
+@media (max-width: 640px) { .gb-cells .gb-meta { display: none; } .gb-edit { right: 8px; top: auto; bottom: -26px; } }
+.markdown .gestao-block a { color: inherit; text-decoration: none; border: 0; }
+.markdown .gestao-block .gb-all { color: var(--text-3); }
+.markdown .gestao-block ul { padding: 0; margin: 0; }
+.markdown .gestao-block li { margin: 0; }
+
+/* Barra da direita das Notas: autoria, estrutura, Na Gestão, ligações. */
+.side-author { display: grid; gap: 2px; margin: 0; padding: 6px 8px; border-left: 3px solid var(--dot-green); border-radius: 4px; background: var(--bg-hover); font-size: 13px; }
+.side-author.outside { border-left-color: var(--dot-orange); }
+.side-author .hint { font-size: 12px; }
+.side-outline { display: grid; max-height: 40vh; overflow: auto; }
+.side-heading { display: block; width: 100%; padding: 3px 8px; border-radius: 4px; color: var(--text-2); font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-heading:hover { background: var(--bg-hover); color: var(--text); }
+.side-heading.level-1 { color: var(--text); font-weight: 500; }
+.side-heading.level-3 { padding-left: 20px; }
+.side-heading.level-4, .side-heading.level-5, .side-heading.level-6 { padding-left: 32px; font-size: 12.5px; }
+.side-record { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; width: 100%; text-align: left; }
+.side-record .side-why { grid-column: 1 / -1; color: var(--text-3); font-size: 11px; }
+.side-record > span:not(.panel-meta) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-record .tag { padding: 0 6px; border-radius: 3px; background: var(--tag-bg); color: var(--tag-fg); font-size: 11.5px; }
+.panel-links .wikilink.missing { text-decoration-style: dashed; }
+
+/* Grafo por coleção: cor por grupo, legenda que filtra, ligação da Gestão tracejada. */
+.g-projetos { --g: var(--dot-purple); }
+.g-tarefas { --g: var(--dot-green); }
+.g-reunioes { --g: var(--dot-blue); }
+.g-contatos { --g: var(--dot-orange); }
+.g-metas { --g: var(--dot-yellow); }
+.g-base { --g: var(--dot-pink); }
+.g-empresa { --g: var(--dot-red); }
+.g-fontes { --g: var(--dot-brown); }
+.g-diario, .g-nota { --g: var(--dot-gray); }
+.graph-node circle { fill: var(--g, var(--dot-blue)); }
+.graph-edge.relation { stroke-dasharray: 4 4; }
+.graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 0 16px 8px; }
+.graph-key { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; color: var(--text-2); font-size: 12.5px; }
+.graph-key:hover { background: var(--bg-hover); color: var(--text); }
+.graph-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--g); }
+.graph-key b { color: var(--text-3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.graph-key[aria-pressed="false"] { opacity: .45; }
+.graph-key[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--g); }
+.graph-key-note { margin-left: auto; font-size: 12px; }

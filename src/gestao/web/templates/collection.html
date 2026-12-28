@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% set c = db.collection %}
+{% block title %}{{ c.label }}{% endblock %}
+{% block crumb %}{{ icon(c.icon) }}<span>{{ c.label }}</span>{% endblock %}
+{#- Celular: busca e filtros moram numa folha que sobe de baixo; estes dois botões a abrem. #}
+{% block topbar_actions %}
+<div class="topbar-pill sheet-only">
+  <button type="button" class="icon-btn" data-sheet-open="search" aria-label="Buscar nesta lista">{{ icon("search") }}</button>
+  <button type="button" class="icon-btn{{ ' on' if db.period or db.picks | selectattr('value') | list or q }}" data-sheet-open aria-label="Filtros e visualizações">{{ icon("list-filter") }}</button>
+</div>
+{% endblock %}
+
+{% block content %}
+{%- if db.periods and c.slug == "lancamentos" %}
+{#- Celular: sem período escolhido, os lançamentos abrem no mês corrente ("Tudo"
+    continua na folha de filtros). As outras listas (projetos, tarefas atrasadas)
+    sumiriam com esse corte, então ficam como estão. #}
+<script>
+  if (matchMedia("(max-width: 820px)").matches && !new URLSearchParams(location.search).has("periodo")) {
+    const url = new URL(location.href);
+    url.searchParams.set("periodo", "este-mes");
+    location.replace(url);
+  }
+</script>
+{%- endif %}
+<div class="page" data-collection="{{ c.slug }}">
+  <h1 class="page-title">{{ icon(c.icon) }}{{ c.label }}</h1>
+
+  {% if task_summary %}
+  <dl class="figures task-figures">
+    <div><dt>Em aberto</dt><dd>{{ task_summary.open }}</dd></div>
+    <div><dt>Atrasadas</dt><dd{% if task_summary.overdue %} class="negative"{% endif %}>{{ task_summary.overdue }}</dd></div>
+    <div><dt>Para hoje</dt><dd>{{ task_summary.today }}</dd></div>
+    <div><dt>Sem responsável</dt><dd>{{ task_summary.unassigned }}</dd></div>
+    <div><dt>Feitas em 7 dias</dt><dd>{{ task_summary.done_week }}</dd></div>
+  </dl>
+  {% endif %}
+
+  <div class="sheet-scrim sheet-only" data-sheet-close></div>
+  <div class="view-controls" data-sheet>
+  <div class="sheet-head sheet-only">
+    <b>Filtros</b>
+    <button type="button" class="btn" data-sheet-close>Concluído</button>
+  </div>
+  <div class="toolbar">
+    <nav class="tabs" aria-label="Visualizações">
+      {% for v in c.views %}
+      <a class="tab{{ ' active' if v.id == db.view.id }}" href="?view={{ v.id }}"{% if v.id == db.view.id %} aria-current="page"{% endif %}>
+        {{ icon({"board": "board", "list": "list"}.get(v.layout, "table")) }}{{ v.label }}
+      </a>
+      {% endfor %}
+    </nav>
+    <form class="filter" method="get" role="search">
+      <input type="hidden" name="view" value="{{ db.view.id }}">
+      <label title="Filtrar por título">
+        {{ icon("search") }}
+        <input type="search" name="q" value="{{ q }}" placeholder="Filtrar por título" aria-label="Filtrar por título">
+      </label>
+    </form>
+    {% if db.view.layout == "table" %}
+    <button type="button" class="btn" data-columns aria-label="Mostrar ou esconder propriedades">{{ icon("columns-3") }}<span>Propriedades</span></button>
+    {% if db.nest %}
+    <label class="pick nest-pick" title="Como os sub-itens aparecem na tabela">
+      <span>Sub-itens</span>
+      <select data-nest-choice>
+        {% for key, label in nests.items() %}<option value="{{ key }}"{% if key == db.nest %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% endif %}
+    {% if c.slug == "contatos" %}
+    <button type="button" class="btn" data-run="/api/google/contacts/import" title="Traz nome, e-mail, telefone e foto da sua lista de contatos do Google">{{ icon("contact") }}<span>Importar do Google</span></button>
+    {% elif c.slug == "reunioes" %}
+    <button type="button" class="btn" data-run="/api/integrations/google/run" title="Traz as reuniões com Meet da sua agenda">{{ icon("refresh-cw") }}<span>Sincronizar Meet</span></button>
+    {% endif %}
+    <button type="button" class="btn-primary" data-new data-defaults='{{ db.defaults | tojson }}'>Novo</button>
+  </div>
+
+  {% if db.picks or db.periods %}
+  <form class="filters view-filters" method="get" data-autosubmit>
+    <input type="hidden" name="view" value="{{ db.view.id }}">
+    {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+    {% if db.periods %}
+    <label class="pick{{ ' on' if db.period }}">
+      <span>Período</span>
+      <select name="periodo">
+        <option value="">Tudo</option>
+        {% for key, label in db.periods.items() %}<option value="{{ key }}"{% if key == db.period %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% for pick in db.picks %}
+    {% if pick.roots %}
+    <label class="pick{{ ' on' if pick.root_value }}">
+      <span>{{ pick.prop.label }}</span>
+      <select name="p_{{ pick.prop.name }}" data-clears="f_{{ pick.prop.name }}">
+        <option value="">Todos</option>
+        <option value="_vazio"{% if pick.root_value == "_vazio" %} selected{% endif %}>Sem {{ pick.prop.label | lower }}</option>
+        {% for o in pick.roots %}<option value="{{ o.value }}"{% if o.value == pick.root_value %} selected{% endif %}>{{ o.label or "Sem nome" }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if pick.subs %}
+    <label class="pick{{ ' on' if pick.sub_value }}">
+      <span>Subprojeto</span>
+      <select name="f_{{ pick.prop.name }}">
+        <option value="">Todos</option>
+        {% for o in pick.subs %}<option value="{{ o.value }}"{% if o.value == pick.sub_value %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% else %}
+    <label class="pick{{ ' on' if pick.value }}">
+      <span>{{ pick.prop.label }}</span>
+      <select name="f_{{ pick.prop.name }}">
+        <option value="">Todos</option>
+        <option value="_vazio"{% if pick.value == "_vazio" %} selected{% endif %}>Sem {{ pick.prop.label | lower }}</option>
+        {% for o in pick.choices %}<option value="{{ o.value }}"{% if o.value == pick.value %} selected{% endif %}>{{ o.label or "Sem nome" }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    {% endfor %}
+    {% if db.period or db.picks | selectattr("value") | list %}<a class="text-btn" href="?view={{ db.view.id }}">Limpar filtros</a>{% endif %}
+  </form>
+  {% endif %}
+  </div>
+
+  <div class="bulk" data-bulk hidden>
+    <span class="bulk-count" data-bulk-count></span>
+    <span class="bulk-hint">Mude uma célula marcada: vale para todas</span>
+    {% if c.done %}<button type="button" class="text-btn" data-bulk-action="done">{{ icon("check-check") }}{{ {"lancamentos": "Marcar como pago", "reunioes": "Marcar como realizada"}.get(c.slug, "Concluir") }}</button>{% endif %}
+    {% if c.icon_field %}<button type="button" class="text-btn" data-icon-pick="{{ c.icon_field }}" data-bulk-icon data-images>{{ icon("smile") }}Trocar ícone</button>{% endif %}
+    <button type="button" class="text-btn" data-bulk-action="duplicate">{{ icon("copy") }}Duplicar</button>
+    <button type="button" class="text-btn danger" data-bulk-action="delete">{{ icon("trash") }}Excluir</button>
+    <button type="button" class="text-btn" data-bulk-clear>Cancelar</button>
+  </div>
+
+  {% if db.view.layout == "board" %}
+    {% include "partials/board.html" %}
+  {% elif db.view.layout == "list" %}
+    {% include "partials/list.html" %}
+  {% else %}
+    {% include "partials/table.html" %}
+  {% endif %}
+
+  {#- Celular: o "Novo" é a pílula larga presa em cima da barra de baixo. #}
+  <button type="button" class="btn-primary new-bar sheet-only" data-new data-defaults='{{ db.defaults | tojson }}'>{{ icon("plus") }}Novo</button>
+
+  <script type="application/json" id="options">{{ db.options | tojson }}</script>
+</div>
+{% endblock %}

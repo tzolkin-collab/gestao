@@ -1,0 +1,12 @@
+{
+  "destaques": [
+    { "app": "jardim", "cor": "#17382b" },
+    { "app": "semana", "cor": "#3b2a63" },
+    { "app": "preco-certo", "cor": "#7a2e1d" }
+  ],
+  "secoes": [
+    { "nome": "Para o dia a dia", "frase": "Organize a semana e acompanhe o que você faz.", "apps": ["semana", "habitos", "foco"] },
+    { "nome": "Para vender e cobrar", "frase": "Do preço ao dinheiro em conta.", "apps": ["folego", "preco-certo", "propostas"] },
+    { "nome": "Para criar e pensar", "frase": "Ideias, conteúdo e escolhas difíceis.", "apps": ["jardim", "conteudo", "decisao"] }
+  ]
+}

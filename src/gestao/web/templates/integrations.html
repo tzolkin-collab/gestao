@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/ai_sheet.html" import ai_sheet %}
+{% block title %}Integrações{% endblock %}
+{% block crumb %}{{ icon("plug") }}<span>Integrações</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow">
+  <h1 class="page-title">{{ icon("plug") }}Integrações</h1>
+  <p class="setup-link"><a class="link" href="/configurar">Ver o que falta configurar, passo a passo</a></p>
+  <div class="toolbar">
+    <nav class="tabs tabs-fit" aria-label="Tipo de integração">
+      {% for key, (label, symbol) in tabs.items() %}
+      <a class="tab{{ ' active' if key == tab }}" href="?aba={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ icon(symbol) }}{% if key == "ia" %}<span class="tab-long">{{ label }}</span><span class="tab-short">IA</span>{% else %}{{ label }}{% endif %}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {% if tab == "apis" %}
+  <section class="block">
+    <header class="block-head"><h2>APIs conectadas</h2></header>
+    <ul class="rows">
+      {% for connector, run, account in connectors %}
+      {% set needs_account = connector.needs_account is defined %}
+      {% set ready = connector.configured and (account or not needs_account) %}
+      {#- Conta autorizada, mas o Google recusou renovar: só conectar de novo resolve. -#}
+      {% set expired = needs_account and account and run and not run.ok and ("expirou" in run.message or "invalid_grant" in run.message) %}
+      <li class="integration">
+        <span class="mark">{{ mark(connector.name, "plug") }}</span>
+        <div>
+          <p class="row-title">{{ connector.label }}
+            {% if expired %}<span class="tag tag-red">Conexão expirada</span>
+            {% elif ready %}<span class="tag tag-green">{{ "Conectada" if needs_account else "Configurada" }}</span>
+            {% elif connector.configured %}<span class="tag tag-yellow">Falta conectar a conta</span>
+            {% else %}<span class="tag tag-gray">Sem chave</span>{% endif %}
+          </p>
+          <p class="row-meta">{{ connector.description }}</p>
+          {% if account %}<p class="row-meta">Conta: {{ account }}. Sincroniza sozinha a cada {{ sync_minutes }} minutos.</p>{% endif %}
+          {% if connector.configured %}
+          <p class="row-meta{{ ' negative' if run and not run.ok }}">{% if run %}Última execução em {{ local_time(run.ran_at) }}: {{ run.message }}{% else %}Ainda não executada.{% endif %}</p>
+          {% else %}
+          <details class="acc" data-acc>
+            <summary>{{ icon("settings-2") }}<span>Como configurar</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <p class="row-meta">Defina <code>{{ connector.env_var }}</code> no arquivo <code>.env</code> do gestão.</p>
+          </details>
+          {% endif %}
+        </div>
+        {% if needs_account and connector.configured and not account %}
+        <button type="button" class="btn-primary" data-run="/api/google/connect">Conectar conta Google</button>
+        {% else %}
+        {% if needs_account and account %}<button type="button" class="text-btn danger" data-run="/api/google/disconnect">Desconectar</button>{% endif %}
+        {% if expired %}<button type="button" class="btn-primary" data-run="/api/google/connect">Reconectar</button>{% else %}
+        <button type="button" class="btn" data-run="/api/integrations/{{ connector.name }}/run"{% if not ready %} disabled{% endif %}>{{ "Sincronizar agora" if needs_account else "Importar agora" }}</button>
+        {% endif %}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="block">
+    <header class="block-head"><h2>Webhooks de saída</h2></header>
+    <ul class="rows">
+      {% for hook in hooks if hook.way == "saida" %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "send") }}</span>
+        <div>
+          <p class="row-title">{{ hook.label }} {% if hook.state.paused %}<span class="tag tag-red">Pausado</span>
+            {% elif hook.state.at and not hook.state.ok %}<span class="tag tag-yellow">Com falha</span>
+            {% else %}<span class="tag tag-green">Ligado</span>{% endif %}</p>
+          <p class="row-meta">{{ hook.what }}: {{ hook.when }}. Manda para {{ hook.host }}.</p>
+          <p class="row-meta{{ ' negative' if hook.at and not hook.state.ok }}">{% if hook.at %}Último aviso em {{ local_time(hook.at) }}: {{ hook.state.said }}{% else %}Nenhum aviso enviado ainda.{% endif %}</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("settings-2") }}<span>Endereço e assinatura</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <p class="copy-line"><code>{{ hook.url }}</code></p>
+            <p class="row-meta">Cada aviso leva o cabeçalho <code>X-Gestao-Assinatura</code>: o HMAC SHA-256 do corpo com este segredo. Quem recebe confere que veio daqui.</p>
+            <p class="copy-line"><code>{{ hook.secret }}</code><button type="button" class="icon-btn" data-copy-text="{{ hook.secret }}" aria-label="Copiar o segredo" title="Copiar o segredo">{{ icon("copy") }}</button></p>
+          </details>
+        </div>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/webhooks/{{ hook.id }}/forget" data-sure="Apagar o webhook {{ hook.label }}?">Apagar</button>
+        {% if hook.state.paused %}<button type="button" class="btn-primary" data-run="/api/integrations/webhooks/{{ hook.id }}/resume">Religar</button>
+        {% else %}<button type="button" class="btn" data-run="/api/integrations/webhooks/{{ hook.id }}/test">Testar</button>{% endif %}
+      </li>
+      {% endfor %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "webhook") }}</span>
+        <div>
+          <p class="row-title">Avisar outro sistema</p>
+          <p class="row-meta">Quando algo muda aqui, o gestão manda os dados para o endereço que você colar (n8n, Make, Zapier ou o seu sistema).</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("plus") }}<span>Criar saída</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <form class="key-form add-form" method="post" action="/api/integrations/webhooks" data-add-form>
+              <input type="hidden" name="way" value="saida">
+              <label class="add-field wide"><span>Endereço que recebe</span><input class="key-input" name="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://" required></label>
+              <label class="add-field"><span>Nome</span><input name="label" maxlength="40" placeholder="Usa o endereço" autocomplete="off"></label>
+              <fieldset class="add-checks"><legend>O que avisar (nada marcado: tudo)</legend>
+                {% for base in hook_bases %}<label><input type="checkbox" name="collections" value="{{ base.slug }}"> {{ base.label }}</label>{% endfor %}
+              </fieldset>
+              <fieldset class="add-checks"><legend>Quando (nada marcado: sempre)</legend>
+                {% for key, name in (hook_ops or {}).items() %}<label><input type="checkbox" name="ops" value="{{ key }}"> {{ name | capitalize }}</label>{% endfor %}
+              </fieldset>
+              <button type="submit" class="btn-primary">Criar saída</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="block">
+    <header class="block-head"><h2>Webhooks de entrada</h2></header>
+    <ul class="rows">
+      {% for hook in hooks if hook.way == "entrada" %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "inbox") }}</span>
+        <div>
+          <p class="row-title">{{ hook.label }} {% if hook.outside %}<span class="tag tag-green">Ligado</span>{% else %}<span class="tag tag-yellow">Só neste PC</span>{% endif %}</p>
+          <p class="row-meta">Cada envio vira um registro em {{ hook.what }}.{% if not hook.outside %} Sistemas de fora ainda não alcançam este endereço: falta a nuvem aceitar.{% endif %}</p>
+          <p class="row-meta{{ ' negative' if hook.at and not hook.state.ok }}">{% if hook.at %}Último envio em {{ local_time(hook.at) }}: {{ hook.state.said }}{% else %}Nada chegou ainda.{% endif %}</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("settings-2") }}<span>Endereço{% if hook.sample %} e último envio{% endif %}</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <p class="copy-line"><code>{{ hook.address }}</code><button type="button" class="icon-btn" data-copy-text="{{ hook.address }}" aria-label="Copiar o endereço" title="Copiar o endereço">{{ icon("copy") }}</button></p>
+            <p class="row-meta">Envie um POST com JSON ou formulário. Quem tem o endereço consegue criar registros: trate como senha.</p>
+            {% if hook.map %}<p class="row-meta">Campos ligados: {% for field, path in hook.map.items() %}<code>{{ field }} = {{ path }}</code> {% endfor %}</p>{% endif %}
+            {% if hook.sample %}<pre class="hook-sample">{{ hook.sample }}</pre>{% endif %}
+          </details>
+        </div>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/webhooks/{{ hook.id }}/forget" data-sure="Apagar {{ hook.label }}? O endereço para de funcionar.">Apagar</button>
+      </li>
+      {% endfor %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "webhook") }}</span>
+        <div>
+          <p class="row-title">Receber de outro sistema</p>
+          <p class="row-meta">O gestão cria um endereço. O que chegar nele vira tarefa, contato, lançamento ou outro registro.</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("plus") }}<span>Criar entrada</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <form class="key-form add-form" method="post" action="/api/integrations/webhooks" data-add-form>
+              <input type="hidden" name="way" value="entrada">
+              <label class="add-field"><span>Vira o quê</span><select name="collection">{% for base in hook_bases %}<option value="{{ base.slug }}">{{ base.label }}</option>{% endfor %}</select></label>
+              <label class="add-field"><span>Nome</span><input name="label" maxlength="40" placeholder="Formulário do site" autocomplete="off"></label>
+              <label class="add-field wide"><span>Ligar campos (opcional, um por linha)</span><textarea class="key-input" name="map" rows="3" spellcheck="false" placeholder="Prazo = pedido.entrega"></textarea></label>
+              <p class="row-meta">Campos com o mesmo nome entram sozinhos (nome, e-mail, telefone, valor, prazo). O resto vai para as anotações.</p>
+              <button type="submit" class="btn-primary">Criar entrada</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  {% elif tab == "ia" %}
+  <section class="block">
+    <header class="block-head"><h2>Trabalham no PC</h2></header>
+    <ul class="rows">
+      {% for agent in agents %}
+      <li class="integration">
+        <span class="mark">{{ mark(agent.key, "bot") }}</span>
+        <div>
+          <p class="row-title">{{ agent.label }}
+            {% if agent.available %}<span class="tag tag-green">Instalado</span>
+            {% else %}<span class="tag tag-gray">Não encontrado</span>{% endif %}
+          </p>
+          <p class="row-meta">{{ agent_notes[agent.key] }}</p>
+        </div>
+      </li>
+      {% endfor %}
+      {% for ai in ais if ai.kind in ("conta", "programa") %}
+      <li class="integration">
+        <span class="mark">{{ mark(ai.brand, "bot") }}</span>
+        <div>
+          <p class="row-title">{{ ai.label }}
+            {% if ai.available %}<span class="tag tag-green">No chat</span>
+            {% else %}<span class="tag tag-gray">Programa não encontrado</span>{% endif %}
+          </p>
+          {% if ai.kind == "conta" %}<p class="row-meta">Outra assinatura do Claude, pelo Claude Code. Token terminado em <code>{{ ai.ending }}</code>.</p>
+          {% else %}<p class="row-meta">Pelo programa: <code>{{ ai.command }}</code></p>{% endif %}
+          {{ ai_sheet(ai.sheet, abilities, role_names, icon) }}
+        </div>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/ias/{{ ai.id }}/forget" data-sure="Apagar {{ ai.label }}? A credencial sai deste computador e as conversas ficam.">Apagar</button>
+        <button type="button" class="btn" data-run="/api/integrations/ias/{{ ai.id }}/test">Testar</button>
+      </li>
+      {% endfor %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "user-plus") }}</span>
+        <div>
+          <p class="row-title">Outra assinatura</p>
+          <p class="row-meta">Uma segunda conta do Claude, ou o ChatGPT e outras pelo programa oficial delas.</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("plus") }}<span>Adicionar assinatura</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <form class="key-form add-form" method="post" action="/api/integrations/ias" data-add-form>
+              <label class="add-field"><span>De onde é</span>
+                <select name="kind" data-add-switch>
+                  <option value="conta">Claude (Pro, Max ou Team)</option>
+                  <option value="programa">Outra, pelo programa dela</option>
+                </select>
+              </label>
+              <label class="add-field"><span>Nome no chat</span><input name="label" maxlength="40" placeholder="Claude da empresa" autocomplete="off"></label>
+              <div class="add-part" data-add-when="conta">
+                <ol class="steps">
+                  <li>Abra um terminal no PC e rode <code>claude setup-token</code>.</li>
+                  <li>Entre com a outra conta na janela que abrir.</li>
+                  <li>Copie o token que aparece no terminal e cole abaixo.</li>
+                </ol>
+                <label class="add-field wide"><span>Token</span><input class="key-input" type="password" name="key" autocomplete="off" spellcheck="false" placeholder="sk-ant-oat…" required></label>
+              </div>
+              <div class="add-part" data-add-when="programa" hidden>
+                <p class="row-meta">Instale o programa, entre na sua conta por ele e escreva o comando que recebe o pedido pela entrada. O gestão não vê a senha.</p>
+                <label class="add-field wide"><span>Comando</span><input class="key-input" name="command" autocomplete="off" spellcheck="false" placeholder="codex exec --skip-git-repo-check -" required disabled></label>
+              </div>
+              <button type="submit" class="btn-primary">Testar e salvar</button>
+            </form>
+          </details>
+        </div>
+      </li>
+    </ul>
+    <p class="note">Leem arquivos, rodam comandos e usam as ferramentas do gestão. Precisam do PC ligado.</p>
+  </section>
+
+  <section class="block">
+    <header class="block-head"><h2>Por chave de API</h2></header>
+    <ul class="rows">
+      <li class="integration">
+        <span class="mark">{{ mark("gemini", "sparkles") }}</span>
+        <div>
+          <p class="row-title">Gemini (API do Google)
+            {% if gemini and gemini.paid %}<span class="tag tag-green">Pronta</span>
+            {% elif gemini %}<span class="tag tag-yellow">Falta o faturamento</span>
+            {% else %}<span class="tag tag-gray">Sem chave</span>{% endif %}
+          </p>
+          <p class="row-meta">Responde no celular com o PC desligado e roda as rotinas da gestão na nuvem.</p>
+          {% if remote_url %}<p class="row-meta" data-gemini-cloud>Nuvem: conferindo…</p>{% endif %}
+          <details class="acc" data-acc>
+            <summary>{{ icon("settings-2") }}<span>{{ "Trocar a chave" if gemini else "Colar a chave" }}</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            {% if not (gemini and gemini.paid) %}
+            <ol class="steps">
+              <li>No <a class="link" href="{{ gemini_key_page }}" target="_blank" rel="noopener">AI Studio</a>, crie uma chave num projeto seu.</li>
+              <li>Ligue o faturamento desse projeto no <a class="link" href="{{ gemini_billing_page }}" target="_blank" rel="noopener">Google Cloud</a>. Sem faturamento a chave é do plano grátis: o Google usa o que for enviado para melhorar os produtos e pessoas podem ler. A gestão não manda dados para chave grátis.</li>
+              <li>Cole a chave abaixo, marque que ligou o faturamento e salve. O app testa a chave antes de guardar.</li>
+            </ol>
+            {% endif %}
+            <form class="key-form" method="post" action="/api/integrations/gemini/key" data-gemini-form>
+              <input class="key-input" type="password" name="key" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" aria-label="Chave da API do Gemini" required minlength="10">
+              <label class="key-paid"><input type="checkbox" name="paid"{% if gemini and gemini.paid %} checked{% endif %}> Liguei o faturamento neste projeto</label>
+              <button type="submit" class="btn-primary">Testar e salvar</button>
+            </form>
+            {% if gemini %}
+            <p class="row-meta">Chave atual terminada em <code>{{ gemini.ending }}</code> · {{ gemini.models }} modelos{% if gemini.flash %}, entre eles <code>{{ gemini.flash }}</code>{% endif %}{% if gemini.checked_at %} · testada em {{ local_time(gemini.checked_at) }}{% endif %}.</p>
+            {% endif %}
+            <p class="row-meta">A chave paga vai também para a nuvem, guardada cifrada. A tela mostra só o final dela.</p>
+          </details>
+        </div>
+        {% if gemini %}
+        <button type="button" class="text-btn danger" data-run="/api/integrations/gemini/forget">Apagar</button>
+        {% if not gemini.paid %}<button type="button" class="btn btn-primary" data-run="/api/integrations/gemini/paid" title="Confirma que o projeto desta chave tem faturamento ligado no Google Cloud">Liguei o faturamento</button>{% endif %}
+        <button type="button" class="btn" data-run="/api/integrations/gemini/test">Testar</button>
+        {% endif %}
+      </li>
+      {% for ai in ais if ai.kind == "api" %}
+      <li class="integration">
+        <span class="mark">{{ mark(ai.brand, "bot") }}</span>
+        <div>
+          <p class="row-title">{{ ai.label }}
+            {% if ai.available %}<span class="tag tag-green">No chat</span>
+            {% else %}<span class="tag tag-gray">Programa não encontrado</span>{% endif %}
+          </p>
+          <p class="row-meta">{{ ai.service if ai.host not in ai.service else "" }}{% if ai.service == "Outro endereço" %} ({{ ai.host }}){% endif %} · modelo <code>{{ ai.model }}</code>{% if ai.ending %} · chave terminada em <code>{{ ai.ending }}</code>{% endif %}</p>
+          {{ ai_sheet(ai.sheet, abilities, role_names, icon) }}
+        </div>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/ias/{{ ai.id }}/forget" data-sure="Apagar {{ ai.label }}? A credencial sai deste computador e as conversas ficam.">Apagar</button>
+        <button type="button" class="btn" data-run="/api/integrations/ias/{{ ai.id }}/test">Testar</button>
+      </li>
+      {% endfor %}
+      <li class="integration">
+        <span class="mark">{{ mark("", "key-round") }}</span>
+        <div>
+          <p class="row-title">Outro modelo</p>
+          <p class="row-meta">OpenAI, OpenRouter, um modelo no próprio PC ou qualquer endereço compatível.</p>
+          <details class="acc" data-acc>
+            <summary>{{ icon("plus") }}<span>Adicionar modelo</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <form class="key-form add-form" method="post" action="/api/integrations/ias" data-add-form>
+              <input type="hidden" name="kind" value="api">
+              <label class="add-field"><span>Serviço</span>
+                <select name="service" data-add-switch>
+                  {% for key, s in (ai_services or {}).items() %}<option value="{{ key }}" data-keys="{{ s.keys }}" data-example="{{ s.example }}">{{ s.label }}</option>{% endfor %}
+                </select>
+              </label>
+              <label class="add-field"><span>Nome no chat</span><input name="label" maxlength="40" placeholder="Usa o nome do modelo" autocomplete="off"></label>
+              <div class="add-part" data-add-when="outro" hidden>
+                <label class="add-field wide"><span>Endereço</span><input class="key-input" name="url" autocomplete="off" spellcheck="false" placeholder="https://api.exemplo.com/v1" required disabled></label>
+                <label class="add-field"><span>Formato</span>
+                  <select name="form" disabled><option value="openai">Compatível com OpenAI</option><option value="anthropic">Compatível com Anthropic</option></select>
+                </label>
+              </div>
+              <label class="add-field wide"><span>Modelo</span><input class="key-input" name="model" autocomplete="off" spellcheck="false" placeholder="O nome como o serviço chama" required></label>
+              <label class="add-field wide"><span>Chave <a class="link" href="#" target="_blank" rel="noopener" data-add-keys hidden>criar uma</a></span><input class="key-input" type="password" name="key" autocomplete="off" spellcheck="false" placeholder="Vazio se o modelo roda no PC"></label>
+              <button type="submit" class="btn-primary">Testar e salvar</button>
+            </form>
+            <p class="row-meta">O que você escrever para esse modelo, e o que ele consultar na gestão, vai para esse serviço, que cobra pelo uso.</p>
+          </details>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  {% else %}
+  <section class="block">
+    <header class="block-head"><h2>Nuvem</h2></header>
+    <ul class="rows">
+      <li class="integration">
+        <span class="mark">{{ mark("", "cloud") }}</span>
+        <div>
+          <p class="row-title">Sincronização
+            {% if sync.remote_configured %}<span class="tag tag-green">Conectada</span>
+            {% else %}<span class="tag tag-gray">Não configurada</span>{% endif %}
+          </p>
+          <p class="row-meta">O que muda aqui sobe em segundos, e o que muda no celular desce do mesmo jeito. Sem internet, espera na fila.</p>
+          <p class="row-meta">{% if sync.pending %}{{ sync.pending }} {{ "mudança" if sync.pending == 1 else "mudanças" }} na fila.{% else %}Nada na fila.{% endif %}
+            {%- if sync.last_synced_at %} Último envio em {{ local_time(sync.last_synced_at) }}.{% endif %}</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="block">
+    <header class="block-head"><h2>PC</h2></header>
+    {% if sync.remote_configured %}
+    <ul class="rows">
+      <li class="integration" data-wake>
+        <span class="mark">{{ mark("", "power") }}</span>
+        <div>
+          <p class="row-title">Ligar o PC <span class="tag tag-gray" data-wake-tag>Conferindo</span></p>
+          <p class="row-meta">Com o PC desligado, o celular mostra o botão "Ligar o PC". Quem manda o sinal é a sua Alexa, de dentro de casa.</p>
+          <p class="row-meta" data-wake-line>Conferindo a nuvem…</p>
+          <details class="acc" data-acc data-wake-steps>
+            <summary>{{ icon("settings-2") }}<span>Configurar com a Alexa</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <ol class="steps">
+              <li>No <a class="link" href="{{ wake.RELAY_URL }}" target="_blank" rel="noopener">RemoteRelay</a>, crie a conta grátis e cadastre este PC com o nome <strong>Computador</strong> e o endereço <code data-wake-mac>…</code>.</li>
+              <li>No app da Alexa, ative a skill <strong>RemoteRelay</strong>, entre na mesma conta e procure dispositivos. Desligue o PC e diga "Alexa, ligar Computador". Só siga se ele ligar.</li>
+              <li>Ative a skill <strong>Voice Monkey</strong> e, no <a class="link" href="{{ wake.MONKEY_URL }}" target="_blank" rel="noopener">site dela</a>, crie um gatilho de rotina chamado <strong>Ligar o PC</strong>. O plano grátis dá 200 pedidos por mês.</li>
+              <li>No app da Alexa, crie uma rotina. Quando: Casa inteligente → Alexa Voice Monkey v3 → Ligar o PC. Ação: Casa inteligente → Computador → Ligar.</li>
+              <li>Crie um token em <a class="link" href="{{ wake.MONKEY_TOKENS_URL }}" target="_blank" rel="noopener">API Tokens</a>, cole abaixo com o ID do gatilho e toque em Testar.</li>
+            </ol>
+            <form class="key-form" method="post" action="/api/integrations/wake/key" data-wake-form>
+              <input class="key-input" type="password" name="token" autocomplete="off" spellcheck="false" placeholder="Token do Voice Monkey" aria-label="Token do Voice Monkey" required minlength="8">
+              <input class="key-input" type="text" name="trigger" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ID do gatilho (ligar-o-pc-3f7k2)" aria-label="ID do gatilho" required>
+              <button type="submit" class="btn-primary">Salvar</button>
+            </form>
+          </details>
+        </div>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/wake/forget" data-wake-on hidden>Apagar</button>
+        <button type="button" class="btn" data-run="/api/integrations/wake/test" data-wake-on hidden>Testar</button>
+      </li>
+    </ul>
+    {% else %}
+    <p class="note">Ligar o PC pelo celular depende da nuvem, que não está configurada.</p>
+    {% endif %}
+  </section>
+
+  <section class="block">
+    <header class="block-head"><h2>Telefone</h2></header>
+    {% if sync.remote_configured %}
+    <ul class="rows">
+      <li class="integration">
+        <span class="mark">{{ mark("", "smartphone") }}</span>
+        <div>
+          <p class="row-title">Celular e outros aparelhos</p>
+          {% if pairing %}
+          <p class="row-meta">Abra <code>{{ remote_url }}</code> no aparelho e digite o código <strong>{{ pairing.code }}</strong>. Vale até {{ pairing.until }} e serve uma vez.</p>
+          {% else %}
+          <p class="row-meta">Gere um código e digite no aparelho, em <code>{{ remote_url }}</code>. No iPhone, depois de entrar, use Compartilhar → Adicionar à Tela de Início.</p>
+          {% endif %}
+        </div>
+        <button type="button" class="btn" data-run="/api/sync/pair">{{ "Gerar outro código" if pairing else "Conectar aparelho" }}</button>
+      </li>
+      <li class="integration">
+        <span class="mark">{{ mark("gemini", "sparkles") }}</span>
+        <div>
+          <p class="row-title">IA com o PC desligado</p>
+          <p class="row-meta">No celular, quem responde é o Gemini Flash, pela nuvem, com a chave da aba Inteligência artificial.</p>
+          <p class="row-meta" data-gemini-cloud>Nuvem: conferindo…</p>
+        </div>
+        <a class="btn" href="?aba=ia">Ver a chave</a>
+      </li>
+      <li class="integration">
+        <span class="mark">{{ mark("", "bell") }}</span>
+        <div>
+          <p class="row-title">Avisos no celular</p>
+          {% if remote %}
+          <p class="row-meta">Resumo da manhã, lembrete de reunião, fim do dia e resposta da IA pronta. Você escolhe quais e a que horas.</p>
+          {% else %}
+          <p class="row-meta">Resumo da manhã, lembrete de reunião, fim do dia e resposta da IA pronta. Para ligar e escolher, abra o Gestão no celular e entre em Integrações → Ambientes → Avisos no celular.</p>
+          {% endif %}
+        </div>
+        {% if remote %}<a class="btn" href="/_m/avisos.html">Ligar neste aparelho</a>{% endif %}
+      </li>
+      <li class="integration">
+        <span class="mark">{{ mark("", "layout-grid") }}</span>
+        <div>
+          <p class="row-title">Widget na tela do iPhone</p>
+          {% if remote %}
+          <p class="row-meta">Tarefas, reuniões e dinheiro do dia na tela inicial e na tela de bloqueio, pelo app Scriptable.</p>
+          {% else %}
+          <p class="row-meta">Tarefas, reuniões e dinheiro do dia na tela inicial, pelo app Scriptable. Para instalar, abra o Gestão no iPhone e entre em Integrações → Ambientes → Widget na tela do iPhone.</p>
+          {% endif %}
+        </div>
+        {% if remote %}<a class="btn" href="/_m/widget.html">Instalar</a>{% endif %}
+      </li>
+    </ul>
+    {% else %}
+    <p class="note">Usar o gestão no celular depende da nuvem, que não está configurada.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Drive{% endblock %}
+{% block crumb %}{{ icon("drive") }}<span>Drive</span>{% endblock %}
+
+{%- macro here(changes={}) -%}
+  {%- set args = {"q": q, "pasta": pasta, "tipo": tipo} -%}
+  {%- set _ = args.update(changes) -%}
+  /drive?{% for k, v in args.items() if v %}{{ k }}={{ v | urlencode }}&{% endfor %}
+{%- endmacro -%}
+
+{%- macro file_icon(f) -%}
+  {{ icon("folder" if f.is_folder else "image" if f.is_image else "video" if f.is_video else "page") }}
+{%- endmacro -%}
+
+{#- O que o app consegue mostrar aqui dentro; o resto abre no Google. -#}
+{%- macro preview_kind(f) -%}
+  {%- if f.is_image %}image{% elif f.is_video %}video{% elif f.mime.startswith("audio/") %}audio
+  {%- elif f.mime == "application/pdf" %}pdf
+  {%- elif f.mime in ("application/vnd.google-apps.document", "application/vnd.google-apps.spreadsheet", "application/vnd.google-apps.presentation") %}doc
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro open_attrs(f) -%}
+  {%- set kind = preview_kind(f) | trim -%}
+  {#- Com o filtro "Pastas", a pasta aberta mostraria só as subpastas dela. -#}
+  {%- if f.is_folder %}href="{{ here({'pasta': f.id, 'q': '', 'tipo': '' if tipo == 'pastas' else tipo}) }}"
+  {%- elif kind and f.id %}href="{{ f.url }}" data-drive-open="{{ kind }}" data-drive-id="{{ f.id }}" data-drive-name="{{ f.name }}"
+  {%- else %}href="{{ f.url }}" data-external{% endif -%}
+{%- endmacro -%}
+
+{% block content %}
+<div class="page{{ '' if visao == 'galeria' else ' narrow' }}">
+  <h1 class="page-title">{{ icon("drive") }}Drive</h1>
+
+  {% if not account %}
+  <p class="note">
+    {% if configured %}Nenhuma conta Google conectada.{% else %}O Google ainda não foi configurado neste app.{% endif %}
+    <a class="link" href="/integracoes">Abrir Integrações</a> para conectar e ver seus arquivos aqui.
+  </p>
+  {% else %}
+  <div class="toolbar">
+    <nav class="tabs" aria-label="Tipo de arquivo">
+      {% for key, label in kinds.items() %}
+      <a class="tab{{ ' active' if key == tipo }}" href="{{ here({'tipo': key}) }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form class="filter" method="get" role="search">
+      {% if pasta %}<input type="hidden" name="pasta" value="{{ pasta }}">{% endif %}
+      {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
+      <label>{{ icon("search") }}<input type="search" name="q" value="{{ q }}" placeholder="Buscar no Drive" aria-label="Buscar no Drive"></label>
+    </form>
+    <div class="segmented" role="group" aria-label="Visão">
+      <a class="{{ 'on' if visao == 'galeria' }}" href="{{ here() }}visao=galeria">{{ icon("layout-grid") }}<span>Galeria</span></a>
+      <a class="{{ 'on' if visao == 'lista' }}" href="{{ here() }}visao=lista">{{ icon("list") }}<span>Lista</span></a>
+    </div>
+  </div>
+
+  <nav class="drive-trail" aria-label="Pasta">
+    <a href="{{ here({'pasta': ''}) }}">Todos os arquivos</a>
+    {% for step in trail %}<span>›</span>{% if loop.last %}<b>{{ step.name }}</b>{% else %}<a href="{{ here({'pasta': step.id}) }}">{{ step.name }}</a>{% endif %}{% endfor %}
+    <span class="drive-account" title="Do mais recente para o mais antigo">{{ account }}</span>
+  </nav>
+
+  {% if expired %}
+  <p class="note">
+    A conexão com o Google expirou. Conecte a conta de novo para ver os arquivos.
+    <button type="button" class="btn-primary" data-run="/api/google/connect">Reconectar o Google</button>
+  </p>
+  {% elif error %}
+  <p class="note negative">Não consegui ler o Drive: {{ error }}</p>
+  {% elif visao == "galeria" %}
+  <ul class="drive-grid">
+    {% for f in files %}
+    <li>
+      <a class="drive-card" {{ open_attrs(f) }} title="{{ f.name }}">
+        <span class="drive-thumb{{ ' is-folder' if f.is_folder }}">
+          {% if f.has_thumbnail %}<img src="/drive/miniatura/{{ f.id }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+          {{ file_icon(f) }}
+          {% if f.is_video %}<span class="drive-play">{{ icon("play") }}</span>{% endif %}
+        </span>
+        <span class="drive-name">{{ f.name }}</span>
+        <span class="drive-meta">{{ f.kind }} · {{ long_date(f.modified_on) }}</span>
+      </a>
+    </li>
+    {% else %}
+    <li class="empty">{{ "Nenhum arquivo com esse nome." if q else "Nada aqui." }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <ul class="rows">
+    {% for f in files %}
+    <li>
+      <a class="row-link" {{ open_attrs(f) }}>
+        {{ file_icon(f) }}
+        <span class="row-title">{{ f.name }}</span>
+        <span class="row-meta">{{ f.kind }}{% if f.owner %} · {{ f.owner }}{% endif %}</span>
+        <span class="row-date">{{ long_date(f.modified_on) }}</span>
+      </a>
+    </li>
+    {% else %}
+    <li class="empty">{{ "Nenhum arquivo com esse nome." if q else "Nada aqui." }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if not error %}<p class="note">Pastas, imagens, vídeos, PDFs e documentos do Google abrem aqui; o resto abre no Google. O app só lê, não altera nada no Drive.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

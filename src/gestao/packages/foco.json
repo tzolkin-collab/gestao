@@ -1,0 +1,108 @@
+{
+  "pacote": 1,
+  "chave": "foco",
+  "nome": "Foco",
+  "versao": "1.0",
+  "icone": "timer",
+  "autor": "Tzolkin",
+  "descricao": "Escolha uma tarefa, ligue o cronômetro e veja quanto tempo de foco a semana teve.",
+  "listas": [
+    {
+      "chave": "sessoes-de-foco",
+      "nome": "Sessões de foco",
+      "singular": "sessão de foco",
+      "novo": "Nova sessão",
+      "icone": "hourglass",
+      "titulo": "Tarefa",
+      "campos": [
+        {
+          "nome": "Status",
+          "tipo": "status",
+          "opcoes": [
+            { "nome": "Em andamento", "cor": "azul" },
+            { "nome": "Concluída", "cor": "verde" },
+            { "nome": "Interrompida", "cor": "cinza" }
+          ]
+        },
+        { "nome": "Data", "tipo": "data" },
+        { "nome": "Início", "tipo": "hora" },
+        { "nome": "Minutos", "tipo": "numero" },
+        { "nome": "Projeto", "tipo": "projeto" }
+      ],
+      "visoes": [
+        { "nome": "Todas", "tipo": "tabela", "ordem": "-Data" }
+      ],
+      "concluido": "Concluída"
+    }
+  ],
+  "pagina": { "nome": "Foco", "icone": "timer", "escrever": ["tarefas"] },
+  "instrucoes": "Cada registro é um período de trabalho em uma tarefa, criado pela tela Foco. Minutos é o tempo trabalhado. Use para dizer quanto tempo foi para cada tarefa ou projeto; não crie sessões por conta própria.",
+  "exemplos": {
+    "tarefas": [
+      {
+        "title": "Fechar o roteiro do vídeo",
+        "due_on": "+0",
+        "project_id": "Canal"
+      },
+      {
+        "title": "Enviar a proposta revisada",
+        "due_on": "+1",
+        "project_id": "Site da padaria"
+      },
+      {
+        "title": "Testar o checkout no celular",
+        "due_on": "+2",
+        "project_id": "Loja nova"
+      },
+      {
+        "title": "Escolher as fotos do cardápio",
+        "due_on": "+3",
+        "project_id": "Site da padaria"
+      }
+    ],
+    "sessoes-de-foco": [
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-0",
+        "minutos": 50
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-1",
+        "minutos": 75
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-2",
+        "minutos": 100
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-3",
+        "minutos": 25
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-4",
+        "minutos": 125
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-5",
+        "minutos": 50
+      },
+      {
+        "title": "Roteiro",
+        "status": "Concluída",
+        "data": "-6",
+        "minutos": 75
+      }
+    ]
+  }
+}

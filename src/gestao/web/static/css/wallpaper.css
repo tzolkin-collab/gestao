@@ -1,0 +1,2976 @@
+/* Wallpaper (wallpaper.html): a tela da cena e, por cima dela, o raciocínio e as ações do
+   agente. A janela fica atrás dos ícones: o mouse chega pela desktop_wallpaper.Pointer,
+   e .is-hover marca o cartão sob ele. */
+
+html,
+body.wallpaper {
+  --wp-text: #ececec;
+  --wp-text-2: #ababab;
+  --wp-text-3: #858585;
+  --wp-line: rgba(255, 255, 255, 0.08);
+  --wp-line-strong: rgba(255, 255, 255, 0.15);
+  --wp-hover: rgba(255, 255, 255, 0.06);
+  --wp-surface: rgba(17, 17, 17, 0.74);
+  --wp-sheet: rgba(20, 20, 20, 0.9);
+  --wp-late: #6ea8ff; /* atraso no azul claro da marca (pedido dele, 19/12): sem vermelho no fundo */
+  --wp-link: #6ba6f2;
+  /* O vidro dos widgets e das janelas: um véu claro sobre o fundo desfocado. */
+  --wp-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03)), rgba(16, 16, 18, 0.42);
+  --wp-glass-blur: blur(34px) saturate(170%);
+  --wp-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --wp-brand: #0a6cff; /* o azul da marca (cor de destaque que o usuário mandou, 19/12/2026) */
+  --wp-brand-text: #6ea8ff; /* o mesmo azul, clareado para texto pequeno em fundo escuro */
+  --wp-brand-soft: rgba(10, 108, 255, 0.14);
+  --wp-rail: clamp(280px, 23vw, 400px); /* o trilho acompanha a largura da tela */
+  --wp-display: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  cursor: default;
+  user-select: none;
+  font-family: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif;
+  color: var(--wp-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.wallpaper canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* As duas colunas dos lados do grafo; aparecem junto com a descida da câmera (--show). */
+.wp-thinking {
+  --show: 0;
+  position: fixed;
+  inset: 0;
+  right: var(--wp-free, 0px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: calc(72vh + 64px); /* o grafo no meio */
+  align-items: center;
+  padding: 0 3vw;
+  opacity: var(--show);
+  pointer-events: none;
+}
+
+.wp-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 76vh;
+  overflow: hidden;
+}
+
+.wp-column-left {
+  align-items: flex-end;
+}
+
+.wp-column-right {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+@keyframes wp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes wp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wp-breathe {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes wp-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+.wp-icon svg,
+.wp-state svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* -- O raciocínio: vidro fundo, com a borda acesa em cima e o texto sumindo embaixo -- */
+
+.wp-card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(380px, 100%);
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px var(--wp-line),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(24px) saturate(120%);
+  animation: wp-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: box-shadow 0.2s;
+}
+
+/* A borda em degradê (máscara): clara no canto de cima, some embaixo. */
+.wp-card::before {
+  content: none;
+}
+
+.wp-card[hidden] {
+  display: none;
+}
+
+.wp-card.is-hover {
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+.wp-card header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+
+.wp-card header b {
+  font-weight: 600;
+}
+
+.wp-card .wp-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(160deg, rgba(150, 165, 255, 0.35), rgba(110, 120, 255, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 18px rgba(120, 140, 255, 0.3);
+  color: #e4e8ff;
+}
+
+.wp-live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8fa2ff;
+  box-shadow: 0 0 10px #8fa2ff;
+  animation: wp-breathe 1.6s ease-in-out infinite;
+}
+
+.wp-agent {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(244, 244, 247, 0.7);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.wp-thought p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(244, 244, 247, 0.86);
+  max-height: calc(1.6em * 9);
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+
+/* -- As ações: uma linha do tempo fina; só a que está rodando vira cartão de vidro ------ */
+
+.wp-timeline {
+  position: relative;
+  gap: 2px;
+  padding-left: 4px;
+}
+
+/* O fio da linha do tempo, que passa pelo centro dos ícones. */
+.wp-timeline::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 8%;
+  bottom: 8%;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.18) 15%, rgba(255, 255, 255, 0.18) 85%, transparent);
+}
+
+.wp-step {
+  --tone: #c4c7d4;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: min(380px, 100%);
+  padding: 7px 12px 7px 0;
+  border-radius: 14px;
+  animation: wp-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: opacity 0.3s, background 0.2s;
+}
+
+.wp-step .wp-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0b0c12;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 60%, transparent), 0 0 14px color-mix(in srgb, var(--tone) 30%, transparent);
+  color: var(--tone);
+}
+
+.wp-step .wp-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.wp-step .wp-what {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.wp-step .wp-what b {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.wp-tool {
+  color: rgba(244, 244, 247, 0.45);
+}
+
+.wp-step .wp-detail {
+  margin-top: 2px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 10.5px;
+  color: rgba(244, 244, 247, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wp-state {
+  width: 15px;
+  height: 15px;
+  color: rgba(244, 244, 247, 0.4);
+}
+
+.wp-step.is-done .wp-state {
+  color: #6fe3a5;
+}
+
+.wp-step.is-error .wp-state {
+  color: #ff8a8a;
+}
+
+.wp-step.is-old {
+  opacity: 0.42;
+}
+
+.wp-step.is-hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* A ação em curso: vidro com a borda e o brilho na cor dela e uma luz que passa. */
+.wp-step.is-run {
+  margin: 6px 0;
+  padding: 12px 14px 12px 0;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 120% at 0% 50%, color-mix(in srgb, var(--tone) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 36px color-mix(in srgb, var(--tone) 22%, transparent),
+    0 18px 44px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+.wp-step.is-run::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone) 14%, transparent), transparent);
+  animation: wp-sweep 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.wp-step.is-run .wp-icon {
+  background: color-mix(in srgb, var(--tone) 20%, #0b0c12);
+  box-shadow: inset 0 0 0 1px var(--tone), 0 0 20px color-mix(in srgb, var(--tone) 55%, transparent);
+}
+
+.wp-step.is-run .wp-detail {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: rgba(244, 244, 247, 0.7);
+}
+
+.wp-step.is-run .wp-state {
+  color: var(--tone);
+  animation: wp-spin 1.1s linear infinite;
+}
+
+/* -- Das ações às notas no grafo, e o nome das notas acesas ----------------------------- */
+
+.wp-links {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.wp-links path {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.wp-links path.live {
+  stroke-width: 1.4;
+  stroke-dasharray: none;
+}
+
+.wp-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wp-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+  background: rgba(16, 18, 30, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px) saturate(150%);
+  animation: wp-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wp-label::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+
+/* O que a voz ouviu, embaixo do grafo, enquanto escuta. */
+
+/* -- A nota aberta (showNote): vidro escuro no meio da tela. É a única peça que aceita
+   o mouse (pointer-events), para o wallpaper.js achar o link sob o cursor. -- */
+
+.wp-note {
+  position: fixed;
+  top: 50%;
+  left: calc(50% - var(--wp-free, 0px) / 2);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(720px, 46vw);
+  max-height: 78vh;
+  border-radius: 14px;
+  background: var(--wp-sheet);
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 3px 6px rgba(0, 0, 0, 0.3),
+    0 24px 80px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(30px) saturate(120%);
+  transform: translate(-50%, -50%);
+  animation: wp-note-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: auto;
+}
+
+.wp-note[hidden] {
+  display: none;
+}
+
+@keyframes wp-note-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 12px)) scale(0.98);
+  }
+}
+
+.wp-note header {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 22px 16px 14px 32px;
+}
+
+.wp-note header .wp-icon {
+  display: none; /* o título já diz o que é */
+}
+
+.wp-note-head {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse; /* a pasta em cima, pequena; o título embaixo */
+  gap: 4px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.wp-note-head b {
+  overflow: hidden;
+  font-family: var(--wp-display);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-note-head span {
+  overflow: hidden;
+  color: var(--wp-text-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-note-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wp-text-3);
+  transition: background 0.15s, color 0.15s;
+}
+
+.wp-note-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wp-note-btn.is-hover {
+  background: var(--wp-hover);
+  color: var(--wp-text);
+}
+
+.wp-note-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 32px 28px;
+  overflow: auto;
+  color: rgba(236, 236, 236, 0.86);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.wp-note-body > * + * {
+  margin-top: 0.7em;
+}
+
+.wp-note-body h1,
+.wp-note-body h2,
+.wp-note-body h3,
+.wp-note-body h4 {
+  margin: 1.4em 0 0.35em;
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.wp-note-body h1 {
+  font-size: 21px;
+}
+
+.wp-note-body h2 {
+  font-size: 18px;
+}
+
+.wp-note-body h3,
+.wp-note-body h4 {
+  font-size: 15px;
+}
+
+.wp-note-body ul,
+.wp-note-body ol {
+  padding-left: 1.3em;
+}
+
+.wp-note-body li + li {
+  margin-top: 0.2em;
+}
+
+.wp-note-body code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.wp-note-body pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  overflow: auto;
+}
+
+.wp-note-body pre code {
+  padding: 0;
+  background: none;
+}
+
+.wp-note-body blockquote {
+  margin-left: 0;
+  padding-left: 12px;
+  border-left: 2px solid rgba(140, 150, 255, 0.5);
+  color: rgba(244, 244, 247, 0.7);
+}
+
+.wp-note-body table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wp-note-body th,
+.wp-note-body td {
+  padding: 4px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+
+.wp-note-body hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.wp-note-body img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.wp-note a[data-note] {
+  color: #b8bfff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(184, 191, 255, 0.3);
+  cursor: pointer;
+}
+
+.wp-note a[data-note].is-hover {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+
+.wp-note a.missing {
+  color: rgba(244, 244, 247, 0.45);
+  border-bottom-style: dashed;
+}
+
+.wp-note a.record-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(140, 150, 255, 0.14);
+  font-weight: 500;
+}
+
+/* O ícone do registro (logo do projeto, foto do contato) cabe na linha, como na página
+   Notas do gestão; sem isso a imagem vinha no tamanho original. */
+.wp-note a.record-chip :is(img, svg) {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.wp-note a.record-chip .glyph {
+  display: inline-flex;
+  margin-right: 5px;
+}
+
+.wp-note a.record-chip .tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.wp-note-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  max-height: 48px;
+  padding: 12px 32px 14px;
+  overflow: hidden;
+  border-top: 1px solid var(--wp-line);
+  font-size: 13px;
+}
+
+.wp-note-links:empty {
+  display: none;
+}
+
+.wp-note-links span {
+  color: var(--wp-text-3);
+}
+
+.wp-note-links a {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* O logo do conector no lugar do ícone (toolLogo, de ai-tools.js). */
+.wp-icon .tool-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.wp-icon .tool-logo-letter {
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#toast {
+  display: none;
+}
+
+/* -- Os widgets dentro do wallpaper (o Hoje): vidro escuro no canto de cima à direita.
+   Aceitam o mouse (pointer-events) para o wallpaper.js achar o que está sob o cursor. -- */
+
+.wp-dock {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--wp-rail);
+  gap: 10px;
+  padding: 10px 10px 58px; /* a barra de tarefas fica por cima */
+  pointer-events: none;
+}
+
+/* Cada widget é uma placa de vidro: deixa ver o fundo desfocado, com a borda clara em
+   cima (a luz) e uma linha fina em volta. */
+.wp-dock > .wp-widget {
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--wp-glass);
+  box-shadow: var(--wp-glass-edge), 0 18px 44px rgba(0, 0, 0, 0.32);
+  backdrop-filter: var(--wp-glass-blur);
+}
+
+.wp-widget {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  pointer-events: auto;
+  animation: wp-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wp-widget[hidden] {
+  display: none;
+}
+
+.wp-widget header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 32px 16px 18px 28px;
+}
+
+.wp-widget-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wp-widget-day span {
+  color: var(--wp-text-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.wp-widget-day b {
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.wp-widget-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 8px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.wp-widget .widget-section {
+  padding: 14px 12px 12px;
+}
+
+.wp-widget .widget-section + .widget-section {
+  border-top: 1px solid var(--wp-line);
+}
+
+.wp-widget h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  color: var(--wp-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.wp-widget h3 {
+  margin: 12px 0 4px;
+  color: var(--wp-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wp-widget .widget-count {
+  color: var(--wp-text-3);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.wp-widget .late {
+  color: var(--wp-late);
+}
+
+.wp-widget ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wp-widget .widget-empty {
+  margin: 2px 0;
+  color: var(--wp-text-3);
+  font-size: 14px;
+}
+
+.wp-widget .widget-agenda li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0 -10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.wp-widget .widget-agenda li::before {
+  content: none;
+}
+
+.wp-widget .ag-time {
+  color: var(--wp-text-2);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.wp-widget .ag-title {
+  padding-left: 10px;
+  border-left: 2px solid var(--c, var(--wp-text-3));
+  color: var(--wp-text);
+}
+
+.wp-widget .widget-agenda li.is-past {
+  opacity: 0.45;
+}
+
+.wp-widget .widget-agenda li.is-now {
+  background: var(--wp-hover);
+}
+
+.wp-widget .widget-tasks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  transition: background 0.15s, opacity 0.3s, transform 0.3s;
+}
+
+.wp-widget .widget-tasks li.is-hover,
+.wp-widget .widget-agenda li.is-hover {
+  background: var(--wp-hover);
+}
+
+.wp-widget .widget-tasks li[data-leaving] {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+.wp-widget .widget-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: transparent;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.wp-widget .widget-tasks li.is-hover .widget-check {
+  border-color: var(--wp-text);
+}
+
+.wp-widget .widget-check[aria-pressed="true"] {
+  border-color: var(--wp-text);
+  background: var(--wp-text);
+}
+
+.wp-widget .widget-task {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--wp-text);
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.wp-widget .widget-task-meta {
+  color: var(--wp-text-3);
+  font-size: 12px;
+}
+
+.wp-widget-add {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 28px;
+  border: 0;
+  border-top: 1px solid var(--wp-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--wp-text-3);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.wp-widget-add svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wp-widget-add.is-hover {
+  background: var(--wp-hover);
+  color: var(--wp-text);
+}
+
+/* A caixinha de nova tarefa (widgets/nova_tarefa.html), numa janela própria. */
+body.quick-task {
+  margin: 0;
+  overflow: hidden;
+  background: #1a1a1a;
+  color: #ececec;
+  font-family: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif;
+}
+
+.quick-task form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100vh;
+  padding: 0 14px;
+  box-sizing: border-box;
+}
+
+.quick-task svg {
+  width: 17px;
+  height: 17px;
+  color: #858585;
+}
+
+.quick-task input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+.quick-task input::placeholder {
+  color: rgba(244, 244, 247, 0.4);
+}
+
+.quick-task kbd {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 244, 247, 0.5);
+  font: 11px ui-monospace, Consolas, monospace;
+}
+
+/* -- Nota fixada como widget: o mesmo vidro do Hoje, mais baixa, com o texto da nota. -- */
+
+.wp-dock {
+  overflow: hidden;
+}
+
+.wp-dock > .wp-widget {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.wp-dock > .wp-pinned {
+  flex: 0 0 auto;
+  max-height: 32vh;
+  border-top: 1px solid var(--wp-line);
+}
+
+.wp-pinned header {
+  align-items: center;
+  padding: 14px 12px 6px 20px;
+}
+
+.wp-pinned-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wp-text);
+  font: inherit;
+  text-align: left;
+}
+
+.wp-pinned-title .wp-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--wp-text-3);
+}
+
+.wp-pinned-title .wp-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wp-pinned-title b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-pinned-title.is-hover {
+  background: var(--wp-hover);
+}
+
+.wp-pinned .wp-note-body {
+  padding: 0 28px 16px;
+  color: var(--wp-text-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.wp-pinned .wp-note-body h1 {
+  display: none; /* o título já está no cabeçalho */
+}
+
+.wp-pinned .wp-note-body h2 {
+  font-size: 14px;
+}
+
+.wp-pinned .wp-note-body h3,
+.wp-pinned .wp-note-body h4 {
+  font-size: 13px;
+}
+
+.wp-pinned a[data-note] {
+  color: var(--wp-link);
+  text-decoration: none;
+}
+
+.wp-pinned a[data-note].is-hover {
+  text-decoration: underline;
+}
+
+/* -- A explicação visual do Atom (wallpaper-diagram.js): a pergunta numa pílula em cima,
+   os passos em cartões de vidro ligados por setas. Fica sobre o grafo e as colunas, abaixo
+   da nota aberta. Só os cartões e a pílula aceitam o mouse (o wallpaper.js acha o que está
+   sob o cursor com elementFromPoint). -- */
+
+.wp-dia-defs {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.wp-diagram {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(70% 60% at 50% 50%, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.2));
+  transition: opacity 260ms ease;
+}
+
+.wp-diagram.is-on {
+  opacity: 1;
+}
+
+.wp-dia-pill {
+  position: absolute;
+  top: 28px;
+  left: calc(50% - var(--wp-free, 0px) / 2);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(720px, 50vw);
+  padding: 6px 6px 6px 16px;
+  border-radius: 999px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(24px) saturate(120%);
+  pointer-events: auto;
+  animation: wp-dia-drop 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wp-dia-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wp-text-3);
+}
+
+.wp-dia-pill.is-busy .wp-dia-dot {
+  background: var(--wp-text);
+}
+
+.wp-dia-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wp-dia-text b {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--wp-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wp-dia-text span {
+  flex: none;
+  font-size: 12px;
+  color: var(--wp-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-dia-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wp-text-3);
+}
+
+.wp-dia-btn[hidden] {
+  display: none;
+}
+
+.wp-dia-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wp-dia-btn.is-hover,
+.wp-dia-btn:hover {
+  background: var(--wp-hover);
+  color: var(--wp-text);
+}
+
+.wp-dia-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.wp-dia-wires line {
+  stroke: rgba(255, 255, 255, 0.32);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.wp-dia-wires line.is-drawing {
+  animation: wp-dia-draw 520ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.wp-dia-card {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 232px;
+  min-height: 86px;
+  padding: 14px 16px 14px 14px;
+  border-radius: 12px;
+  background: var(--wp-surface);
+  box-shadow:
+    0 0 0 1px var(--wp-line),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(22px) saturate(120%);
+  pointer-events: auto;
+  animation: wp-dia-in 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: box-shadow 0.15s, transform 0.15s, opacity 0.2s;
+}
+
+.wp-dia-card.is-hover {
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.wp-dia-card.is-held {
+  z-index: 1;
+  transform: scale(1.02);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 24px 56px rgba(0, 0, 0, 0.55);
+}
+
+.wp-dia-card.is-leaving {
+  opacity: 0.25;
+  transform: scale(0.97);
+}
+
+.wp-dia-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--wp-text-2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wp-dia-card b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--wp-text);
+}
+
+.wp-dia-card p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--wp-text-2);
+}
+
+@keyframes wp-dia-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes wp-dia-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+@keyframes wp-dia-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wp-dia-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Sem nenhum widget aberto, o trilho some e a cena volta para o meio da tela. */
+.wp-dock:not(:has(> .wp-widget:not([hidden]))) {
+  display: none;
+}
+
+/* -- Descanso (wallpaper.js: rest): a interface some devagar e volta quando o mouse passa
+   pela área de trabalho. A transição só existe ao entrar e sair, para não atrasar o resto. -- */
+
+body.wallpaper.is-resting > :not(canvas),
+body.wallpaper.is-waking > :not(canvas) {
+  transition: opacity 900ms ease, transform 900ms ease !important;
+}
+
+body.wallpaper.is-resting > :not(canvas) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.wallpaper.is-resting > .wp-dock {
+  transform: translateX(32px);
+}
+
+/* -- Mídia do Atom (wallpaper-diagram.js): vídeo, foto e site com a prévia de verdade.
+   O mesmo vidro neutro dos cartões do diagrama; a imagem é o assunto do cartão. -- */
+
+.wp-dia-card.wp-media {
+  display: block;
+  width: 264px;
+  min-height: 0;
+  padding: 8px 8px 14px;
+  transition: box-shadow 0.15s, transform 0.15s, opacity 0.2s, left 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    top 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wp-media-shot {
+  position: relative;
+  margin: 0 0 10px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.wp-media-shot img,
+.wp-media-shot iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+/* Sem imagem (ou a imagem não abriu): o cartão fica só com o texto. */
+.wp-media-shot.is-empty {
+  display: none;
+}
+
+.wp-media:has(.wp-media-shot.is-empty) {
+  padding-top: 14px;
+}
+
+.wp-media[data-kind="imagem"] .wp-media-shot {
+  aspect-ratio: 4 / 3;
+}
+
+.wp-media.is-open[data-kind="imagem"] .wp-media-shot {
+  aspect-ratio: auto;
+  max-height: 68vh;
+}
+
+.wp-media.is-open[data-kind="imagem"] .wp-media-shot img {
+  max-height: 68vh;
+  object-fit: contain;
+}
+
+.wp-media-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(10, 10, 10, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  transform: translate(-50%, -50%);
+}
+
+.wp-media-play svg {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  fill: var(--wp-text);
+}
+
+.wp-media-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: var(--wp-text-3);
+  font-size: 12px;
+}
+
+.wp-media-meta img {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.wp-media-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-dia-card.wp-media b {
+  display: -webkit-box;
+  margin: 6px 6px 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wp-dia-card.wp-media p {
+  display: -webkit-box;
+  margin: 4px 6px 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wp-dia-card.wp-media.is-open {
+  z-index: 10;
+  padding: 10px 10px 16px;
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 30px 90px rgba(0, 0, 0, 0.7);
+}
+
+/* -- O trilho recolhível: uma setinha discreta no alto, à direita, abre e recolhe os
+   widgets. Abrir: o vidro desliza e firma (curva longa, sem quicar) e o conteúdo chega um
+   pouco depois, com menos deslocamento, como uma camada atrás da outra. Recolher: rápido
+   e sem cerimônia. -- */
+
+.wp-dock {
+  opacity: 0;
+  transform: translateX(100%);
+  transition:
+    transform 260ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 200ms ease-in;
+}
+
+body.rail-open .wp-dock {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 280ms ease-out;
+}
+
+.wp-dock > * {
+  animation: none;
+  opacity: 0;
+  transform: translateX(36px);
+  transition:
+    transform 200ms ease-in,
+    opacity 140ms ease-in;
+}
+
+body.rail-open .wp-dock > * {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 700ms cubic-bezier(0.16, 1, 0.3, 1) 70ms,
+    opacity 420ms ease-out 110ms;
+}
+
+body.rail-open .wp-dock > * + * {
+  transition-delay: 140ms, 180ms;
+}
+
+.wp-rail-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--wp-text-3);
+  background: transparent;
+  opacity: 0.65;
+  cursor: pointer;
+  transition:
+    right 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+
+.wp-rail-toggle .icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wp-rail-toggle.is-hover {
+  opacity: 1;
+  color: var(--wp-text);
+  background: var(--wp-hover);
+}
+
+body.rail-open .wp-rail-toggle {
+  right: calc(var(--wp-rail) + 10px);
+}
+
+body.rail-open .wp-rail-toggle .icon {
+  transform: rotate(180deg);
+}
+
+/* Sem nenhum widget ligado, não há o que abrir. */
+.wp-dock:not(:has(> .wp-widget:not([hidden]))) + .wp-rail-toggle {
+  display: none;
+}
+
+/* -- A barra da voz: embaixo da cena, no meio do espaço livre (sem o trilho). Uma linha
+   só, que nunca quebra: a pílula de quem responde e o campo de fala. -- */
+
+.wp-voice {
+  position: fixed;
+  bottom: 76px;
+  left: calc((100vw - var(--wp-free, 0px)) / 2);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: min(560px, 44vw);
+  transform: translateX(-50%);
+  transition: left 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wp-voice button {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 20px;
+  color: var(--wp-text-2);
+  background: var(--wp-surface);
+  box-shadow: 0 0 0 1px var(--wp-line);
+  backdrop-filter: blur(22px);
+  font: 500 14px/1 var(--wp-display, "Segoe UI Variable Display", "Segoe UI", sans-serif);
+  cursor: pointer;
+  transition: color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.wp-voice button.is-hover {
+  color: var(--wp-text);
+  box-shadow: 0 0 0 1px var(--wp-line-strong);
+}
+
+.wp-voice .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.wp-voice-agent {
+  flex: none;
+  gap: 8px;
+  padding: 0 12px 0 12px;
+  color: var(--wp-text);
+}
+
+.wp-voice-logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.wp-voice .wp-voice-chat {
+  flex: none;
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+
+.wp-voice .wp-voice-chat.is-on {
+  color: var(--wp-text);
+  box-shadow: 0 0 0 1px var(--wp-line-strong);
+}
+
+.wp-voice-agent .icon {
+  color: var(--wp-text-3);
+}
+
+.wp-voice-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 0 18px 0 14px;
+  overflow: hidden;
+}
+
+.wp-voice-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-voice[data-state="idle"] .wp-voice-text {
+  color: var(--wp-text-3);
+}
+
+.wp-voice[data-state="listening"] .wp-voice-field,
+.wp-voice[data-state="busy"] .wp-voice-field {
+  color: var(--wp-text);
+  box-shadow: 0 0 0 1px var(--wp-line-strong);
+}
+
+/* Ouvindo: o microfone respira de leve (só enquanto ouve). */
+.wp-voice[data-state="listening"] .wp-voice-field .icon {
+  animation: wp-mic 1.4s ease-in-out infinite;
+}
+
+@keyframes wp-mic {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.wp-voice-progress {
+  position: absolute;
+  right: 18px;
+  bottom: 0;
+  left: 18px;
+  height: 1px;
+  background: var(--wp-text-2);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 400ms ease-out;
+}
+
+/* -- A conversa: acima da barra, na mesma largura. O vidro da nota aberta. -- */
+
+.wp-chat {
+  position: fixed;
+  bottom: 128px;
+  left: calc((100vw - var(--wp-free, 0px)) / 2);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, 44vw);
+  max-height: 56vh;
+  border-radius: 14px;
+  background: var(--wp-sheet);
+  box-shadow:
+    0 0 0 1px var(--wp-line-strong),
+    0 3px 6px rgba(0, 0, 0, 0.3),
+    0 24px 80px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(30px) saturate(120%);
+  transform: translateX(-50%);
+  animation: wp-chat-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: left 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wp-chat[hidden] {
+  display: none;
+}
+
+@keyframes wp-chat-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+}
+
+.wp-chat header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 10px 12px 16px;
+  border-bottom: 1px solid var(--wp-line);
+}
+
+.wp-chat header b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--wp-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-chat header button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--wp-text-3);
+  background: transparent;
+  cursor: pointer;
+}
+
+.wp-chat header button.is-hover {
+  color: var(--wp-text);
+  background: var(--wp-hover);
+}
+
+.wp-chat header .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.wp-chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.wp-chat-body p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wp-chat-you {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  color: var(--wp-text);
+  background: var(--wp-hover);
+}
+
+.wp-chat-agent {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 4px 10px;
+  color: var(--wp-text-2);
+}
+
+.wp-chat-agent .wp-voice-logo {
+  margin-top: 2px;
+}
+
+.wp-chat-agent small,
+.wp-chat-live small {
+  grid-column: 2;
+  color: var(--wp-text-3);
+  font-size: 14px;
+}
+
+.wp-chat-live {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 28px;
+  border-left: 0;
+  color: var(--wp-text-3);
+}
+
+.wp-chat-live b {
+  color: var(--wp-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* A gravação da tela aberta: o vídeo no lugar da prévia, do mesmo jeito que o do YouTube. */
+.wp-media-shot video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* O wallpaper é escuro: do par de ícones (claro e escuro) do registro, só o escuro. */
+.wp-note a.record-chip .theme-light {
+  display: none;
+}
+
+/* -- Visuais dos cartões (brandbook: services/brandbook_atom.md) ------------------ */
+.wp-dia-card.has-visual {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 300px;
+  padding: 12px;
+  transition: box-shadow 0.15s, transform 0.15s, opacity 0.2s, left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wp-dia-card.is-rich:not(.has-visual) {
+  width: 300px;
+}
+
+.wp-dia-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.wp-vis {
+  position: relative;
+  height: 160px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: inset 0 0 0 1px var(--wp-line);
+  overflow: hidden;
+}
+
+.wp-dia-card.is-open {
+  z-index: 3;
+  background: var(--wp-sheet);
+}
+
+.wp-dia-card.has-visual.is-open .wp-vis {
+  flex: 1;
+  height: auto;
+}
+
+.wp-vis-numero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 18px;
+}
+
+.wp-dia-card .wp-vis-value {
+  font-family: var(--wp-display);
+  font-size: calc(40px * max(var(--fit, 1), 0.6));
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #8c96ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-dia-card.is-open .wp-vis .wp-vis-value {
+  font-size: calc(72px * max(var(--fit, 1), 0.6));
+}
+
+.wp-vis-caption {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--wp-text-2);
+}
+
+.wp-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wp-chart rect,
+.wp-chart path,
+.wp-chart circle {
+  animation: wp-vis-grow 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.wp-chart-line {
+  animation-name: wp-vis-fade;
+}
+
+.wp-chart-base {
+  stroke: var(--wp-line-strong);
+  stroke-width: 1;
+}
+
+.wp-chart-label {
+  fill: var(--wp-text-3);
+  font-size: 9px;
+}
+
+.wp-chart.is-big .wp-chart-label {
+  font-size: 13px;
+}
+
+.wp-dia-card.is-open .wp-chart [data-tip]:hover,
+.wp-dia-card.is-open .wp-chart [data-tip] {
+  cursor: default;
+}
+
+@keyframes wp-vis-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+@keyframes wp-vis-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.wp-time {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+  align-items: center;
+  position: relative;
+}
+
+.wp-time::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  height: 1px;
+  background: var(--wp-line-strong);
+}
+
+.wp-time li {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr 16px 1fr;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--wp-text-2);
+  animation: wp-vis-fade 400ms both;
+}
+
+.wp-time li::before {
+  content: "";
+  grid-row: 2;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8c96ff;
+}
+
+.wp-dia-card .wp-time li b {
+  grid-row: 1;
+  align-self: end;
+  padding-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wp-text);
+}
+
+.wp-time li span {
+  grid-row: 3;
+  padding: 4px 6px 0 0;
+}
+
+.wp-dia-card.is-open .wp-time li {
+  font-size: 14px;
+}
+
+.wp-dia-card.is-open .wp-time li b {
+  font-size: 18px;
+}
+
+.wp-3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wp-3d-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wp-3d-labels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 11px;
+  color: var(--wp-text-2);
+  white-space: nowrap;
+}
+
+.wp-drawing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 280px;
+  height: 160px;
+  border: 0;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s;
+  pointer-events: none;
+}
+
+.wp-dia-deeper {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(140, 150, 255, 0.16);
+  color: #c9ceff;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.wp-dia-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(10, 10, 10, 0.92);
+  box-shadow: 0 0 0 1px var(--wp-line-strong);
+  font-size: 12px;
+  color: var(--wp-text);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* -- Mesa de trabalho: o estado de cada cartão marcado pelo agente (painel_marcar) ----- */
+.wp-dia-card.is-doing {
+  box-shadow:
+    0 0 0 1px rgba(140, 150, 255, 0.65),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.wp-dia-card.is-done {
+  box-shadow:
+    0 0 0 1px rgba(95, 208, 180, 0.45),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.wp-dia-card.is-error {
+  box-shadow:
+    0 0 0 1px rgba(240, 100, 110, 0.6),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.wp-dia-mark {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #1b1b1f;
+  box-shadow: 0 0 0 1px var(--wp-line-strong);
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--wp-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-dia-card.is-doing .wp-dia-mark {
+  color: #c9ceff;
+  box-shadow: 0 0 0 1px rgba(140, 150, 255, 0.55);
+}
+
+.wp-dia-card.is-done .wp-dia-mark {
+  color: #9fe6d3;
+  box-shadow: 0 0 0 1px rgba(95, 208, 180, 0.45);
+}
+
+.wp-dia-card.is-error .wp-dia-mark {
+  color: #ffadb3;
+  box-shadow: 0 0 0 1px rgba(240, 100, 110, 0.55);
+}
+
+/* A sessão do Atom (wallpaper-session.js): a conversa e o projeto em que a voz está. */
+.wp-session {
+  flex: 0 1 auto;
+  max-height: 48%;
+}
+
+.wp-session header {
+  align-items: flex-start;
+  padding: 20px 16px 12px 28px;
+}
+
+.wp-session-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wp-session-head span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wp-text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* O ponto diz o estado: cheio e pulsando com a voz na conversa, vazado sem ela. */
+.wp-session-head span::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--wp-text-3);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.wp-session.is-live .wp-session-head span::before {
+  border-color: var(--wp-brand);
+  background: var(--wp-brand);
+  animation: wp-session-pulse 2.4s ease-out infinite;
+}
+
+.wp-session.is-picked .wp-session-head span {
+  color: var(--wp-brand-text);
+}
+
+.wp-session.is-picked .wp-session-head span::before {
+  border-color: var(--wp-brand);
+}
+
+@keyframes wp-session-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(10, 108, 255, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(10, 108, 255, 0);
+  }
+}
+
+.wp-session-head b {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wp-session-bar {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 14px 28px;
+}
+
+.wp-session-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--wp-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wp-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.wp-session-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-session-chip svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.wp-session-chip[data-session-move] svg:first-child {
+  color: var(--wp-text-3);
+}
+
+.wp-session-chip.is-hover {
+  background: var(--wp-hover);
+  color: var(--wp-text);
+}
+
+.wp-session [data-session-body] {
+  padding: 0 16px 14px;
+}
+
+.wp-session-section h3 {
+  margin: 10px 12px 6px;
+  color: var(--wp-text-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wp-session-section ul {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.wp-session-section li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+
+.wp-session-section li.is-hover {
+  background: var(--wp-hover);
+}
+
+/* O item escolhido, como no sistema: um degrau de cinza mais claro. O azul fica num
+   ponto pequeno à direita, não no fundo. */
+.wp-session-section li.is-current,
+.wp-session-section li.is-open {
+  position: relative;
+  padding-right: 26px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.wp-session-section li.is-current::after,
+.wp-session-section li.is-open::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--wp-brand);
+}
+
+.wp-session-section li.is-current .wp-session-name {
+  font-weight: 600;
+}
+
+.wp-session-name {
+  overflow: hidden;
+  color: var(--wp-text);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-session-meta {
+  overflow: hidden;
+  color: var(--wp-text-3);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Um quadro ou documento: a etiqueta do tipo à esquerda, em duas linhas de altura. */
+.wp-session-section li.wp-session-file {
+  grid-template-columns: 38px minmax(0, 1fr);
+  column-gap: 11px;
+  align-items: center;
+}
+
+.wp-session-kind {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  height: 32px;
+  border: 1px solid var(--wp-line-strong);
+  border-radius: 8px;
+  color: var(--wp-text-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.wp-session-file.is-board .wp-session-kind {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--wp-brand-text);
+}
+
+/* As janelas dos quadros do Atom (wallpaper-session.js): a página que o agente desenha.
+   Cada uma arrasta pela barra, muda de tamanho pelo canto e pode ficar fixada na tela como
+   app. No padrão do sistema: superfície cinza neutra, borda fina, sem brilho colorido. */
+.wp-stages {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.wp-stage {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  min-height: 200px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--wp-glass);
+  box-shadow: var(--wp-glass-edge), 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: var(--wp-glass-blur);
+  pointer-events: auto;
+  animation: wp-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wp-stage.is-dragging {
+  box-shadow:
+    0 0 0 1px var(--wp-brand),
+    0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.wp-stage.is-dragging iframe {
+  pointer-events: none;
+}
+
+.wp-stage header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--wp-line);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--wp-text-2);
+}
+
+.wp-stage header .wp-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--wp-text-3);
+}
+
+.wp-stage header .wp-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wp-stage header b {
+  flex: 1;
+  overflow: hidden;
+  color: var(--wp-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-stage header .wp-note-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.wp-stage header .wp-note-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Fixada na tela: o alfinete fica aceso em azul, a única cor da barra. */
+.wp-stage.is-app [data-stage-pin] {
+  color: var(--wp-brand-text);
+}
+
+.wp-stage.is-app [data-stage-pin] svg {
+  fill: currentColor;
+}
+
+.wp-stage.is-app {
+  box-shadow: var(--wp-glass-edge), 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.wp-stage-versions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+  color: var(--wp-text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-stage-versions[hidden] {
+  display: none;
+}
+
+.wp-stage-versions .is-off {
+  opacity: 0.3;
+}
+
+.wp-stage-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wp-stage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  border: 0;
+  background: transparent;
+  color-scheme: dark;
+}
+
+/* O canto de puxar: dois riscos, que acendem com o mouse em cima. */
+.wp-stage-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0.45;
+  background:
+    linear-gradient(135deg, transparent 0 62%, var(--wp-text-2) 62% 68%, transparent 68% 78%, var(--wp-text-2) 78% 84%, transparent 84%);
+  transition: opacity 0.15s;
+}
+
+.wp-stage-grip.is-hover,
+.wp-stage.is-dragging .wp-stage-grip {
+  opacity: 1;
+}
+
+/* Telas menores: o trilho e os widgets encolhem em vez de cortar. O "Hoje" nunca fica com
+   menos de 40% da altura, e a sessão rola por dentro. */
+.wp-dock > .wp-widget:not(.wp-session) {
+  flex: 1 1 0;
+  min-height: 40%;
+}
+
+@media (max-height: 900px) {
+  .wp-widget header {
+    padding: 22px 14px 12px 24px;
+  }
+
+  .wp-widget-day b {
+    font-size: 26px;
+  }
+
+  .wp-session header {
+    padding: 14px 14px 8px 24px;
+  }
+
+  .wp-session-bar {
+    padding: 0 14px 10px 24px;
+  }
+
+  .wp-session-head b {
+    font-size: 15px;
+    -webkit-line-clamp: 1;
+  }
+
+  .wp-session-section li {
+    padding: 6px 12px;
+  }
+
+  .wp-widget-add {
+    padding: 12px 24px;
+  }
+}
+
+@media (max-height: 720px) {
+  .wp-widget header {
+    padding: 14px 12px 8px 20px;
+  }
+
+  .wp-widget-day b {
+    font-size: 22px;
+  }
+
+  .wp-session {
+    max-height: 42%;
+  }
+
+  .wp-session-kind {
+    height: 28px;
+  }
+}
+
+@media (max-width: 1366px) {
+  .wp-widget header,
+  .wp-session header {
+    padding-left: 20px;
+  }
+
+  .wp-session-bar {
+    padding-left: 20px;
+  }
+
+  .wp-widget-body,
+  .wp-session [data-session-body] {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .wp-session-name {
+    font-size: 13px;
+  }
+
+  .wp-stage {
+    --stage-w: calc(100vw - var(--wp-free, 0px) - 48px);
+  }
+}
+
+/* -- As abas do trilho: Hoje, Atom e as notas fixadas, uma de cada vez. -- */
+
+.wp-dock-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--wp-glass);
+  box-shadow: var(--wp-glass-edge), 0 12px 30px rgba(0, 0, 0, 0.28);
+  backdrop-filter: var(--wp-glass-blur);
+  pointer-events: auto;
+}
+
+.wp-dock-tabs button {
+  flex: 1;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wp-text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.wp-dock-tabs button[hidden] {
+  display: none;
+}
+
+.wp-dock-tabs button.is-hover {
+  color: var(--wp-text);
+}
+
+.wp-dock-tabs button.is-on {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--wp-text);
+}
+
+.wp-dock > .wp-widget:not(.is-tab) {
+  display: none;
+}
+
+/* Sozinho na aba, o widget usa a altura que o conteúdo pedir, até o trilho inteiro. */
+.wp-dock > .wp-widget.is-tab,
+.wp-dock > .wp-widget.is-tab:not(.wp-session) {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.wp-voice-chat[hidden] {
+  display: none;
+}
+
+/* -- O HUD do workspace (wallpaper-hud.js): texto fino nos quatro cantos do mapa, sem
+   caixas, com a moldura de cantos em volta dele. Aparece com a descida da câmera. -- */
+
+.wp-hud {
+  --show: 0;
+  position: fixed;
+  inset: 0;
+  right: var(--wp-free, 0px);
+  z-index: 2;
+  opacity: var(--show);
+  color: var(--wp-text-2);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.wp-hud-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(300px, 24vw);
+  transform: translateY(calc((1 - var(--show)) * 10px));
+}
+
+.wp-hud-tl { top: 5.5vh; left: 3vw; }
+.wp-hud-tr { top: 5.5vh; right: 3vw; align-items: flex-end; text-align: right; }
+.wp-hud-bl { bottom: 13vh; left: 3vw; }
+.wp-hud-br { right: 3vw; bottom: 13vh; align-items: flex-end; text-align: right; }
+
+/* O rótulo: caixa alta miúda, espaçada, com o tracinho azul da marca na frente. */
+.wp-hud-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wp-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.wp-hud-tl .wp-hud-label::before,
+.wp-hud-bl .wp-hud-label::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--wp-brand);
+}
+
+.wp-hud-br .wp-hud-label::after {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: var(--wp-brand);
+}
+
+.wp-hud-bl .wp-hud-label:not(:first-child) {
+  margin-top: 10px;
+}
+
+.wp-hud-title {
+  overflow: hidden;
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-hud-stats {
+  display: flex;
+  gap: 18px;
+  margin-top: 4px;
+}
+
+.wp-hud-stats span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--wp-text-3);
+  font-size: 11px;
+}
+
+.wp-hud-stats b {
+  color: var(--wp-text);
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.wp-hud-clock {
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-size: 44px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.wp-hud-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  margin-top: 8px;
+  padding: 0 11px 0 9px;
+  border-radius: 13px;
+  background: var(--wp-glass);
+  box-shadow: var(--wp-glass-edge);
+  backdrop-filter: blur(18px) saturate(160%);
+  color: var(--wp-text-2);
+  font-size: 12px;
+}
+
+.wp-hud-status b {
+  color: var(--wp-text);
+  font-weight: 600;
+}
+
+.wp-hud-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wp-text-3);
+}
+
+.wp-hud[data-state="listening"] .wp-hud-status i,
+.wp-hud[data-state="working"] .wp-hud-status i {
+  background: var(--wp-brand);
+  box-shadow: 0 0 0 0 rgba(10, 108, 255, 0.6);
+  animation: wp-hud-pulse 1.6s ease-out infinite;
+}
+
+.wp-hud[data-state="done"] .wp-hud-status i {
+  background: var(--wp-brand-text);
+}
+
+@keyframes wp-hud-pulse {
+  to {
+    box-shadow: 0 0 0 9px rgba(10, 108, 255, 0);
+  }
+}
+
+.wp-hud-dim {
+  color: var(--wp-text-3);
+  font-size: 12px;
+}
+
+.wp-hud-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wp-hud-agents li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+
+.wp-hud-agents b {
+  color: var(--wp-text);
+  font-weight: 600;
+}
+
+.wp-hud-agents span {
+  overflow: hidden;
+  color: var(--wp-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-hud-agents i {
+  color: var(--wp-brand-text);
+  font-size: 11.5px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.wp-hud-agents.is-empty b {
+  color: var(--wp-text-2);
+  font-weight: 500;
+}
+
+.wp-hud-agents.is-empty span {
+  color: var(--wp-text-3);
+}
+
+.wp-hud-focus {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--wp-text-2);
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.wp-hud-br.is-on .wp-hud-focus {
+  color: var(--wp-text);
+}
+
+/* A moldura: quatro cantos em volta do mapa e um anel de tracinhos que gira devagar. */
+.wp-hud-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(78vh, 62vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(calc(0.96 + var(--show) * 0.04));
+}
+
+.wp-hud-frame i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid rgba(255, 255, 255, 0.28);
+}
+
+.wp-hud-frame i:nth-child(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+.wp-hud-frame i:nth-child(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.wp-hud-frame i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.wp-hud-frame i:nth-child(4) { right: 0; bottom: 0; border-right-width: 1px; border-bottom-width: 1px; }
+
+.wp-hud-ring {
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0 0.35deg, transparent 0.35deg 6deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 7px));
+  animation: wp-hud-spin 180s linear infinite;
+}
+
+.wp-hud[data-state="working"] .wp-hud-ring,
+.wp-hud[data-state="listening"] .wp-hud-ring {
+  background: repeating-conic-gradient(rgba(110, 168, 255, 0.5) 0 0.35deg, transparent 0.35deg 6deg);
+  animation-duration: 40s;
+}
+
+@keyframes wp-hud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px), (max-height: 640px) {
+  .wp-hud-bl,
+  .wp-hud-br,
+  .wp-hud-stats {
+    display: none;
+  }
+
+  .wp-hud-clock {
+    font-size: 30px;
+  }
+
+  .wp-hud-title {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-hud-ring,
+  .wp-hud-status i {
+    animation: none;
+  }
+}
+
+/* -- A presença da voz: a onda no lugar do microfone e a legenda acima da barra. -- */
+
+body.wallpaper .wp-voice-wave {
+  display: none;
+  flex: none;
+  width: 36px;
+  height: 20px;
+}
+
+body.wallpaper .wp-voice-wave[data-on="true"] {
+  display: block;
+}
+
+.wp-voice-field:has(.wp-voice-wave[data-on="true"]) > svg {
+  display: none;
+}
+
+.wp-voice[data-state="speaking"] .wp-voice-field {
+  color: var(--wp-brand-text);
+  box-shadow: 0 0 0 1px rgba(10, 108, 255, 0.55), 0 0 28px rgba(10, 108, 255, 0.25);
+}
+
+.wp-caption {
+  position: fixed;
+  bottom: 142px;
+  left: calc((100vw - var(--wp-free, 0px)) / 2);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  width: min(760px, 56vw);
+  opacity: 0;
+  text-align: center;
+  transform: translate(-50%, 8px);
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1), left 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.wp-caption.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.wp-caption span {
+  color: var(--wp-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.wp-caption[data-who="atom"] span {
+  color: var(--wp-brand-text);
+}
+
+.wp-caption p {
+  margin: 0;
+  color: var(--wp-text);
+  font-family: var(--wp-display);
+  font-size: clamp(18px, 1.5vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+  text-wrap: balance;
+}
+
+.wp-caption[data-who="voce"] p {
+  color: var(--wp-text-2);
+}
+
+/* O agente está desenhando nesta janela agora: o ícone vira um ponto azul que pulsa e a
+   borda acende de leve (wallpaper-session.js liga por alguns segundos a cada parte). */
+.wp-stage.is-drawing {
+  box-shadow: var(--wp-glass-edge), 0 0 0 1px rgba(10, 108, 255, 0.55), 0 0 44px rgba(10, 108, 255, 0.22);
+}
+
+.wp-stage.is-drawing header .wp-icon {
+  color: var(--wp-brand);
+  animation: wp-mic 1.1s ease-in-out infinite;
+}
+
+.wp-stage.is-drawing header b::after {
+  content: " · desenhando";
+  color: var(--wp-brand-text);
+  font-weight: 400;
+}

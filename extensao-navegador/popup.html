@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Tzolkin Agentes</title><link rel="stylesheet" href="ui.css"><style>body{width:320px}</style></head>
+<body>
+  <h1>Tzolkin Agentes</h1>
+  <div class="row"><span class="dot" id="dot"></span><span id="status">…</span></div>
+  <p id="last" style="margin-top:6px"></p>
+
+  <div class="block row">
+    <button class="primary" id="share">Compartilhar esta aba</button>
+    <button id="pause">Pausar</button>
+  </div>
+  <p id="note" style="margin-top:8px"></p>
+
+  <div class="block">
+    <div class="label">Abas do agente</div>
+    <ul id="tabs"></ul>
+  </div>
+  <div class="block">
+    <div class="label">Sites sempre liberados</div>
+    <ul id="sites"></ul>
+  </div>
+  <div class="block row">
+    <label for="port">Porta do app</label>
+    <input type="number" id="port" min="1" max="65535">
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

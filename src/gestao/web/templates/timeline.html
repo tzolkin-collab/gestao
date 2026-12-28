@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/project_filter.html" import project_filter %}
+{% block title %}Linha do tempo{% endblock %}
+{% block crumb %}{{ icon("timeline") }}<span>Linha do tempo</span>{% endblock %}
+
+{% set colors = {"projetos": "purple", "tarefas": "green", "reunioes": "blue", "contatos": "orange", "metas": "yellow", "lancamentos": "gray"} %}
+{% block content %}
+<div class="page wide" data-timeline data-days="{{ span }}" data-project="{{ project }}">
+  <header class="fin-head tl-head">
+    <h1 class="page-title">{{ icon("timeline") }}<span>Linha do tempo</span></h1>
+    <form method="get" class="filters" data-autosubmit>
+      {{ project_filter(levels) }}
+      <label class="pick">
+        <span>Período</span>
+        <select name="dias">
+          {% for key, label in spans.items() %}<option value="{{ key }}"{% if key == span %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="btn" data-tl-today title="Atalho: T">Hoje</button>
+      <button type="button" class="btn" data-tl-canvas title="Grava um .canvas no cofre, que abre no Obsidian">Salvar como .canvas</button>
+    </form>
+  </header>
+  <details class="tl-help">
+    <summary>Como ler esta tela</summary>
+    <p class="tl-hint">O que mudou em cada dia, gerado do próprio sistema. Cada dia também vira uma nota em <b>Diário/</b>; cada projeto ganha o seu <b>log.md</b> e o seu <b>tracking.canvas</b>. À direita de hoje, prazos e reuniões que vêm. Arraste para andar; Ctrl + roda do mouse muda o zoom.</p>
+  </details>
+
+  {% if not data.days or (data.days | length == 1 and not data.days[0].events and not data.days[0].upcoming) %}
+  <div class="empty-state">Nada registrado nesse período.</div>
+  {% endif %}
+
+  <div class="tl" data-tl-scroll>
+    <div class="tl-track" data-tl-track>
+      <svg class="tl-wires" data-tl-wires aria-hidden="true"></svg>
+      {% for day in data.days %}
+      <section class="tl-col{{ ' today' if day.today }}{{ ' future' if day.future }}" data-day="{{ day.date }}">
+        <article class="tl-day" data-tl-day="{{ day.date }}">
+          <header>
+            <b>{{ day.label }}</b><span>{{ day.weekday }}{{ " · hoje" if day.today }}</span>
+            {% if day.events and not day.future %}<a class="tl-diary" href="/ia/notas?nota={{ day.diary | urlencode }}" title="Abrir o diário do dia">{{ icon("page") }}</a>{% endif %}
+          </header>
+          {% if day.events %}
+          <ul class="tl-events">
+            {% for e in day.events %}
+            <li{% if loop.index > 8 %} class="more" hidden{% endif %}>
+              <time>{{ e.at }}</time>
+              <span class="tl-kind tag-{{ colors.get(e.collection, 'gray') }}">{{ e.kind | lower }}</span>
+              <span class="tl-text">{{ e.text }}{% if e.author %} <em class="tl-author">{{ e.author }}</em>{% endif %}{% if e.undo %} <button type="button" class="tl-undo" data-tl-undo="{{ e.undo }}" title="Volta o registro ao que era antes desta mudança">Desfazer</button>{% endif %}</span>
+              {% if e.changes %}<small>{% for c in e.changes[:3] %}{{ c.label }}: {{ c.before }} → {{ c.after }}{{ "; " if not loop.last }}{% endfor %}</small>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% if day.events | length > 8 %}<button type="button" class="tl-more" data-tl-more>+ {{ day.events | length - 8 }} mudanças</button>{% endif %}
+          {% endif %}
+          {% if day.upcoming %}
+          <ul class="tl-events upcoming">
+            {% for u in day.upcoming %}<li><span class="tl-kind tag-{{ colors.get(u.collection, 'gray') }}">{{ "prazo" if u.collection == "tarefas" else "reunião" }}</span><span class="tl-text">{{ u.title }}</span></li>{% endfor %}
+          </ul>
+          {% endif %}
+          {% if not day.events and not day.upcoming %}<p class="tl-none">Nada registrado ainda.</p>{% endif %}
+        </article>
+        <div class="tl-nodes">
+          {% for node in data.nodes if node.days[0] == day.date %}
+          <button type="button" class="tl-node tag-{{ colors.get(node.collection, 'gray') }}{{ ' deleted' if node.deleted }}" data-collection="{{ node.collection }}" data-id="{{ node.id }}" {% if not node.deleted %}data-open{% endif %} data-tl-node="{{ node.days | join(' ') }}">
+            <small>{{ node.singular }}{% if node.status %} · {{ node.status.label }}{% endif %}{% if node.deleted %} · excluído{% endif %}</small>
+            <span>{{ node.title }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

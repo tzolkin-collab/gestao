@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Trazer uma página{% endblock %}
+{% block crumb %}{{ icon("store") }}<a href="/marketplace">Marketplace</a><span class="sep">/</span><span>Trazer uma página</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow import">
+  <h1 class="page-title">Trazer uma página</h1>
+  <p class="import-lead">Um artefato do Claude ou qualquer página HTML vira um app do seu gestão, com a aparência que já tinha.</p>
+  {% if on_phone %}<p class="note">Para trazer uma página, abra esta tela no PC.</p>
+  {% else %}
+  <form data-import>
+    <label class="import-drop" data-import-drop>
+      <input type="file" accept=".html,.htm,.json,.jsx,.tsx,.txt,text/html" multiple data-import-file>
+      {{ icon("upload") }}<b>Solte o arquivo aqui</b><span>ou clique para escolher. Pode ser mais de um.</span>
+    </label>
+    <label class="import-paste"><span>Ou cole o código</span><textarea name="html" rows="5" spellcheck="false" placeholder="&lt;!DOCTYPE html&gt;…"></textarea></label>
+    <div class="import-acts">
+      {% if partners and signature %}<label class="store-mine"><input type="checkbox" name="meu" value="{{ signature }}"> Fui eu que fiz: assinar como {{ signature }}</label>{% endif %}
+      <button type="submit" class="btn">Trazer o código colado</button>
+    </div>
+  </form>
+  <ul class="import-list" data-import-list aria-live="polite"></ul>
+  <section class="import-help">
+    <h2>De onde tirar o arquivo no Claude</h2>
+    <p>Abra o artefato na sua conta e baixe ou copie o código dele. O endereço do artefato não serve, porque só a sua conta abre.</p>
+    <p>As bibliotecas e fontes que a página usa são guardadas dentro do app, para ele abrir sem internet. Documentos, planilhas e componentes React do Claude não são páginas e não abrem aqui.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

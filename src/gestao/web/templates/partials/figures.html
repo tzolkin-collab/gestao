@@ -1,0 +1,34 @@
+{#- Os quatro números do financeiro, lado a lado e separados por fios. -#}
+{%- from "partials/fields.html" import chip, value -%}
+{%- macro figures(overview) -%}
+<dl class="figures">
+  <div><dt>Recebido no mês</dt><dd>{{ brl(overview.received_month_cents) }}</dd></div>
+  <div><dt>Despesas no mês</dt><dd>{{ brl(overview.expenses_month_cents) }}</dd></div>
+  <div><dt>A receber</dt><dd>{{ brl(overview.receivable_cents) }}</dd></div>
+  <div><dt>Saldo em caixa</dt><dd{% if overview.balance_cents < 0 %} class="negative"{% endif %}>{{ brl(overview.balance_cents) }}</dd></div>
+</dl>
+{%- endmacro -%}
+
+{%- macro receivables(items, today, view="a-receber", empty="Nada pendente de recebimento.") -%}
+<ul class="rows">
+  {% for t in items %}
+  <li>
+    <a class="row-link" href="/c/lancamentos?view={{ view }}&open={{ t.id }}">
+      <span class="row-title">{{ record_icon(t) }}{{ t }}</span>
+      {% set category = cell(t, "lancamentos", "category") %}
+      {#- Categoria "Projeto" não diz nada além do próprio projeto: mostra o projeto no lugar. -#}
+      {% if category.text and category.raw != "projeto" %}
+      <span class="row-tag">{{ value(category) }}</span>
+      {% if t.project %}<span class="row-meta">{{ chip(t.project) }}</span>{% endif %}
+      {% elif t.project %}
+      <span class="row-tag">{{ chip(t.project) }}</span>
+      {% endif %}
+      <span class="row-date{{ ' overdue' if today and t.due_on and t.due_on < today }}">{{ long_date(t.due_on) or "Sem data" }}</span>
+      <span class="row-amount">{{ brl(t.amount_cents) }}</span>
+    </a>
+  </li>
+  {% else %}
+  <li class="empty">{{ empty }}</li>
+  {% endfor %}
+</ul>
+{%- endmacro -%}

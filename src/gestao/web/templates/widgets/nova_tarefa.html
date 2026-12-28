@@ -1,0 +1,46 @@
+{#- Nova tarefa para hoje, digitada numa janela pequena por cima (desktop_shell.py:
+    open_quick_task): o wallpaper, atrás dos ícones, não recebe teclado. Enter grava e
+    fecha; Esc ou clicar fora fecha sem gravar. -#}
+{%- set v = asset_version() -%}
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>Nova tarefa · {{ workspace }}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/v{{ v }}/img/tzolkin.svg">
+  <link rel="stylesheet" href="/static/v{{ v }}/css/wallpaper.css">
+</head>
+<body class="quick-task">
+  <form data-quick autocomplete="off">
+    {{ lucide_svg("plus") }}
+    <input name="title" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje" maxlength="300" autofocus>
+    <kbd>Enter</kbd>
+  </form>
+  <script>
+    const form = document.querySelector("[data-quick]");
+    const input = form.elements.title;
+    const close = () => (window.pywebview?.api?.fechar_nova_tarefa ? window.pywebview.api.fechar_nova_tarefa() : window.close());
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = input.value.trim();
+      if (!title || form.dataset.busy !== undefined) return;
+      form.dataset.busy = "";
+      try {
+        const response = await fetch("/api/c/tarefas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, due_on: "{{ today.isoformat() }}" }),
+        });
+        if (!response.ok) throw new Error(String(response.status));
+        close();
+      } catch {
+        delete form.dataset.busy;
+        input.select();
+      }
+    });
+    addEventListener("keydown", (event) => event.key === "Escape" && close());
+    addEventListener("blur", () => setTimeout(() => !document.hasFocus() && close(), 150));
+    addEventListener("load", () => input.focus());
+  </script>
+</body>
+</html>

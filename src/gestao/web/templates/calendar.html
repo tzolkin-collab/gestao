@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/project_filter.html" import project_filter %}
+{% block title %}Calendário{% endblock %}
+{% block crumb %}{{ icon("date") }}<span>Calendário</span>{% endblock %}
+
+{% set keep = ("&projeto=" ~ project) if project else "" %}
+{% macro cal_item(item, slot=None) %}
+{% set when = (item.start ~ "–" ~ item.end) if slot else item.detail %}
+{% if item.record_id %}
+<button type="button" data-kind="{{ item.kind }}" class="cal-item tag-{{ item.color }}{{ ' done' if item.done }}{{ ' late' if item.late }}" data-collection="{{ item.collection }}" data-id="{{ item.record_id }}" data-open draggable="true" title="{{ item.title }}">
+  <i class="key"></i><span>{{ item.title }}</span>{% if when %}<small>{{ when }}</small>{% endif %}
+</button>
+{% elif item.href %}
+<a data-kind="{{ item.kind }}" class="cal-item tag-{{ item.color }}{{ ' done' if item.done }}" href="{{ item.href }}" draggable="false" title="{{ item.title }}: agendado dos agentes{{ ', já rodou' if item.done }}">
+  <i class="key"></i><span>{{ item.title }}</span>{% if when %}<small>{{ when }}</small>{% endif %}
+</a>
+{% else %}
+<div data-kind="{{ item.kind }}" class="cal-item tag-{{ item.color }}" tabindex="0" data-tip='{{ item.tip | tojson }}'>
+  <i class="key"></i>{% if when and not slot %}<small>{{ when }}</small>{% endif %}<span>{{ item.title }}</span>{% if slot %}<small>{{ when }}</small>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="page wide" data-calendar>
+  <header class="fin-head cal-head">
+    <h1 class="page-title">{{ icon("date") }}<span class="cal-title">{{ month.title }}</span></h1>
+    <nav class="cal-nav" aria-label="Período">
+      <div class="segmented" role="group" aria-label="Visão">
+        <a href="/calendario?mes={{ month.first.strftime('%Y-%m') }}{{ keep }}"{% if not month.week and not month.day %} class="on" aria-current="page"{% endif %}>Mês</a>
+        {% set anchor = month.day or month.week or (today if (today.year, today.month) == (month.first.year, month.first.month) else month.first) %}
+        <a href="/calendario?visao=semana&dia={{ anchor.isoformat() }}{{ keep }}"{% if month.week %} class="on" aria-current="page"{% endif %}>Semana</a>
+        {# Da semana que tem hoje, o Dia abre hoje, e não a primeira data dela. #}
+        {% set day_link = today if month.week and 0 <= (today - month.week).days < 7 else anchor %}
+        <a href="/calendario?visao=dia&dia={{ day_link.isoformat() }}{{ keep }}"{% if month.day %} class="on" aria-current="page"{% endif %}>Dia</a>
+      </div>
+      <a class="icon-btn" href="/calendario?{{ month.previous }}{{ keep }}" data-cal-prev aria-label="Anterior (seta para a esquerda)">{{ icon("left") }}</a>
+      <a class="btn" href="/calendario?{{ 'visao=semana' if month.week else 'visao=dia' if month.day else '' }}{{ keep }}" data-cal-today title="Atalho: T">Hoje</a>
+      <a class="icon-btn" href="/calendario?{{ month.next }}{{ keep }}" data-cal-next aria-label="Próximo (seta para a direita)">{{ icon("right") }}</a>
+      <form method="get" class="cal-jump" data-autosubmit>
+        {% if project %}<input type="hidden" name="projeto" value="{{ project }}">{% endif %}
+        <input type="month" name="mes" value="{{ month.first.strftime('%Y-%m') }}" aria-label="Ir para o mês">
+      </form>
+    </nav>
+  </header>
+
+  <div class="cal-bar">
+    <ul class="legend cal-kinds" aria-label="Mostrar ou esconder">
+      {% for kind, label in kinds.items() %}
+      <li><button type="button" class="kind-toggle" data-kind-toggle="{{ kind }}" aria-pressed="true"><i class="key tag-{{ kind_colors[kind] }}"></i>{{ label }} <b>{{ month.counts[kind] }}</b></button></li>
+      {% endfor %}
+    </ul>
+    <form method="get" class="filters" data-autosubmit>
+      {% if month.day %}<input type="hidden" name="visao" value="dia"><input type="hidden" name="dia" value="{{ month.day.isoformat() }}">
+      {% elif month.week %}<input type="hidden" name="visao" value="semana"><input type="hidden" name="dia" value="{{ month.week.isoformat() }}">
+      {% else %}<input type="hidden" name="mes" value="{{ month.first.strftime('%Y-%m') }}">{% endif %}
+      {{ project_filter(levels) }}
+    </form>
+    <p class="hint">
+      {% if google_account and google_run and not google_run.ok %}
+      {% if "invalid_grant" in google_run.message or "expirou" in google_run.message %}
+      A conexão com o Google expirou: a agenda de {{ google_account }} parou de atualizar.
+      <button type="button" class="link" data-run="/api/google/connect">Reconectar o Google</button>
+      {% else %}
+      A agenda de {{ google_account }} não sincronizou: {{ google_run.message }}
+      {% endif %}
+      {% elif google_account %}
+      Agenda de {{ google_account }}{% if google_run %}, sincronizada às {{ local_time(google_run.ran_at, "%H:%M") }}{% endif %}.
+      {% else %}
+      <a class="link" href="/integracoes">Conectar o Google Agenda</a> para ver seus eventos aqui.
+      {% endif %}
+      {% if month.projects %}Com projeto ou categoria, o item leva a cor deles.{% endif %}
+    </p>
+  </div>
+
+  {% if month.day %}
+  {% set slots, loose = grid %}
+  {% set the_day = month.weeks[0][0] %}
+  <div class="cal-dayview" data-day="{{ month.day.isoformat() }}">
+    <div class="dv-allday cal-day{{ ' today' if the_day.is_today }}" data-day="{{ month.day.isoformat() }}">
+      <span class="dv-label">Dia todo <button type="button" class="cal-add dv-add" data-cal-add="{{ month.day.isoformat() }}" aria-label="Novo neste dia: tarefa, reunião, despesa ou receita">{{ icon("plus") }}</button></span>
+      <div class="dv-loose">
+        {% for item in loose %}{{ cal_item(item) }}{% else %}<span class="hint">Sem tarefas, contas ou eventos de dia inteiro.</span>{% endfor %}
+      </div>
+    </div>
+    <div class="dv-scroll" data-dv-scroll>
+      <div class="dv-grid" style="--hour: 48px">
+        {% for hour in range(24) %}
+        <div class="dv-hour" data-hour="{{ '%02d' % hour }}">
+          <span class="dv-time">{{ '%02d:00' % hour if hour else '' }}</span>
+          <span data-collection="reunioes"><button type="button" class="dv-slot" data-new data-open-after data-defaults='{{ {"day": month.day.isoformat(), "time": "%02d:00" % hour} | tojson }}' aria-label="Nova reunião às {{ '%02d:00' % hour }}"></button></span>
+        </div>
+        {% endfor %}
+        <div class="dv-events">
+          {% for slot in slots %}
+          <div class="dv-event{{ ' dv-short' if slot.height < 45 }}" style="top: calc(var(--hour) * {{ slot.top }} / 60); height: calc(var(--hour) * {{ slot.height }} / 60); left: calc({{ slot.lane }} * 100% / {{ slot.lanes }}); width: calc(100% / {{ slot.lanes }} - 4px)">
+            {{ cal_item(slot.item, slot) }}
+          </div>
+          {% endfor %}
+          {% if the_day.is_today %}<div class="dv-now" style="top: calc(var(--hour) * {{ now_minutes }} / 60)" data-dv-now></div>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="cal{{ ' cal-weekly' if month.week }}" role="grid" aria-label="{{ month.title }}">
+    <div class="cal-week cal-names" role="row">
+      {% for name in weekdays %}<span role="columnheader">{{ name }}</span>{% endfor %}
+    </div>
+    {% for week in month.weeks %}
+    <div class="cal-week" role="row">
+      {% for day in week %}
+      <div class="cal-day{{ ' out' if not day.in_month }}{{ ' today' if day.is_today }}{{ ' has' if day.items }}" role="gridcell" data-day="{{ day.date.isoformat() }}">
+        <div class="cal-date">
+          <a class="cal-num" href="/calendario?visao=dia&dia={{ day.date.isoformat() }}{{ keep }}" title="Ver o dia">{{ day.date.day }}</a>
+          <span class="cal-weekday">{{ weekdays[loop.index0] }}</span>
+          <button type="button" class="cal-add" data-cal-add="{{ day.date.isoformat() }}" aria-label="Novo em {{ long_date(day.date) }}: tarefa, reunião, despesa ou receita">{{ icon("plus") }}</button>
+        </div>
+        {#- No mês cabem 5 itens por dia; o resto fica atrás do "+N", que abre o dia. O que está
+            aberto tem preferência: o feito só ocupa lugar que sobrar. A ordem não muda. -#}
+        {% set open_count = day.items | rejectattr("done") | list | length %}
+        {% set seen = namespace(open=0, done=0, over=0) %}
+        {% for item in day.items %}
+        {%- if item.done %}{% set fits = seen.done < [5 - open_count, 0] | max %}{% set seen.done = seen.done + 1 %}
+        {%- else %}{% set fits = seen.open < 5 %}{% set seen.open = seen.open + 1 %}{% endif %}
+        {%- if fits %}{{ cal_item(item) }}{% else %}{% set seen.over = seen.over + 1 %}<div class="cal-over">{{ cal_item(item) }}</div>{% endif %}
+        {% endfor %}
+        {% if seen.over %}<a class="cal-more" href="/calendario?visao=dia&dia={{ day.date.isoformat() }}{{ keep }}" title="Ver o dia inteiro">+{{ seen.over }}</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

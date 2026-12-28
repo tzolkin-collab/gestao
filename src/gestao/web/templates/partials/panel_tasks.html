@@ -1,0 +1,36 @@
+{#- Aba Tarefas do painel da sessão; ai-agenda.js põe isto no lugar. -#}
+{% from "partials/icons.html" import icon %}
+{% from "partials/panel_scope.html" import scope %}
+<div class="work-bar"><b>Tarefas</b>{{ scope(project, scoped) }}<a class="icon-btn" href="/c/tarefas" aria-label="Abrir a página Tarefas" title="Abrir a página Tarefas">{{ lucide_svg("arrow-up-right") }}</a></div>
+<form class="agenda-new" data-agenda-new data-day="{{ today.isoformat() }}" data-project="{{ project.id if scoped else '' }}" autocomplete="off">
+  {{ icon("plus") }}<input name="title" placeholder="Nova tarefa para hoje" aria-label="Nova tarefa para hoje" maxlength="300">
+</form>
+<div class="agenda-body" data-agenda-body data-collection="tarefas">
+{%- macro rows(items) %}
+  <ul class="agenda-list">
+  {%- for t in items %}
+    <li data-id="{{ t.id }}">
+      <button type="button" class="check" data-set='{{ done | tojson }}' aria-label="Concluir: {{ t }}"></button>
+      <button type="button" class="agenda-row" data-open>
+        <span class="agenda-title">{{ t }}</span>
+        {%- set late = t.due_on and t.due_on < today %}
+        {%- set when = "" if not t.due_on or t.due_on == today else t.due_on.strftime("%d/%m") %}
+        {%- set bits = [t.due_time, "prioridade " ~ (t.priority | replace("media", "média")) if t.priority in ("alta", "urgente"), t.project.name if t.project and not scoped, "em " ~ t.parent if t.parent] | select | list %}
+        {%- if when or bits %}
+        <span class="agenda-meta">{% if when %}<span class="{{ 'late' if late }}">{{ when }}</span>{% endif %}{% for bit in bits %}{% if when or not loop.first %} · {% endif %}{{ bit }}{% endfor %}</span>
+        {%- endif %}
+      </button>
+    </li>
+  {%- endfor %}
+  </ul>
+{%- endmacro %}
+{%- for name, items in groups %}
+  {%- if name == "Sem prazo" and groups | length > 1 %}
+  <details class="agenda-group"><summary>{{ icon("right") }}{{ name }} <span class="count">{{ items | length }}</span></summary>{{ rows(items) }}</details>
+  {%- else %}
+  <section class="agenda-group"><h3 class="{{ 'late' if name == 'Atrasadas' }}">{{ name }} <span class="count">{{ items | length }}</span></h3>{{ rows(items) }}</section>
+  {%- endif %}
+{%- else %}
+  <p class="hint">{{ "Nenhuma tarefa aberta neste projeto." if scoped else "Nenhuma tarefa aberta." }}</p>
+{%- endfor %}
+</div>

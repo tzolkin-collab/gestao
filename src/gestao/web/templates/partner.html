@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% from "partials/partner.html" import fields, how, draft, photo %}
+{% block title %}Seja parceiro{% endblock %}
+{% block crumb %}{{ icon("store") }}<a href="/marketplace">Marketplace</a><span class="sep">/</span><span>Seja parceiro</span>{% endblock %}
+
+{% block content %}
+<div class="page narrow partner">
+  <header class="partner-head">
+    <h1 class="page-title">{{ "Os termos mudaram" if signature else "Crie apps e venda no Marketplace da Tzolkin" }}</h1>
+    <p>{{ "Leia o que vale agora e aceite para continuar como parceiro." if signature else "Você faz o app e define o preço. A Tzolkin põe na vitrine, e o Stripe cuida do pagamento e do repasse." }}</p>
+  </header>
+  {{ draft(program) }}
+  {{ how(program, split) }}
+
+  <section class="partner-block">
+    <h2>{{ "Seu cadastro" if signature else "Crie o seu perfil" }}</h2>
+    {% if on_phone %}<p class="note">Para {{ "aceitar os termos" if signature else "criar o perfil" }}, abra esta página no PC.</p>
+    {% else %}
+    <div class="creator">
+      <form data-creator data-creator-done="/marketplace/perfil">
+        {{ fields(profile, fixed=signature) }}
+        <div class="partner-terms">
+          <p>Ao aceitar, você concorda com os <a href="/marketplace/termos">termos de parceiro</a>. Em resumo:</p>
+          {% for part in program.termos %}
+          <details><summary>{{ icon(part.icone) }}<span>{{ part.titulo }}</span>{{ icon("chevron-right", "go") }}</summary>{% for text in part.textos %}<p>{{ text }}</p>{% endfor %}</details>
+          {% endfor %}
+        </div>
+        <label class="partner-agree"><input type="checkbox" name="aceito" value="{{ program.versao }}" required><span>Li e aceito os termos de parceiro, versão {{ program.versao }}.</span></label>
+        <button type="submit" class="btn-primary">{{ "Aceitar e continuar" if signature else "Aceitar e criar perfil" }}</button>
+      </form>
+      <section class="creator-face" aria-label="Como o perfil aparece">
+        {{ photo(profile) }}
+        <h3 data-creator-name>{{ profile.nome or signature or "@seu-usuario" }}</h3>
+        <p class="note" data-creator-user>{{ signature if profile.nome else "" }}</p>
+        <p data-creator-bio>{{ profile.bio }}</p>
+        <div class="creator-ghosts" aria-hidden="true"><i></i><i></i><i></i></div>
+      </section>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
