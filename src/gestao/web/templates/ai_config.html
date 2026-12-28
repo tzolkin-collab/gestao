@@ -34,6 +34,7 @@
       <section data-config-section="geral">
         <h3>Geral</h3>
         {% call row("Tema", "Vale só neste aparelho. No automático, acompanha o claro e o escuro do sistema.") %}<select class="config-select" data-theme-pick aria-label="Tema"><option value="">Automático</option><option value="light">Claro</option><option value="dark">Escuro</option></select>{% endcall %}
+        {% call row("Idioma", "O idioma das telas. O que você escreveu fica como está, e o assistente de voz fala português.") %}{{ select('data-pref="idioma"', "Idioma") }}{% endcall %}
         {% if not remote %}{% call row("Iniciar com o Windows", "O gestão abre na bandeja quando você liga o computador.", true) %}{{ switch("data-autostart", "Iniciar com o Windows") }}{% endcall %}{% endif %}
         {% call row("Manter o PC acordado", "Enquanto um agente trabalha, o computador não dorme por falta de uso. A tela ainda pode apagar.") %}{{ switch('data-pref="manter_acordado"', "Manter o PC acordado") }}{% endcall %}
       </section>

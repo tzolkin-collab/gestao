@@ -21,12 +21,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gestao.domain.formats import format_brl, format_date
+from gestao.i18n import t, ui
 from gestao.models import Meeting, Project, Task
 from gestao.services import finance, knowledge, minutes, timeline
 from gestao.services.vault import Vault
 
 CRITICAL, WARNING, NOTE = "critico", "atencao", "aviso"
-LABELS = {CRITICAL: "Crítico", WARNING: "Atenção", NOTE: "Aviso"}
+LABELS = ui({CRITICAL: "Crítico", WARNING: "Atenção", NOTE: "Aviso"})
 _OLD = 7  # dias de atraso a partir dos quais qualquer tarefa é crítica
 _LIST = 6  # itens citados por nome num alerta que junta vários
 
@@ -66,7 +67,7 @@ def _names(items: list[Any]) -> tuple[str, ...]:
 
 
 def _plural(count: int, one: str, many: str) -> str:
-    return f"1 {one}" if count == 1 else f"{count} {many}"
+    return t(one) if count == 1 else t(many, n=count)
 
 
 def _task_alerts(tasks: list[Task], today: date) -> list[Alert]:
@@ -79,7 +80,11 @@ def _task_alerts(tasks: list[Task], today: date) -> list[Alert]:
         out.append(
             Alert(
                 CRITICAL,
-                _plural(len(urgent), "tarefa", "tarefas") + " de prioridade alta em atraso.",
+                _plural(
+                    len(urgent),
+                    "1 tarefa de prioridade alta em atraso.",
+                    "{n} tarefas de prioridade alta em atraso.",
+                ),
                 "/c/tarefas",
                 _names(urgent),
             )
@@ -89,9 +94,12 @@ def _task_alerts(tasks: list[Task], today: date) -> list[Alert]:
         out.append(
             Alert(
                 CRITICAL,
-                _plural(len(old), "tarefa atrasada", "tarefas atrasadas")
-                + f" há mais de uma semana (a mais antiga, {oldest} dias): conclua, "
-                "remarque ou apague.",
+                _plural(len(old), "1 tarefa atrasada", "{n} tarefas atrasadas")
+                + t(
+                    " há mais de uma semana (a mais antiga, {dias} dias): conclua, "
+                    "remarque ou apague.",
+                    dias=oldest,
+                ),
                 "/c/tarefas",
                 _names(old),
             )
@@ -100,7 +108,8 @@ def _task_alerts(tasks: list[Task], today: date) -> list[Alert]:
         out.append(
             Alert(
                 WARNING,
-                _plural(len(rest), "tarefa atrasada", "tarefas atrasadas") + " nesta semana.",
+                _plural(len(rest), "1 tarefa atrasada", "{n} tarefas atrasadas")
+                + t(" nesta semana."),
                 "/c/tarefas",
                 _names(rest),
             )
@@ -114,8 +123,11 @@ def _task_alerts(tasks: list[Task], today: date) -> list[Alert]:
         out.append(
             Alert(
                 NOTE,
-                _plural(len(soon), "tarefa vence", "tarefas vencem")
-                + " em até 3 dias e não têm responsável.",
+                _plural(
+                    len(soon),
+                    "1 tarefa vence em até 3 dias e não tem responsável.",
+                    "{n} tarefas vencem em até 3 dias e não têm responsável.",
+                ),
                 "/c/tarefas",
                 _names(soon),
             )
@@ -146,8 +158,11 @@ def _project_alerts(session: Session, tasks: list[Task]) -> list[Alert]:
     return [
         Alert(
             WARNING,
-            _plural(len(idle), "projeto ativo", "projetos ativos")
-            + " sem nenhuma tarefa aberta: falta o próximo passo.",
+            _plural(
+                len(idle),
+                "1 projeto ativo sem nenhuma tarefa aberta: falta o próximo passo.",
+                "{n} projetos ativos sem nenhuma tarefa aberta: falta o próximo passo.",
+            ),
             "/c/projetos",
             _names(idle),
         )
@@ -159,14 +174,14 @@ def _changed(session: Session, today: date) -> list[str]:
     found = timeline.events(session, today - timedelta(days=1), today)
     by: dict[str, dict[str, int]] = {}
     for event in found:
-        who = timeline.author_label(event.author) or "Você"
+        who = timeline.author_label(event.author) or t("Você")
         kinds = by.setdefault(who, {})
         kinds[event.kind.lower()] = kinds.get(event.kind.lower(), 0) + event.count
     lines = []
     for who, kinds in sorted(by.items(), key=lambda item: -sum(item[1].values())):
         total = sum(kinds.values())
         top = ", ".join(f"{n} {k}" for k, n in sorted(kinds.items(), key=lambda i: -i[1])[:3])
-        lines.append(f"{who}: {_plural(total, 'mudança', 'mudanças')} ({top})")
+        lines.append(f"{who}: {_plural(total, '1 mudança', '{n} mudanças')} ({top})")
     return lines
 
 
@@ -183,8 +198,11 @@ def build(session: Session, vault: Vault | None, today: date | None = None) -> B
             brief.alerts.append(
                 Alert(
                     WARNING,
-                    _plural(len(waiting), "reunião gravada", "reuniões gravadas")
-                    + " sem ata: as decisões ainda não viraram tarefa.",
+                    _plural(
+                        len(waiting),
+                        "1 reunião gravada sem ata: as decisões ainda não viraram tarefa.",
+                        "{n} reuniões gravadas sem ata: as decisões ainda não viraram tarefa.",
+                    ),
                     "/c/reunioes",
                     _names(waiting),
                 )

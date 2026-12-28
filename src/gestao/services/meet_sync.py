@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gestao.domain.collections import MEETINGS
+from gestao.i18n import original
 from gestao.integrations import meet
 from gestao.integrations.google import GoogleConnector, NotConnected
 from gestao.models import Meeting
@@ -41,6 +42,7 @@ _DONE = ("FILE_GENERATED",)  # "ENDED": a call acabou, mas o Google ainda gera o
 _LIMIT = 15  # chamadas olhadas a cada sincronização
 
 
+@original()
 def run(google: GoogleConnector, session: Session, vault: Vault) -> str:
     """Sincroniza e devolve a frase para o aviso. Sem conta ou sem permissão, explica."""
     try:
@@ -55,6 +57,7 @@ def run(google: GoogleConnector, session: Session, vault: Vault) -> str:
     return f"Meet: {changed} chamada(s) guardada(s) nas reuniões."
 
 
+@original()
 def sync(google: GoogleConnector, session: Session, vault: Vault, limit: int = _LIMIT) -> int:
     """Guarda as últimas chamadas terminadas; devolve quantas páginas mudaram."""
     service = RecordService(session, author="meet")

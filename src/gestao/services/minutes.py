@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gestao.domain.collections import COLLECTIONS, MEETINGS
+from gestao.i18n import original
 from gestao.models import Meeting, Project
 from gestao.services import knowledge, project_base, record_pages, writes
 from gestao.services.timeline import author_label
@@ -242,6 +243,7 @@ def _with_section(body: str, block: str) -> str:
     return f"{block}\n{body}" if body.strip() else block
 
 
+@original()
 def apply(
     session: Session, vault: Vault, meeting: Meeting, data: Mapping[str, Any], author: str | None
 ) -> dict[str, Any]:

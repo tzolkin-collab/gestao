@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from gestao.domain import collections
 from gestao.domain.packages import PackageError, collections_of, parse
 from gestao.domain.packages import slug as slug_of
+from gestao.i18n import Ui
 from gestao.models import Change, Package, PackageRecord
 from gestao.services import icon_words
 
@@ -259,7 +260,10 @@ def on_show(session: Session, key: str) -> dict[str, Any] | None:
 @cache
 def showcase() -> dict[str, Any]:
     """A arrumação da vitrine: os destaques e as seções, na ordem."""
-    return json.loads((_FOLDER / "vitrine" / "vitrine.json").read_text(encoding="utf-8"))
+    plan = json.loads((_FOLDER / "vitrine" / "vitrine.json").read_text(encoding="utf-8"))
+    for section in plan["secoes"]:
+        section.update(nome=Ui(section["nome"]), frase=Ui(section["frase"]))
+    return plan
 
 
 def listing(session: Session) -> list[dict[str, Any]]:

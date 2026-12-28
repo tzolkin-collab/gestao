@@ -2,17 +2,21 @@
 
 from datetime import date, timedelta
 
-PERIODS = {
-    "hoje": "Hoje",
-    "semana": "Próximos 7 dias",
-    "este-mes": "Este mês",
-    "proximo-mes": "Próximo mês",
-    "mes-passado": "Mês passado",
-    "este-ano": "Este ano",
-    "atrasados": "Antes de hoje",
-    "futuro": "De hoje em diante",
-    "sem-data": "Sem data",
-}
+from gestao.i18n import ui
+
+PERIODS = ui(
+    {
+        "hoje": "Hoje",
+        "semana": "Próximos 7 dias",
+        "este-mes": "Este mês",
+        "proximo-mes": "Próximo mês",
+        "mes-passado": "Mês passado",
+        "este-ano": "Este ano",
+        "atrasados": "Antes de hoje",
+        "futuro": "De hoje em diante",
+        "sem-data": "Sem data",
+    }
+)
 # Só usados por visões fixas, sem aparecer no menu.
 _HIDDEN = {"passado"}
 

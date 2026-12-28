@@ -437,7 +437,7 @@ function mesaLine(note) {
 function mesaBlock(notes, open = false) {
   const box = element("details", "mesa-board");
   box.open = open;
-  box.append(element("summary", "", `Mesa do turno · ${notes.length} ${notes.length === 1 ? "nota" : "notas"}`));
+  box.append(element("summary", "", `Mesa do turno · ${notes.length === 1 ? "1 nota" : `${notes.length} notas`}`));
   const list = element("div", "mesa-lines");
   list.append(...notes.map(mesaLine));
   box.append(list);
@@ -593,7 +593,7 @@ function foldDuo(messages, nodes, at) {
   if (!answer) return;
   const fold = element("details", "turn-trail duo-trail");
   const notes = messages[at].mesa ?? [];
-  const extra = notes.length ? ` · ${notes.length} ${notes.length === 1 ? "nota" : "notas"} na mesa` : "";
+  const extra = notes.length ? ` · ${notes.length === 1 ? "1 nota" : `${notes.length} notas`} na mesa` : "";
   fold.append(element("summary", "", `Como os dois trabalharam · ${parts.length} partes${extra}`));
   if (notes.length) fold.append(mesaBlock(notes, true));
   const lanes = element("div", "duo-lanes");

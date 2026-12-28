@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from gestao.domain.collections import TRANSACTIONS
 from gestao.domain.formats import format_brl, month_label, month_name
+from gestao.i18n import t
 from gestao.models import Project, Transaction
 from gestao.models.project import family_ids
 
@@ -365,10 +366,10 @@ def _pending(items: list[Transaction], today: date) -> Pending:
 
     peak = max((amount(g) for g in groups), default=0) or 1
     labels = (
-        ("overdue", "Vencido"),
-        ("soon", f"Próximos {_HORIZON_DAYS} dias"),
-        ("later", "Depois"),
-        ("undated", "Sem data"),
+        ("overdue", t("Vencido")),
+        ("soon", t("Próximos {n} dias", n=_HORIZON_DAYS)),
+        ("later", t("Depois")),
+        ("undated", t("Sem data")),
     )
     overdue_dates = [t.due_on for t in groups["overdue"] if t.due_on]
     return Pending(
@@ -391,7 +392,7 @@ def _sources(incomes: list[Transaction]) -> list[Slice]:
     totals: dict[str, list[int]] = {}
     colors: dict[str, str] = {}
     for item in incomes:
-        label = str(item.project) if item.project else "Sem projeto"
+        label = str(item.project) if item.project else t("Sem projeto")
         totals.setdefault(label, []).append(item.amount_cents)
         colors[label] = item.project.tone if item.project else "gray"
     peak = max((sum(values) for values in totals.values()), default=0) or 1
@@ -414,7 +415,7 @@ def _categories(expenses: list[Transaction]) -> list[Slice]:
         option = prop.option(category)
         slices.append(
             Slice(
-                option.label if option else "Sem categoria",
+                option.label if option else t("Sem categoria"),
                 sum(values),
                 len(values),
                 round(sum(values) / peak * 100),
@@ -435,15 +436,19 @@ def _contracts(projects: list[Project]) -> list[Contract]:
 def _alerts(o: Overview) -> list[Alert]:
     alerts: list[Alert] = []
     for pending, one, many, view in (
-        (o.receivable, "1 recebimento vencido de", "recebimentos vencidos somam", "a-receber"),
-        (o.payable, "1 conta vencida de", "contas vencidas somam", "despesas"),
+        (o.receivable, "1 recebimento vencido de", "{n} recebimentos vencidos somam", "a-receber"),
+        (o.payable, "1 conta vencida de", "{n} contas vencidas somam", "despesas"),
     ):
         if pending.overdue_count:
-            lead = one if pending.overdue_count == 1 else f"{pending.overdue_count} {many}"
+            count = pending.overdue_count
+            lead = t(one) if count == 1 else t(many, n=count)
             alerts.append(
                 Alert(
                     f"{lead} {format_brl(pending.overdue_cents)}; "
-                    f"o atraso mais antigo é de {_days(pending.oldest_overdue_days)}.",
+                    + t(
+                        "o atraso mais antigo é de {dias}.",
+                        dias=_days(pending.oldest_overdue_days),
+                    ),
                     f"/c/lancamentos?view={view}",
                 )
             )
@@ -451,17 +456,21 @@ def _alerts(o: Overview) -> list[Alert]:
         if contract.unscheduled_cents and contract.project.status in ("ativo", "pausado"):
             alerts.append(
                 Alert(
-                    f"{contract.project}: {format_brl(contract.unscheduled_cents)} do contrato "
-                    "ainda sem parcela lançada.",
+                    t(
+                        "{projeto}: {valor} do contrato ainda sem parcela lançada.",
+                        projeto=contract.project,
+                        valor=format_brl(contract.unscheduled_cents),
+                    ),
                     f"/c/projetos?open={contract.project.id}",
                 )
             )
     undated = o.receivable.undated_count + o.payable.undated_count
     if undated:
-        plural = "s" if undated > 1 else ""
         alerts.append(
             Alert(
-                f"{undated} lançamento{plural} pendente{plural} sem data.",
+                t("1 lançamento pendente sem data.")
+                if undated == 1
+                else t("{n} lançamentos pendentes sem data.", n=undated),
                 "/c/lancamentos",
             )
         )
@@ -469,12 +478,18 @@ def _alerts(o: Overview) -> list[Alert]:
         return alerts  # caixa e fôlego só fazem sentido sem filtro
     if o.balance_cents < 0:
         alerts.append(
-            Alert(f"O caixa está negativo em {format_brl(-o.balance_cents)}.", "/c/lancamentos")
+            Alert(
+                t("O caixa está negativo em {valor}.", valor=format_brl(-o.balance_cents)),
+                "/c/lancamentos",
+            )
         )
     elif o.runway_months is not None and o.runway_months < _LOW_RUNWAY:
         alerts.append(
             Alert(
-                f"O caixa cobre {_decimal(o.runway_months)} meses no ritmo atual de despesas.",
+                t(
+                    "O caixa cobre {n} meses no ritmo atual de despesas.",
+                    n=_decimal(o.runway_months),
+                ),
                 "/c/lancamentos?view=despesas",
             )
         )
@@ -482,7 +497,7 @@ def _alerts(o: Overview) -> list[Alert]:
 
 
 def _days(count: int) -> str:
-    return "1 dia" if count == 1 else f"{count} dias"
+    return t("1 dia") if count == 1 else t("{n} dias", n=count)
 
 
 def _decimal(value: float) -> str:

@@ -18,24 +18,29 @@ from urllib.parse import urlparse
 
 import httpx
 
+from gestao.i18n import ui
 from gestao.services import agent_engines as engines
 
 # O que aparece na tela, na ordem.
-ABILITIES = {
-    "files": "Arquivos",
-    "terminal": "Terminal",
-    "image": "Fotos",
-    "tools": "Dados da gestão",
-    "effort": "Capacidade ajustável",
-    "resume": "Continua de onde parou",
-    "connectors": "Conectores do claude.ai",
-}
-ROLES = {
-    "dupla": "trabalhar em dupla",
-    "agendar": "agendados",
-    "tarefa": "tarefas e sessões filhas",
-    "atom": "responder por voz",
-}
+ABILITIES = ui(
+    {
+        "files": "Arquivos",
+        "terminal": "Terminal",
+        "image": "Fotos",
+        "tools": "Dados da gestão",
+        "effort": "Capacidade ajustável",
+        "resume": "Continua de onde parou",
+        "connectors": "Conectores do claude.ai",
+    }
+)
+ROLES = ui(
+    {
+        "dupla": "trabalhar em dupla",
+        "agendar": "agendados",
+        "tarefa": "tarefas e sessões filhas",
+        "atom": "responder por voz",
+    }
+)
 _LEVELS = ("low", "medium", "high", "xhigh", "max")
 _COMMON = ("low", "medium", "high")  # o que os serviços com raciocínio costumam aceitar
 

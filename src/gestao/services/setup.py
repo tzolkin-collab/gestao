@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 from pydantic import SecretStr
 
 from gestao.config import Settings
+from gestao.i18n import Ui, t, ui
 from gestao.services import env_file
 
 READY, MISSING, WAITING = "pronto", "falta", "espera"
@@ -41,6 +42,9 @@ class Field:
     example: str = ""
     address: bool = False
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "label", Ui(self.label))
+
 
 @dataclass(frozen=True)
 class Part:
@@ -55,6 +59,10 @@ class Part:
     command: str = ""  # para o terminal, na pasta do app
     link: tuple[str, str] = ("", "")  # (texto, endereço)
 
+    def __post_init__(self) -> None:
+        for name in ("title", "about", "needs", "steps", "link"):
+            object.__setattr__(self, name, ui(getattr(self, name)))
+
 
 def _value(settings: Settings, name: str) -> str:
     value = getattr(settings, name)
@@ -64,8 +72,8 @@ def _value(settings: Settings, name: str) -> str:
 def _filled(*names: str) -> Callable[[Settings], tuple[str, str]]:
     def check(settings: Settings) -> tuple[str, str]:
         if all(_value(settings, name) for name in names):
-            return READY, "Chaves guardadas neste computador."
-        return MISSING, "Falta colar as chaves."
+            return READY, t("Chaves guardadas neste computador.")
+        return MISSING, t("Falta colar as chaves.")
 
     return check
 
@@ -75,26 +83,26 @@ def _ais(settings: Settings) -> tuple[str, str]:
 
     found = [agent.label for agent in agents.build_agents(settings).values() if agent.available]
     if found:
-        return READY, f"Encontrei: {', '.join(found)}."
-    return MISSING, "Nenhuma IA encontrada. Instale uma ou cadastre uma chave de API."
+        return READY, t("Encontrei: {ias}.", ias=", ".join(found))
+    return MISSING, t("Nenhuma IA encontrada. Instale uma ou cadastre uma chave de API.")
 
 
 def _mcp(_settings: Settings) -> tuple[str, str]:
-    return READY, "Já vem com o app. Falta só apresentar ao seu agente, uma vez."
+    return READY, t("Já vem com o app. Falta só apresentar ao seu agente, uma vez.")
 
 
 def _cloud(settings: Settings) -> tuple[str, str]:
     if settings.remote_url and settings.remote_token:
-        return READY, f"Ligado a {settings.remote_url}."
+        return READY, t("Ligado a {endereco}.", endereco=settings.remote_url)
     if settings.remote_token:
-        return WAITING, "A chave deste PC existe. Falta subir o servidor e colar o endereço."
-    return MISSING, "Sem servidor: tudo funciona só neste computador."
+        return WAITING, t("A chave deste PC existe. Falta subir o servidor e colar o endereço.")
+    return MISSING, t("Sem servidor: tudo funciona só neste computador.")
 
 
 def _phone(settings: Settings) -> tuple[str, str]:
     if settings.remote_url and settings.remote_token:
-        return READY, "O servidor está ligado. Gere um código para cada aparelho."
-    return WAITING, "Depende do servidor, no item de cima."
+        return READY, t("O servidor está ligado. Gere um código para cada aparelho.")
+    return WAITING, t("Depende do servidor, no item de cima.")
 
 
 @lru_cache(maxsize=4)
@@ -118,16 +126,16 @@ def _voice(settings: Settings) -> tuple[str, str]:
     lacks = []
     python = Path(settings.whisper_python) if settings.whisper_python else None
     if not python or not python.is_file():
-        lacks.append("o programa da voz")
+        lacks.append(t("o programa da voz"))
     elif not has_voice(python):
-        lacks.append("as bibliotecas da voz")
+        lacks.append(t("as bibliotecas da voz"))
     if not all((settings.voice_models / name).is_file() for name in VOICE_FILES):
-        lacks.append("as vozes")
+        lacks.append(t("as vozes"))
     if not shutil.which("ffmpeg"):
-        lacks.append("o ffmpeg")
+        lacks.append(t("o ffmpeg"))
     if not lacks:
-        return READY, "Pronto para ouvir e falar, sem mandar áudio para fora."
-    return MISSING, f"Falta: {', '.join(lacks)}."
+        return READY, t("Pronto para ouvir e falar, sem mandar áudio para fora.")
+    return MISSING, t("Falta: {itens}.", itens=", ".join(lacks))
 
 
 def has_voice(python: Path) -> bool:

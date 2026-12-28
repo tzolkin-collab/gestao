@@ -14,8 +14,10 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
+from gestao.i18n import ui
+
 FILE = "agentes.json"
-MODES = {"": "Cada conversa escolhe", "edit": "Aceitar edições", "auto": "Automático"}
+MODES = ui({"": "Cada conversa escolhe", "edit": "Aceitar edições", "auto": "Automático"})
 
 # No automático o agente não para a cada ferramenta; o que não tem volta continua com ele.
 AUTO_NOTE = (

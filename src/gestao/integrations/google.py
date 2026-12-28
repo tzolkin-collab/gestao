@@ -20,6 +20,7 @@ from pydantic import SecretStr
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from gestao.i18n import Ui
 from gestao.integrations.base import RunResult
 from gestao.models import Contact, Credential, Event, Meeting
 
@@ -122,8 +123,8 @@ class DriveFile:
 
 class GoogleConnector:
     name = "google"
-    label = "Google Agenda, Meet, Contatos e Drive"
-    description = (
+    label = Ui("Google Agenda, Meet, Contatos e Drive")
+    description = Ui(
         "Traz a agenda para o calendário, as reuniões com Meet para Reuniões, os contatos "
         "com foto e lista os arquivos do Drive. Só leitura."
     )

@@ -20,6 +20,7 @@ from sqlalchemy import String, cast, select
 from sqlalchemy.orm import Session
 
 from gestao.domain.formats import format_date
+from gestao.i18n import original
 from gestao.models import Contact, Meeting
 from gestao.services import contact_identity, record_pages
 from gestao.services.vault import Vault, VaultError
@@ -210,6 +211,7 @@ def section(session: Session, vault: Vault, contact: Contact, index: dict) -> st
     return "\n".join(lines) + "\n"
 
 
+@original()
 def refresh_pages(session: Session, vault: Vault) -> int:
     """Escreve (ou atualiza) a seção "Reuniões e chamadas" na página de cada contato
     que esteve em alguma reunião. Só grava o que mudou; devolve quantas páginas."""

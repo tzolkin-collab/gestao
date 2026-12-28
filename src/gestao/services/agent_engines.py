@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from gestao.i18n import ui
+
 AGENTS = {"claude": "Claude Code", "antigravity": "Antigravity"}
 # As IAs cadastradas em Integrações (my_ais.py), pela chave delas, e o nome das que já
 # foram apagadas (as conversas antigas ainda citam). Trocadas inteiras, nunca editadas.
@@ -37,22 +39,26 @@ def agent_label(key: str) -> str:
     return AGENTS.get(key) or GONE.get(key) or key
 
 
-MODES = {"": "Padrão", "plan": "Planejar", "edit": "Aceitar edições", "auto": "Automático"}
-EFFORTS = {
-    "": "Padrão",
-    "low": "Baixo",
-    "medium": "Médio",
-    "high": "Alto",
-    "xhigh": "Muito alto",
-    "max": "Máximo",
-}
-CLAUDE_MODELS = {
-    "": "Padrão",
-    "opus": "Opus",
-    "sonnet": "Sonnet",
-    "haiku": "Haiku",
-    "fable": "Fable",
-}
+MODES = ui({"": "Padrão", "plan": "Planejar", "edit": "Aceitar edições", "auto": "Automático"})
+EFFORTS = ui(
+    {
+        "": "Padrão",
+        "low": "Baixo",
+        "medium": "Médio",
+        "high": "Alto",
+        "xhigh": "Muito alto",
+        "max": "Máximo",
+    }
+)
+CLAUDE_MODELS = ui(
+    {
+        "": "Padrão",
+        "opus": "Opus",
+        "sonnet": "Sonnet",
+        "haiku": "Haiku",
+        "fable": "Fable",
+    }
+)
 # Como cada CLI chama as mesmas opções.
 _MODE_FLAG = {"claude": "--permission-mode", "antigravity": "--mode"}
 _MODE_VALUE = {

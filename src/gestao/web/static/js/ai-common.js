@@ -254,6 +254,7 @@ async function preferenceChanged(box) {
     const key = box.dataset.pref;
     const saved = await changeSetting(box, (value) => api("PATCH", "/api/preferencias", { [key]: key === "aviso_segundos" ? Number(value) : value }));
     if (!saved) return;
+    if (key === "idioma") return location.reload();
     document.dispatchEvent(new CustomEvent("preferencias", { detail: saved.values }));
     toast("Salvo.");
   } else if (box.matches("[data-autostart]")) {

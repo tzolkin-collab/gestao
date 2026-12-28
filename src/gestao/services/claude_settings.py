@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 
 # Chaves que a tela de configurações pode mudar uma a uma.
+from gestao.i18n import ui
+
 EDITABLE = {
     "autoMemoryEnabled": bool,
     "outputStyle": str,
@@ -26,11 +28,11 @@ EDITABLE = {
 ALLOWED: dict[str, dict[Any, str]] = {
     "language": {"": "A que eu usar", "portuguese": "Português", "english": "Inglês"}
     | {"spanish": "Espanhol"},
-    "cleanupPeriodDays": {30: "30 dias", 90: "3 meses", 180: "6 meses", 365: "1 ano"},
+    "cleanupPeriodDays": ui({30: "30 dias", 90: "3 meses", 180: "6 meses", 365: "1 ano"}),
     "autoUpdatesChannel": {"latest": "As mais recentes", "stable": "Só as estáveis"},
 }
 SIGNATURE = "assinatura"  # liga e desliga os dois textos de `attribution`
-OUTPUT_STYLES = {"": "Padrão", "Explanatory": "Explicativo", "Learning": "Aprendizado"}
+OUTPUT_STYLES = ui({"": "Padrão", "Explanatory": "Explicativo", "Learning": "Aprendizado"})
 
 
 class SettingsError(ValueError):

@@ -5,7 +5,7 @@
   <a class="widget-task" href="/c/tarefas?open={{ t.id }}" data-open-app="/c/tarefas?open={{ t.id }}">
     <span class="widget-task-title">{{ t.title }}</span>
     {%- set late_mark = show_date and t.due_on < today -%}
-    {%- set bits = [t.due_time, t.priority | replace("media", "média") if t.priority, t.project.name if t.project] | select | list -%}
+    {%- set bits = [t.due_time, cell(t, "tarefas", "priority").text | lower if t.priority, t.project.name if t.project] | select | list -%}
     {%- if late_mark or bits %}
     <span class="widget-task-meta">
       {%- if late_mark %}<span class="late">{{ t.due_on.strftime("%d/%m") }}</span>{% endif -%}

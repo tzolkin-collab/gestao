@@ -11,12 +11,13 @@ from sqlalchemy.orm import Session
 
 from gestao.domain.collections import TRANSACTIONS
 from gestao.domain.formats import format_brl, month_name
+from gestao.i18n import current, t, ui
 from gestao.models import Event, Meeting, Task, Transaction
 from gestao.models.project import family_ids
 
 _WEEK = Calendar(firstweekday=6)  # semana começa no domingo
-WEEKDAYS = ("dom", "seg", "ter", "qua", "qui", "sex", "sáb")
-WEEKDAYS_LONG = ("domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado")
+WEEKDAYS = ui(("dom", "seg", "ter", "qua", "qui", "sex", "sáb"))
+WEEKDAYS_LONG = ui(("domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"))
 _MEETING_MINUTES = 60  # reunião não guarda o fim: conta uma hora
 _EVENT_MINUTES = 30
 # Cor quando o item não tem projeto nem categoria. Com projeto, tarefas e
@@ -29,14 +30,16 @@ KIND_COLORS = {
     "event": "green",
     "schedule": "pink",
 }
-KIND_LABELS = {
-    "task": "Tarefas",
-    "meeting": "Reuniões",
-    "income": "Recebimentos",
-    "expense": "Contas",
-    "event": "Google Agenda",
-    "schedule": "Agendados",
-}
+KIND_LABELS = ui(
+    {
+        "task": "Tarefas",
+        "meeting": "Reuniões",
+        "income": "Recebimentos",
+        "expense": "Contas",
+        "event": "Google Agenda",
+        "schedule": "Agendados",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +79,8 @@ class Month:
 
     @property
     def title(self) -> str:
+        if current() != "pt":
+            return self._title_abroad()
         if self.day:
             return (
                 f"{WEEKDAYS_LONG[(self.day.weekday() + 1) % 7]}, {self.day.day} de "
@@ -87,6 +92,19 @@ class Month:
                 return f"{self.week.day} a {last.day} de {month_name(last)} de {last.year}"
             return f"{self.week.day} de {month_name(self.week)} a {last.day} de {month_name(last)}"
         return f"{month_name(self.first)} de {self.first.year}"
+
+    def _title_abroad(self) -> str:
+        """Como nas línguas sem o "de": "Monday, 28 December 2026"."""
+        whole = lambda day: f"{day.day} {month_name(day)} {day.year}"  # noqa: E731
+        if self.day:
+            return f"{t(WEEKDAYS_LONG[(self.day.weekday() + 1) % 7])}, {whole(self.day)}"
+        if self.week:
+            last = self.week + timedelta(days=6)
+            start = str(self.week.day)
+            if last.month != self.week.month:
+                start = f"{start} {month_name(self.week)}"
+            return f"{start} – {whole(last)}"
+        return f"{month_name(self.first)} {self.first.year}"
 
     @property
     def previous(self) -> str:
@@ -230,9 +248,9 @@ def between(
             tip=_tip(
                 str(event),
                 [
-                    ["Horário", event.time or "Dia inteiro"],
-                    ["Agenda", event.calendar],
-                    ["Local", event.location],
+                    [t("Horário"), event.time or t("Dia inteiro")],
+                    [t("Agenda"), event.calendar],
+                    [t("Local"), event.location],
                 ],
             ),
         )

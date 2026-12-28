@@ -24,13 +24,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from gestao.domain.collections import COLLECTIONS, Collection
+from gestao.i18n import ui
 from gestao.models import Change, Credential, SyncState
 from gestao.services import knowledge, writes
 from gestao.services.my_ais import _at_home
 
 log = logging.getLogger("gestao.webhooks")
 PROVIDER = "webhooks"
-OPS = {"create": "criado", "update": "alterado", "delete": "apagado"}
+OPS = ui({"create": "criado", "update": "alterado", "delete": "apagado"})
 _MAX = 20
 _BATCH = 50
 _GIVE_UP = 20  # perto de onze horas tentando

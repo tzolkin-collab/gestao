@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
+from gestao.i18n import Ui, t
+
 WEEKDAYS = "0,1,2,3,4"
 EVERY_DAY = "0,1,2,3,4,5,6"
 _FRONT = re.compile(r"\A---\n.*?\n---\n", re.S)
@@ -24,11 +26,20 @@ class Model:
     time: str = ""  # com hora, vira agendado
     days: str = ""
 
+    def __post_init__(self) -> None:
+        for name in ("title", "about", "ask"):
+            object.__setattr__(self, name, Ui(getattr(self, name)))
+
     @property
     def href(self) -> str:
         if not self.time:
-            return f"/ia?{urlencode({'escreva': self.ask})}#nova"
-        fields = {"nome": self.title, "pedido": self.ask, "hora": self.time, "dias": self.days}
+            return f"/ia?{urlencode({'escreva': t(self.ask)})}#nova"
+        fields = {
+            "nome": t(self.title),
+            "pedido": t(self.ask),
+            "hora": self.time,
+            "dias": self.days,
+        }
         return f"/ia/agendados?{urlencode(fields)}"
 
 

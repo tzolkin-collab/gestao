@@ -4,6 +4,8 @@ import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from gestao.i18n import current, t
+
 _MONTHS = (
     "jan.",
     "fev.",
@@ -91,22 +93,24 @@ def format_number(value: int | float | None) -> str:
 def format_date(value: date | None) -> str:
     if value is None:
         return ""
+    if current() != "pt":
+        return f"{value.day} {month_label(value)} {value.year}"
     return f"{value.day} de {_MONTHS[value.month - 1]} de {value.year}"
 
 
 def month_label(value: date) -> str:
-    return _MONTHS[value.month - 1].rstrip(".")
+    return t(_MONTHS[value.month - 1]).rstrip(".")
 
 
 def month_name(value: date) -> str:
-    return _MONTH_NAMES[value.month - 1]
+    return t(_MONTH_NAMES[value.month - 1])
 
 
 def compact_brl(cents: int) -> str:
     """Valor curto para eixos de gráfico: "R$ 500", "R$ 1,5 mil", "R$ 2 mi"."""
     value = abs(cents) / 100
     sign = "-" if cents < 0 else ""
-    for limit, suffix in ((1_000_000, " mi"), (1_000, " mil"), (1, "")):
+    for limit, suffix in ((1_000_000, t(" mi")), (1_000, t(" mil")), (1, "")):
         if value >= limit:
             text = f"{value / limit:.1f}".rstrip("0").rstrip(".").replace(".", ",")
             return f"{sign}R$ {text}{suffix}"

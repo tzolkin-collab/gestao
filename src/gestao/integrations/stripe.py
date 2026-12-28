@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gestao.domain.collections import TRANSACTIONS
+from gestao.i18n import Ui
 from gestao.integrations.base import RunResult
 from gestao.models import Transaction
 from gestao.services.records import RecordService
@@ -18,7 +19,7 @@ _CHARGES_URL = "https://api.stripe.com/v1/charges"
 class StripeConnector:
     name = "stripe"
     label = "Stripe"
-    description = "Importa as cobranças pagas como receitas, sem duplicar."
+    description = Ui("Importa as cobranças pagas como receitas, sem duplicar.")
     env_var = "GESTAO_STRIPE_API_KEY"
 
     def __init__(

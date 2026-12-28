@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from gestao.domain.properties import Kind, Option, Property
+from gestao.i18n import Ui, ui
 from gestao.models import Contact, Goal, Meeting, Project, Record, Task, Transaction
 
 
@@ -526,6 +527,22 @@ MEETINGS = Collection(
     ),
 )
 
+
+def _mark(item: Collection | Property | View | Option) -> None:
+    """Os rótulos das bases do gestão podem ser traduzidos na tela (`gestao.i18n`). Os dos
+    cadastros e os das listas de pacotes são de quem os escreveu e ficam como estão."""
+    for name in ("label", "singular", "new_label", "child_label"):
+        if hasattr(item, name):
+            object.__setattr__(item, name, Ui(getattr(item, name)))
+
+
+for _base in (TASKS, TRANSACTIONS, PROJECTS, MEETINGS, CONTACTS, GOALS):
+    for _item in (_base, *_base.views, *_base.properties):
+        _mark(_item)
+    for _prop in _base.properties:
+        for _option in () if _prop.catalog else _prop.options:
+            _mark(_option)
+
 _ALL = {c.slug: c for c in (TASKS, TRANSACTIONS, PROJECTS, MEETINGS, CONTACTS, GOALS)}
 CORE = tuple(_ALL)  # as bases do gestão, que a nuvem também conhece
 # As bases e, depois delas, as listas dos pacotes ligados (`services/packages.py`).
@@ -555,9 +572,11 @@ def catalogs() -> dict[str, Property]:
     return found
 
 
-CATALOG_LABELS = {
-    "etiquetas": ("Etiquetas", "Marcam tarefas, projetos, lançamentos, contatos e reuniões."),
-    "categorias": ("Categorias", "Separam receitas e despesas no financeiro."),
-    "responsaveis": ("Responsáveis", "Quem cuida de cada tarefa."),
-    "areas": ("Áreas da vida", "Agrupam as metas."),
-}
+CATALOG_LABELS = ui(
+    {
+        "etiquetas": ("Etiquetas", "Marcam tarefas, projetos, lançamentos, contatos e reuniões."),
+        "categorias": ("Categorias", "Separam receitas e despesas no financeiro."),
+        "responsaveis": ("Responsáveis", "Quem cuida de cada tarefa."),
+        "areas": ("Áreas da vida", "Agrupam as metas."),
+    }
+)

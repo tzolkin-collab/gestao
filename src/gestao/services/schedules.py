@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from gestao.i18n import ui
 from gestao.services import ai_sheet
 from gestao.services.agents import (
     AGENTS,
@@ -30,7 +31,7 @@ from gestao.services.agents import (
 log = logging.getLogger("gestao.schedules")
 
 _FILE = "Chats/.dados/agendadas.json"
-DAYS = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+DAYS = ui(("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"))
 _TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 _running: set[str] = set()
 _lock = threading.Lock()

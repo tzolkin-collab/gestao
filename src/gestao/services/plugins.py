@@ -13,6 +13,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from gestao.i18n import Ui
 from gestao.services.agents import Agent, clean_env
 
 _TIMEOUT = 90
@@ -289,7 +290,7 @@ def models(agent: Agent) -> dict[str, str]:
     cached = _lists.get(f"models:{agent.key}")
     if cached and time.time() - cached[0] < 3600:
         return dict(cached[1][0])
-    found = {"": "Padrão"}
+    found = {"": Ui("Padrão")}
     for line in _run(agent.program, "models").splitlines():
         key, _, label = line.partition("\t")
         if label and _ID.fullmatch(key.strip()):
@@ -309,7 +310,7 @@ def peek_models(agent: Agent) -> tuple[dict[str, str], bool]:
         _refreshing.add(key)
     if start:
         _pool.submit(_refill_models, agent, key)
-    return dict(cached[1][0]) if cached else {"": "Padrão"}, True
+    return dict(cached[1][0]) if cached else {"": Ui("Padrão")}, True
 
 
 def _refill_models(agent: Agent, key: str) -> None:
@@ -317,7 +318,7 @@ def _refill_models(agent: Agent, key: str) -> None:
         models(agent)
     except PluginError:
         # Sem resposta, vale o "Padrão" por uma hora: a tela não pergunta para sempre.
-        _lists[key] = (time.time(), [{"": "Padrão"}])
+        _lists[key] = (time.time(), [{"": Ui("Padrão")}])
     finally:
         with _lock:
             _refreshing.discard(key)

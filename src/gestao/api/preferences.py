@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
 from gestao.api.modules import board_of
+from gestao.i18n import t
 from gestao.services import ai_sheet, owner_gate, preferences
 from gestao.services.modules import SPEAKERS, VOICE_AGENTS
 
@@ -39,7 +40,7 @@ def _view(request: Request) -> dict[str, Any]:
     return {
         "values": preferences.load(_vault(request)),
         "choices": {
-            key: [[value, label] for value, label in options.items()]
+            key: [[value, t(label)] for value, label in options.items()]
             for key, options in preferences.CHOICES.items()
         },
         "app": {

@@ -26,7 +26,7 @@
     </summary>
     <div class="setup-body">
       <p>{{ row.said }}</p>
-      <p class="note">Precisa de: {{ part.needs[0] | lower }}{{ part.needs[1:] }}</p>
+      <p class="note">Precisa de: {{ part.needs | uncapitalize }}</p>
 
       {% if part.key == "nuvem" %}
       {% if remote_url %}

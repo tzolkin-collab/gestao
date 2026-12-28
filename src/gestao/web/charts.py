@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from math import ceil, floor, log10
 
 from gestao.domain.formats import compact_brl, format_brl
+from gestao.i18n import t
 from gestao.services.finance import MonthTotals, Overview
 
 _STEPS = (1, 2, 2.5, 5, 10)
@@ -108,17 +109,17 @@ def build_charts(overview: Overview) -> Charts:
                 m,
                 [
                     [
-                        "A receber" if m.forecast else "Receitas",
+                        t("A receber" if m.forecast else "Receitas"),
                         format_brl(m.income_cents),
                         "income",
                     ],
                     [
-                        "A pagar" if m.forecast else "Despesas",
+                        t("A pagar" if m.forecast else "Despesas"),
                         format_brl(m.expense_cents),
                         "expense",
                     ],
                     [
-                        "Resultado previsto" if m.forecast else "Resultado",
+                        t("Resultado previsto" if m.forecast else "Resultado"),
                         format_brl(m.result_cents),
                         "",
                     ],
@@ -136,12 +137,12 @@ def build_charts(overview: Overview) -> Charts:
                 m,
                 [
                     [
-                        "Caixa previsto" if m.forecast else "Caixa no fim do mês",
+                        t("Caixa previsto" if m.forecast else "Caixa no fim do mês"),
                         format_brl(m.balance_cents),
                         "balance",
                     ],
                     [
-                        "Resultado previsto" if m.forecast else "Resultado do mês",
+                        t("Resultado previsto" if m.forecast else "Resultado do mês"),
                         format_brl(m.result_cents),
                         "",
                     ],
@@ -166,5 +167,6 @@ def build_charts(overview: Overview) -> Charts:
 
 
 def _tip(month: MonthTotals, rows: list[list[str]]) -> dict:
-    suffix = " · previsto" if month.forecast else ""
-    return {"title": f"{month.name} de {month.month.year}{suffix}", "rows": rows}
+    suffix = t(" · previsto") if month.forecast else ""
+    title = t("{mes} de {ano}", mes=month.name, ano=month.month.year)
+    return {"title": f"{title}{suffix}", "rows": rows}

@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import json
 import logging
 import re
 import time
@@ -15,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from gestao import __version__, api, logs
+from gestao import __version__, api, i18n, logs
 from gestao.api import preview_proxy
 from gestao.config import Settings
 from gestao.db import Database
@@ -26,6 +27,7 @@ from gestao.services import (
     connector,
     contact_identity,
     logo_variants,
+    preferences,
     pty_sessions,
     quota,
     recurrence,
@@ -141,16 +143,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # muda quando um arquivo muda, e com ele o endereço de todos os módulos,
         # então nenhuma cópia antiga guardada pela janela volta a ser usada.
         path = request.scope["path"]
-        versioned = re.match(r"/static/v\d+/", path) is not None  # e não /static/vendor/
+        versioned = re.match(r"/static/v\d+([a-z]{2})?/", path)  # e não /static/vendor/
+        if not path.startswith("/static/"):
+            asked = preferences.load(settings.vault_dir)["idioma"]
+            i18n.use(i18n.choose(asked, request.headers.get("accept-language", "")))
         if versioned:
             request.scope["path"] = "/static/" + path.split("/", 3)[3]
             request.scope["raw_path"] = request.scope["path"].encode()
         started = time.perf_counter()
-        response = await call_next(request)
+        translated = versioned and pages.translated_script(path.split("/", 3)[3], versioned[1])
+        response = translated or await call_next(request)
         # Até a resposta começar (numa resposta em fluxo, até o primeiro byte).
         slowness.server(
             request.method, path, response.status_code, (time.perf_counter() - started) * 1000
         )
+        if path.startswith("/api/") and i18n.current() != "pt":
+            response = await _translated_json(response)
         response.headers["Cache-Control"] = "no-cache"
         if versioned and response.status_code == 200:
             response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
@@ -203,6 +211,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 _FIRST_SYNC_DELAY = 5
+
+
+async def _translated_json(response: Response) -> Response:
+    """Os rótulos e avisos que a API manda para a tela, no idioma dela."""
+    if not response.headers.get("content-type", "").startswith("application/json"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    with suppress(ValueError):
+        body = json.dumps(i18n.payload(json.loads(body)), ensure_ascii=False).encode()
+    headers = {k: v for k, v in response.headers.items() if k != "content-length"}
+    return Response(body, response.status_code, headers, background=response.background)
 
 
 async def _sync_forever(settings: Settings, database: Database) -> None:
@@ -299,7 +318,7 @@ async def _whatsapp_triage_forever(settings: Settings, database: Database) -> No
 async def _awake_forever(settings: Settings, app: FastAPI) -> None:
     """Com um agente trabalhando, o PC não dorme por falta de uso (Configurações › Geral)."""
     from gestao.api.delegation import runner_of_app
-    from gestao.services import keep_awake, preferences
+    from gestao.services import keep_awake
 
     while True:
         await asyncio.sleep(keep_awake.EVERY)

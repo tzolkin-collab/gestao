@@ -21,7 +21,7 @@
   <main class="widget-card" data-widget="hoje" data-today="{{ today.isoformat() }}">
     <header class="widget-head pywebview-drag-region">
       <div class="widget-day pywebview-drag-region">
-        <span class="widget-weekday pywebview-drag-region">{{ weekday ~ ("-feira" if today.weekday() < 5 else "") }}</span>
+        <span class="widget-weekday pywebview-drag-region">{{ weekday }}</span>
         <span class="widget-date pywebview-drag-region"><b class="pywebview-drag-region">{{ today.day }}</b> de {{ month_full }}</span>
       </div>
       <button type="button" class="widget-btn" data-open-app="/" title="Abrir o gestão" aria-label="Abrir o gestão">{{ lucide_svg("arrow-up-right") }}</button>

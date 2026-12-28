@@ -6,7 +6,7 @@
 
 Os dados são seus: um banco SQLite e uma pasta de notas em Markdown, na sua máquina. As IAs leem e gravam neles, e cada mudança fica no histórico com o nome de quem fez e um botão de desfazer.
 
-> **English:** an open, local-first workspace (tasks, projects, finances, Markdown notes) where the AI agents you already use can read and act on your data through MCP. Optional self-hosted server for the phone app. The interface is in Brazilian Portuguese. Install with the commands below. Licensed under AGPL-3.0.
+> **English:** read the [README in English](README.en.md). The app opens in English when your browser or Windows is not in Portuguese.
 
 ## O que ele faz
 
@@ -50,7 +50,7 @@ Depois abra `http://127.0.0.1:8400` no navegador. A janela própria, os widgets,
 
 ## Configurar
 
-O app funciona assim que abre. O resto você liga quando precisar, na tela **Integrações › Ver o que falta configurar**, que explica cada passo e guarda as chaves para você:
+O app funciona assim que abre, em português ou em inglês, conforme o idioma do seu Windows ou navegador (dá para trocar em **Configurações › Geral**). O resto você liga quando precisar, na tela **Integrações › Ver o que falta configurar**, que explica cada passo e guarda as chaves para você:
 
 ![Tela Configurar](docs/imagens/configurar.png)
 

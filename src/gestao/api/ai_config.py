@@ -12,6 +12,7 @@ from gestao.api.ai import _chat, _store, vault_of, workspace_of
 from gestao.api.ai_customize import _cached, _with_logo, logo_index
 from gestao.api.workbench import same_origin
 from gestao.db import get_session
+from gestao.i18n import Ui, marked
 from gestao.integrations import gemini
 from gestao.services import (
     agent_defaults,
@@ -119,7 +120,7 @@ def get_config(request: Request) -> dict[str, Any]:
             for key, options in claude_settings.ALLOWED.items()
         },
         "error": error,
-        "output_styles": claude_settings.output_styles(home),
+        "output_styles": marked(claude_settings.output_styles(home)),
         "personal": str(home / ".claude" / "CLAUDE.md"),
         "personal_gemini": str(home / ".gemini" / "GEMINI.md"),
         "settings_path": str(claude_settings.path_of(home)),
@@ -142,7 +143,7 @@ def get_permissions(request: Request) -> dict[str, Any]:
     """O modo global dos agentes (as Configurações) e as opções dele."""
     return {
         **agent_defaults.load(Path(request.app.state.settings.vault_dir)),
-        "modes": agent_defaults.MODES,
+        "modes": marked(agent_defaults.MODES),
     }
 
 
@@ -157,7 +158,7 @@ def put_permissions(request: Request, data: Payload) -> dict[str, Any]:
         )
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
-    return {**saved, "modes": agent_defaults.MODES}
+    return {**saved, "modes": marked(agent_defaults.MODES)}
 
 
 @router.get("/ai/config/settings-json")
@@ -196,7 +197,7 @@ def ensure_personal(data: Payload) -> dict[str, str]:
 @router.get("/ai/models")
 def list_models(request: Request) -> dict[str, Any]:
     available = agents.build_agents(request.app.state.settings)
-    found: dict[str, Any] = {"claude": agents.CLAUDE_MODELS, "antigravity": {"": "Padrão"}}
+    found: dict[str, Any] = {"claude": agents.CLAUDE_MODELS, "antigravity": {"": Ui("Padrão")}}
     found["checking"] = False  # a tela pergunta de novo enquanto o CLI responde
     if available["antigravity"].available:
         found["antigravity"], found["checking"] = plugins.peek_models(available["antigravity"])

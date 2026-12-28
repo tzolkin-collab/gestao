@@ -17,6 +17,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 from sqlalchemy.orm import Session
 
+from gestao import i18n
 from gestao.db import get_session
 from gestao.domain.auto_icons import auto_icon
 from gestao.domain.collections import (
@@ -31,6 +32,7 @@ from gestao.domain.collections import (
 from gestao.domain.formats import format_brl, format_date
 from gestao.domain.packages import TYPES
 from gestao.domain.properties import Cell, read_cell
+from gestao.i18n import Ui, current, t, ui
 from gestao.integrations import build_connectors, build_google, gemini, wake
 from gestao.integrations.base import last_run
 from gestao.models.project import family_ids
@@ -92,9 +94,22 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 _STATIC = Path(__file__).parent / "static"
 
 
-def _asset_version() -> int:
-    """Carimbo dos arquivos estáticos; entra no endereço deles (ver `app.py`)."""
-    return max(f.stat().st_mtime_ns for f in _STATIC.rglob("*") if f.is_file())
+def _asset_version() -> str:
+    """Carimbo dos arquivos estáticos e dos dicionários; entra no endereço deles (ver
+    `app.py`), com o idioma no fim quando não é o português: `123en`."""
+    files = [*_STATIC.rglob("*"), *i18n.dictionaries()]
+    stamp = max(f.stat().st_mtime_ns for f in files if f.is_file())
+    return str(stamp) if i18n.current() == "pt" else f"{stamp}{i18n.current()}"
+
+
+def translated_script(name: str, language: str | None) -> Response | None:
+    """O módulo com os textos no idioma do endereço (`/static/v123en/js/app.js`)."""
+    if language not in i18n.LANGUAGES or language == "pt":
+        return None
+    file = (_STATIC / name).resolve()
+    if file.suffix != ".js" or file.parent != (_STATIC / "js").resolve() or not file.is_file():
+        return None
+    return Response(i18n.script(file, language), media_type="text/javascript")
 
 
 _CSS_IMPORT = re.compile(r'^@import\s+"([\w.-]+\.css)";[ \t]*$', re.M)
@@ -249,6 +264,16 @@ templates.env.globals.update(
     brand_logo=brand_logo,
     record_icon=record_icon,
 )
+# Para um rótulo no meio de uma frase: "Uma conta" vira "uma conta", e "API" segue "API".
+templates.env.filters["uncapitalize"] = lambda text: f"{text[:1].lower()}{text[1:]}"
+
+
+@cache
+def _templates_in(language: str) -> Jinja2Templates:
+    if language == "pt":
+        return templates
+    folder = Path(__file__).parent / "templates"
+    return Jinja2Templates(env=i18n.environment(folder, language, templates.env))
 
 
 def render(request: Request, template: str, **context: Any) -> HTMLResponse:
@@ -256,7 +281,7 @@ def render(request: Request, template: str, **context: Any) -> HTMLResponse:
     context["workspace"] = context["brand"].name
     logos.warm(request.app.state.settings.media_dir / "logos" / "svgl.json")
     _media["dir"] = request.app.state.settings.media_dir
-    return templates.TemplateResponse(request, template, context)
+    return _templates_in(i18n.current()).TemplateResponse(request, template, context)
 
 
 def _collection(slug: str) -> Collection:
@@ -267,8 +292,8 @@ def _collection(slug: str) -> Collection:
 
 def _greeting(now: datetime) -> str:
     if now.hour < 12:
-        return "Bom dia"
-    return "Boa tarde" if now.hour < 18 else "Boa noite"
+        return t("Bom dia")
+    return t("Boa tarde" if now.hour < 18 else "Boa noite")
 
 
 @router.get("/marca/logo")
@@ -327,17 +352,23 @@ def home(request: Request, session: SessionDep) -> HTMLResponse:
     )
 
 
-_WEEKDAYS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
-_MONTHS_FULL = (
+_WEEKDAYS = ui(("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"))
+_MONTHS_FULL = ui((
     "janeiro", "fevereiro", "março", "abril", "maio", "junho",
     "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-)  # fmt: skip
+))  # fmt: skip
+
+
+def weekday_full(day: date) -> str:
+    """ "segunda-feira" em português; nos outros idiomas o nome do dia já é completo."""
+    name = _WEEKDAYS[day.weekday()]
+    return t(name) if current() != "pt" or day.weekday() > 4 else f"{name}-feira"
 
 
 def _day_label(day: date, today: date) -> str:
     if day == today + timedelta(days=1):
-        return "Amanhã"
-    return f"{_WEEKDAYS[day.weekday()]}, {day.day}"
+        return Ui("Amanhã")
+    return f"{t(_WEEKDAYS[day.weekday()])}, {day.day}"
 
 
 @router.get("/widgets/hoje")
@@ -357,7 +388,7 @@ def widget_today(request: Request, session: SessionDep, parte: str = "") -> HTML
         request,
         template,
         today=today,
-        weekday=_WEEKDAYS[today.weekday()],
+        weekday=weekday_full(today),
         month_full=_MONTHS_FULL[today.month - 1],
         now=datetime.now().strftime("%H:%M"),
         agenda=agenda,
@@ -426,9 +457,9 @@ def widget_backdrop_image(index: int) -> Response:
 def _period(today: date, key: str) -> tuple[dict[str, str], str, int, date | None]:
     """Opções de período e a janela (meses, mês final) da opção escolhida."""
     periods = {
-        "3": "3 meses",
-        "6": "6 meses",
-        "12": "12 meses",
+        "3": t("3 meses"),
+        "6": t("6 meses"),
+        "12": t("12 meses"),
         "ano": str(today.year),
         "anterior": str(today.year - 1),
     }
@@ -532,7 +563,7 @@ def calendar_page(
     )
 
 
-_SPANS = {"7": "7 dias", "14": "14 dias", "30": "30 dias", "90": "90 dias"}
+_SPANS = ui({"7": "7 dias", "14": "14 dias", "30": "30 dias", "90": "90 dias"})
 
 
 @router.get("/pc")
@@ -620,13 +651,15 @@ def drive_page(
         tipo=tipo,
         visao=visao,
         trail=trail,
-        kinds={
-            "": "Tudo",
-            "imagens": "Imagens",
-            "videos": "Vídeos",
-            "documentos": "Documentos",
-            "pastas": "Pastas",
-        },
+        kinds=ui(
+            {
+                "": "Tudo",
+                "imagens": "Imagens",
+                "videos": "Vídeos",
+                "documentos": "Documentos",
+                "pastas": "Pastas",
+            }
+        ),
     )
     if visao:
         response.set_cookie("drive_visao", visao, max_age=31536000, samesite="lax")
@@ -704,11 +737,13 @@ def communications_page(request: Request, conta: str = "") -> HTMLResponse:
 
 
 # As abas de Integrações: o endereço (?aba=), o nome e o ícone.
-INTEGRATION_TABS = {
-    "apis": ("APIs", "plug"),
-    "ia": ("Inteligência artificial", "sparkles"),
-    "ambientes": ("Ambientes", "monitor-smartphone"),
-}
+INTEGRATION_TABS = ui(
+    {
+        "apis": ("APIs", "plug"),
+        "ia": ("Inteligência artificial", "sparkles"),
+        "ambientes": ("Ambientes", "monitor-smartphone"),
+    }
+)
 
 
 def integration_mark(brand: str, symbol: str) -> Markup:
@@ -716,10 +751,12 @@ def integration_mark(brand: str, symbol: str) -> Markup:
     return glyph(brand_logo(brand) or symbol)
 
 
-_AGENT_NOTES = {
-    "claude": "Usa a sua assinatura do Claude, pelo Claude Code instalado no PC.",
-    "antigravity": "Usa a sua conta do Google, pelo Antigravity instalado no PC.",
-}
+_AGENT_NOTES = ui(
+    {
+        "claude": "Usa a sua assinatura do Claude, pelo Claude Code instalado no PC.",
+        "antigravity": "Usa a sua conta do Google, pelo Antigravity instalado no PC.",
+    }
+)
 
 
 @router.get("/configurar")
@@ -1027,9 +1064,9 @@ def peek(request: Request, slug: str, record_id: str, session: SessionDep) -> HT
         if collection is CONTACTS and record.project_ids:
             defaults["project_ids"] = list(record.project_ids)
         show, label = {
-            "projetos": (("status", "total_contract_cents"), "Subprojetos"),
-            "tarefas": (("status", "due_on"), "Subtarefas"),
-            "contatos": (("role", "email"), "Subcontatos"),
+            "projetos": (("status", "total_contract_cents"), Ui("Subprojetos")),
+            "tarefas": (("status", "due_on"), Ui("Subtarefas")),
+            "contatos": (("role", "email"), Ui("Subcontatos")),
         }[collection.slug]
         related.append(
             {
@@ -1064,7 +1101,7 @@ def peek(request: Request, slug: str, record_id: str, session: SessionDep) -> HT
                 "collection": MEETINGS,
                 "rows": [to_row(MEETINGS, m) for m in meetings],
                 "show": ("day", "recording_url"),
-                "label": "Reuniões e chamadas",
+                "label": Ui("Reuniões e chamadas"),
                 "defaults": {"attendees": record.name, "project_id": record.project_ids[0]}
                 if record.project_ids
                 else {"attendees": record.name},
@@ -1189,7 +1226,7 @@ def panel_calendar(
         agenda=[
             (
                 day,
-                "Hoje" if day == today else _day_label(day, today),
+                Ui("Hoje") if day == today else _day_label(day, today),
                 sorted(items, key=lambda i: (bool(i.start), i.start)),
             )
             for day, items in ahead.items()

@@ -13,6 +13,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from gestao.i18n import Ui
+
 _FRESH = 5.0  # segundos sem notícia do app até a página dizer que ele está fechado
 
 
@@ -23,6 +25,10 @@ class Module:
     icon: str
     about: str
     group: str
+
+    def __post_init__(self) -> None:
+        for name in ("label", "about", "group"):
+            object.__setattr__(self, name, Ui(getattr(self, name)))
 
 
 MODULES = {

@@ -15,7 +15,7 @@
         <span class="agenda-title">{{ t }}</span>
         {%- set late = t.due_on and t.due_on < today %}
         {%- set when = "" if not t.due_on or t.due_on == today else t.due_on.strftime("%d/%m") %}
-        {%- set bits = [t.due_time, "prioridade " ~ (t.priority | replace("media", "média")) if t.priority in ("alta", "urgente"), t.project.name if t.project and not scoped, "em " ~ t.parent if t.parent] | select | list %}
+        {%- set bits = [t.due_time, ("prioridade alta" if t.priority == "alta" else "prioridade urgente") if t.priority in ("alta", "urgente"), t.project.name if t.project and not scoped, "em " ~ t.parent if t.parent] | select | list %}
         {%- if when or bits %}
         <span class="agenda-meta">{% if when %}<span class="{{ 'late' if late }}">{{ when }}</span>{% endif %}{% for bit in bits %}{% if when or not loop.first %} · {% endif %}{{ bit }}{% endfor %}</span>
         {%- endif %}

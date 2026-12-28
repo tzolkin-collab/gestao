@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from gestao.i18n import Ui, ui
 from gestao.models import Task
 
 _DONE = "concluida"
@@ -90,9 +91,9 @@ def open_groups(
         query = query.where(Task.project_id.in_(project_ids))
     week = today + timedelta(days=7)
     groups: dict[str, list[Task]] = {
-        name: [] for name in ("Atrasadas", "Hoje", "Próximos 7 dias", "Mais para a frente")
+        name: [] for name in ui(("Atrasadas", "Hoje", "Próximos 7 dias", "Mais para a frente"))
     }
-    groups["Sem prazo"] = []
+    groups[Ui("Sem prazo")] = []
     found = sorted(
         session.scalars(query).unique(),
         key=lambda t: (

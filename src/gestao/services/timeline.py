@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 from gestao.domain.collections import COLLECTIONS
 from gestao.domain.formats import format_brl, format_date
 from gestao.domain.properties import Kind
+from gestao.i18n import current, original, shown, t, ui
 from gestao.models import Change, Meeting, Project, Task
 from gestao.models.project import family_ids
 from gestao.services import project_base, project_kb, record_pages
@@ -39,7 +40,7 @@ from gestao.services.vault import Vault
 
 _STATE = ".gestao/linha-do-tempo.json"
 DIARY = "Diário"
-_WEEKDAYS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+_WEEKDAYS = ui(("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"))
 _OPS = {
     "create": "criado",
     "update": "atualizado",
@@ -54,9 +55,9 @@ def author_label(author: str | None) -> str:
     if not author:
         return ""
     if author.startswith("conector-"):  # o Duet ou o claude.ai, pela nuvem
-        return f"{author.removeprefix('conector-').capitalize()} (conector)"
+        return f"{author.removeprefix('conector-').capitalize()} ({t('conector')})"
     if author.startswith("pacote-"):  # a tela de um pacote do Marketplace
-        return f"{author.removeprefix('pacote-').capitalize()} (pacote)"
+        return f"{author.removeprefix('pacote-').capitalize()} ({t('pacote')})"
     return _AUTHORS.get(author, author.capitalize())
 
 
@@ -86,22 +87,23 @@ class Event:
     @property
     def kind(self) -> str:
         if self.collection == "sessao":
-            return "SESSÃO"
-        return COLLECTIONS[self.collection].singular.upper()
+            return t("SESSÃO")
+        return shown(COLLECTIONS[self.collection].singular).upper()
 
     def outcome(self) -> str:
         if self.collection == "sessao":
             return f"{self.title} ({_duration(self.minutes)})"
         if self.count > 1:
-            label = COLLECTIONS[self.collection].label.lower()
-            return f"{self.count} {label} {_OPS.get(self.op, self.op)}s"
+            label = shown(COLLECTIONS[self.collection].label).lower()
+            done = _OPS.get(self.op, self.op)
+            return f"{self.count} {label} {t(done) if current() != 'pt' else done + 's'}"
         status = next((c for c in self.changes if c[0] == "Status"), None)
         if status and self.op != "delete":  # criado e concluído no mesmo dia também
-            suffix = " (criado)" if self.op == "create" else ""
+            suffix = f" ({t('criado')})" if self.op == "create" else ""
             return f"{self.title} → {status[2]}{suffix}"
         if self.op == "update" and self.changes:  # sem campo listado ficava "título ()"
             return f"{self.title} ({', '.join(c[0] for c in self.changes[:3])})"
-        return f"{self.title} ({_OPS.get(self.op, self.op)})"
+        return f"{self.title} ({t(_OPS.get(self.op, self.op))})"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -166,7 +168,7 @@ def _show(session: Session, prop, value: Any) -> str:
         case Kind.RELATION:
             target = COLLECTIONS.get(prop.target or "")
             record = session.get(target.model, value) if target else None
-            return str(record) if record is not None else "outro registro"
+            return str(record) if record is not None else t("outro registro")
         case Kind.RELATIONS:
             # Vários registros ligados (os projetos de um contato): os nomes, não os ids.
             target = COLLECTIONS.get(prop.target or "")
@@ -177,16 +179,16 @@ def _show(session: Session, prop, value: Any) -> str:
                 if record is not None
             ]
             if not names:
-                return "outro registro"
-            extra = f" e mais {len(names) - 3}" if len(names) > 3 else ""
+                return t("outro registro")
+            extra = t(" e mais {n}", n=len(names) - 3) if len(names) > 3 else ""
             return ", ".join(names[:3]) + extra
         case Kind.LONG_TEXT:
-            return "texto novo"
+            return t("texto novo")
     text = " ".join(str(value).split())
     if text.startswith(("http://", "https://")):
         # Um endereço inteiro (a transcrição no Google Docs) ocupava três linhas do item.
         host = urlsplit(text).netloc.removeprefix("www.")
-        return f"link de {host}" if host else "link"
+        return t("link de {site}", site=host) if host else "link"
     return text if len(text) <= 60 else text[:57] + "…"
 
 
@@ -198,13 +200,13 @@ def _diff(session: Session, slug: str, before: dict, after: dict) -> list[tuple[
         old, new = before.get(prop.name), after.get(prop.name)
         if old == new or (old in (None, "", []) and new in (None, "", [])):
             continue
-        out.append((prop.label, _show(session, prop, old), _show(session, prop, new)))
+        out.append((shown(prop.label), _show(session, prop, old), _show(session, prop, new)))
     return out
 
 
 def _title(slug: str, payload: dict) -> str:
     collection = COLLECTIONS[slug]
-    return str(payload.get(collection.title.name) or "").strip() or "Sem título"
+    return str(payload.get(collection.title.name) or "").strip() or t("Sem título")
 
 
 def _project_of(slug: str, payload: dict) -> str | None:
@@ -432,6 +434,7 @@ def _append(vault: Vault, path: str, head: str, blocks: list[list[str]]) -> None
         file.write(joiner + text + "\n")
 
 
+@original()
 def sync(session: Session, vault: Vault, today: date | None = None) -> dict[str, int]:
     """Escreve no diário e nos logs dos projetos o que ainda não foi escrito, e refaz o
     `tracking.canvas` e o `index.md` de cada projeto. Pode rodar quantas vezes quiser."""

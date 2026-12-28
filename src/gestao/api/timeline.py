@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from gestao.db import get_session
+from gestao.i18n import original
 from gestao.models import Project
 from gestao.services import record_pages, timeline, writes
 from gestao.services.vault import Vault
@@ -39,6 +40,7 @@ def undo_change(request: Request, session: SessionDep, seq: int) -> dict:
 
 
 @router.post("/timeline/canvas")
+@original()
 def save_canvas(
     request: Request, session: SessionDep, payload: Annotated[dict[str, Any], Body()]
 ) -> dict:

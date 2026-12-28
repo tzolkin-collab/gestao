@@ -29,6 +29,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
+from gestao.i18n import Ui
 from gestao.models import Credential
 from gestao.services import agent_engines as engines
 from gestao.services import ai_sheet
@@ -50,6 +51,9 @@ class Service:
     form: str = "openai"  # openai | anthropic
     keys: str = ""  # página onde se cria a chave
     example: str = ""  # nome de modelo, só como exemplo no campo
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "label", Ui(self.label))
 
 
 SERVICES = {

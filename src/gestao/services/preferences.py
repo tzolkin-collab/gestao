@@ -14,6 +14,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
+from gestao.i18n import LANGUAGES
 from gestao.services.agent_engines import _MODEL, CLAUDE_MODELS, EFFORTS
 
 FILE = "preferencias.json"
@@ -21,6 +22,7 @@ _LOCK = threading.Lock()
 
 # Chave: valor de fábrica. Os de fábrica são o que o app já fazia.
 DEFAULTS: dict[str, Any] = {
+    "idioma": "",  # vazio: o do Windows ou do navegador (ver `i18n.choose`)
     "enviar": "enter",
     "capacidade": "",
     "modelo_claude": "",
@@ -32,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "fixadas": [],  # conversas presas no topo da lista, na ordem em que foram fixadas
 }
 CHOICES: dict[str, dict[Any, str]] = {
+    "idioma": {"": "Automático", **LANGUAGES},
     "enviar": {"enter": "Enter", "ctrl": "Ctrl + Enter"},
     "capacidade": {"": "A última que usei", **{k: v for k, v in EFFORTS.items() if k}},
     "modelo_claude": {"": "O último que usei", **{k: v for k, v in CLAUDE_MODELS.items() if k}},

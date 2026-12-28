@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from gestao.domain.collections import COLLECTIONS, Collection
 from gestao.domain.properties import Kind, read_cell
+from gestao.i18n import original
 from gestao.models import Record
 from gestao.services import project_base
 from gestao.services.vault import Vault, VaultError
@@ -259,6 +260,7 @@ def _home(session: Session, vault: Vault, slug: str, record: Record, index) -> s
     return FOLDERS[slug]
 
 
+@original()
 def ensure_page(
     session: Session,
     vault: Vault,
@@ -478,6 +480,7 @@ def ensure_all(session: Session, vault: Vault) -> int:
     return len(index) - before
 
 
+@original()
 def move_notes(session: Session, vault: Vault, service) -> int:
     """Passa o campo Anotações de cada registro para a página dele (que passa a ser o
     lugar do texto) e esvazia o campo pela RecordService, que registra a mudança."""

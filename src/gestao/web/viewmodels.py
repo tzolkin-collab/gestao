@@ -10,17 +10,20 @@ from gestao.domain.collections import Collection, View, get_collection
 from gestao.domain.formats import format_brl
 from gestao.domain.periods import PERIODS, bounds
 from gestao.domain.properties import Cell, Kind, Option, Property, read_cell
+from gestao.i18n import Ui, shown, t, ui
 from gestao.models import Record
 from gestao.services.records import EMPTY, RecordService
 
 _CARD_PROPERTIES = 4
 
 # Como os sub-itens aparecem na tabela, como no Notion.
-NESTS = {
-    "aninhados": "Aninhados",
-    "lista": "Lista corrida",
-    "principais": "Só os principais",
-}
+NESTS = ui(
+    {
+        "aninhados": "Aninhados",
+        "lista": "Lista corrida",
+        "principais": "Só os principais",
+    }
+)
 
 
 @dataclass(slots=True)
@@ -339,11 +342,11 @@ def _by_deadline(name: str, rows: list[Row], defaults: dict, today: date) -> lis
     week = today + timedelta(days=7)
     with_date = lambda day: {**defaults, name: day.isoformat()}  # noqa: E731
     groups = {
-        "late": Group(None, "Atrasadas", defaults=with_date(today)),
-        "today": Group(None, "Hoje", defaults=with_date(today)),
-        "week": Group(None, "Próximos 7 dias", defaults=with_date(today + timedelta(days=1))),
-        "later": Group(None, "Depois", defaults=with_date(week + timedelta(days=1))),
-        "none": Group(None, "Sem prazo", defaults=dict(defaults)),
+        "late": Group(None, Ui("Atrasadas"), defaults=with_date(today)),
+        "today": Group(None, Ui("Hoje"), defaults=with_date(today)),
+        "week": Group(None, Ui("Próximos 7 dias"), defaults=with_date(today + timedelta(days=1))),
+        "later": Group(None, Ui("Depois"), defaults=with_date(week + timedelta(days=1))),
+        "none": Group(None, Ui("Sem prazo"), defaults=dict(defaults)),
     }
     for row in rows:
         due = getattr(row.record, name)
@@ -367,7 +370,7 @@ def _group(collection: Collection, view: View, rows: list[Row], defaults: dict) 
         for option in prop.choices
         if not option.archived
     }
-    unset = Group(None, f"Sem {prop.label.lower()}", defaults=defaults)
+    unset = Group(None, t("Sem {campo}", campo=shown(prop.label).lower()), defaults=defaults)
     for row in rows:
         groups.get(row.cells[prop.name].raw, unset).rows.append(row)
     return [*groups.values(), *([unset] if unset.rows or not prop.required else [])]
