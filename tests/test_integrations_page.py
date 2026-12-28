@@ -81,3 +81,11 @@ def test_agents_say_if_they_are_installed(client):
     page = _tab(client, "ia")
     assert "Claude Code" in page and "Antigravity" in page
     assert "Não encontrado" in page
+
+
+def test_guides_open_in_the_language_of_the_screen(with_cloud):
+    page = _tab(with_cloud, "ambientes")
+    assert "docs/widgets.md" in page and "docs/alexa.md" in page
+    english = {"accept-language": "en-US"}
+    page = with_cloud.get("/integracoes?aba=ambientes", headers=english).text
+    assert "docs/widgets.en.md" in page and "docs/alexa.en.md" in page
