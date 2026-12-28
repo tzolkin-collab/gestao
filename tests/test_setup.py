@@ -61,6 +61,12 @@ def test_the_server_command_carries_only_the_public_code(client):
     assert token and token not in command
     assert re.search(r"\./instalar\.sh gestao\.exemplo\.com [0-9a-f]{64}$", command)
     assert ask("gestao.exemplo.com").json()["command"] == command  # o PC não troca de código
+    english = client.post(
+        "/api/setup/nuvem/comando",
+        json={"dominio": "gestao.exemplo.com"},
+        headers={**SCREEN, "accept-language": "en-US"},
+    ).json()["command"]
+    assert english == command.replace("./instalar.sh", "IDIOMA=en ./instalar.sh")
     for wrong in ("", "exemplo", "a.com; rm -rf /", "a.com$(x)", "-x.com"):
         assert ask(wrong).status_code == 422
 

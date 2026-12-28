@@ -81,10 +81,18 @@ def test_a_package_waits_for_the_person_and_then_joins_the_menu(client):
 def test_an_agent_cannot_install(client):
     for path in ("", "/conteudo/install", "/conteudo/remove", "/conteudo/discard"):
         assert client.post(f"/api/packages{path}", json=VIAGENS).status_code == 403
+
+
+def test_the_paired_phone_installs_but_does_not_send_files(client):
     phone = dict(owner_gate.mark_headers())
-    assert client.post("/api/packages/conteudo/install", headers=phone).status_code == 403
-    assert not _allowed_remote_path("/api/packages/conteudo/install")
-    assert "data-package-do" not in client.get("/marketplace", headers=phone).text
+    page = client.get("/marketplace", headers=phone).text
+    assert 'data-package-do="install"' in page and "/marketplace/importar" not in page
+    for path, body in (("install", None), ("switch", {"on": False}), ("remove", None)):
+        assert _allowed_remote_path(f"/api/packages/conteudo/{path}")
+        said = client.post(f"/api/packages/conteudo/{path}", json=body, headers=phone)
+        assert said.status_code == 200, said.text
+    for path in ("", "/importar", "/perfil", "/conteudo.json", "/a/../importar", "/a/b/install"):
+        assert not _allowed_remote_path(f"/api/packages{path}")
 
 
 def test_records_keep_every_kind_of_field(trips):
@@ -441,7 +449,7 @@ def test_the_person_reads_the_access_before_installing(panel):
 def test_a_page_is_used_from_the_phone_but_installed_on_the_pc():
     assert _allowed_remote_path("/pagina/foco/tela")
     assert _allowed_remote_path("/api/telas/foco")
-    assert not _allowed_remote_path("/api/packages/foco/install")
+    assert not _allowed_remote_path("/api/packages/importar")
 
 
 @pytest.mark.parametrize(

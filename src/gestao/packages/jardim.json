@@ -2,10 +2,10 @@
  "pacote": 1,
  "chave": "jardim",
  "nome": "Jardim",
- "versao": "1.0",
+ "versao": "1.1",
  "icone": "flower-2",
  "autor": "Tzolkin",
- "descricao": "Cada tarefa que você conclui vira uma planta. Passe o mouse para lembrar qual foi.",
+ "descricao": "Cada tarefa que você conclui vira uma planta. Toque numa delas para lembrar qual foi.",
  "pagina": {
   "nome": "Jardim",
   "icone": "flower-2",

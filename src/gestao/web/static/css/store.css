@@ -63,7 +63,7 @@
 .store-app aside > h2 + p { color: var(--text-2); line-height: 1.5; }
 .store-app aside h3 { margin: 24px 0 8px; color: var(--text-2); font-size: 13px; font-weight: 500; }
 .store-acts { display: grid; gap: 8px; margin: 18px 0 4px; }
-.store-acts > :is(.btn, .btn-primary) { justify-content: center; min-height: 38px; }
+.store-acts > :is(.btn, .btn-primary) { display: flex; align-items: center; justify-content: center; min-height: 38px; }
 .store-facts, .store-more { margin: 0; padding: 0; list-style: none; }
 .store-facts li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .store-facts .icon { flex: none; width: 15px; height: 15px; color: var(--text-2); }
@@ -102,9 +102,23 @@
   .store-grid.mosaic .big .store-cover { flex: none; aspect-ratio: 16 / 10; }
   .page-tabs a { padding-block: 12px; }
   .store-app { width: 100vw; height: 100dvh; border-radius: 0; }
-  .store-app[open] { display: block; overflow-y: auto; }
-  .store-stage { height: 64dvh; border: 0; border-bottom: 1px solid var(--line); }
-  .store-stage > p { padding: calc(14px + env(safe-area-inset-top)) 60px 12px 16px; }
-  .store-app aside { position: static; padding: 18px 16px calc(28px + env(safe-area-inset-bottom)); overflow: visible; }
+  /* Como numa loja de celular: o nome e o Instalar primeiro, a tela para experimentar depois. */
+  .store-app[open] { display: flex; flex-direction: column; padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  .store-app aside { display: contents; }
+  .store-app aside > * { flex: none; order: 2; }
+  .store-app aside > :is(.store-by, h2, h2 + p, .store-acts) { order: 0; }
+  .store-app aside h2 { margin-top: 16px; font-size: 27px; }
+  .store-acts > :is(.btn, .btn-primary) { height: auto; min-height: 46px; border-radius: 12px; font-size: 16px; }
+  .store-stage { flex: none; order: 1; height: min(560px, 66dvh); margin-top: 18px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 18px; }
+  .store-stage:has(> .store-cover) { height: auto; }
+  .store-stage > .store-cover { height: auto; aspect-ratio: 16 / 10; }
+  .store-stage > p { padding: 10px 14px; }
+  .store .rows li.package { flex-wrap: nowrap; align-items: center; gap: 14px; padding: 14px 0; }
+  .store .package > .store-thumb { width: 84px; }
+  .store .package > div { flex: 1 1 0; }
+  .store .package > div > :is(.row-title, .row-meta) { padding-right: 0; }
+  .store .package .row-meta { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .store .package .text-btn { margin-left: 0; padding-left: 0; }
+  .store .package > .switch { position: relative; top: auto; right: auto; align-self: center; }
   .store-close { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 8px; z-index: 1; background: var(--bg); }
 }

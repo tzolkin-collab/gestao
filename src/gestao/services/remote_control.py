@@ -11,6 +11,7 @@ import gzip
 import json
 import posixpath
 import queue
+import re
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -69,6 +70,10 @@ _LOCAL_ONLY = (
     "/redoc",
 )
 
+# Do Marketplace, o celular pareado instala, liga, descarta e remove. Mandar arquivo e mudar o
+# perfil de quem cria continuam só no PC.
+_STORE = re.compile(r"/api/packages/[a-z0-9-]+/(install|switch|discard|remove)")
+
 
 def _allowed_remote_path(path: str) -> bool:
     """Confere se o caminho pode passar pelo túnel da nuvem (já descontando query e `..`)."""
@@ -77,6 +82,8 @@ def _allowed_remote_path(path: str) -> bool:
     normalized = posixpath.normpath(decoded)
     if not normalized.startswith("/"):
         return False
+    if _STORE.fullmatch(normalized):
+        return True
     lower = normalized.lower()
     return not any(lower == prefix or lower.startswith(prefix + "/") for prefix in _LOCAL_ONLY)
 

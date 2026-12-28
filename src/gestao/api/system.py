@@ -184,6 +184,33 @@ def save_wake_key(body: WakeKeyIn, request: Request) -> dict[str, str]:
     return {"message": "Guardado na nuvem, cifrado. Agora toque em Testar."}
 
 
+class SkillIn(BaseModel):
+    client_id: str = Field(min_length=8, max_length=200)
+    client_secret: str = Field(min_length=8, max_length=500)
+    mac: str = Field(min_length=12, max_length=20)
+    name: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/integrations/wake/skill")
+def save_skill(body: SkillIn, request: Request) -> dict[str, str]:
+    """A skill da própria pessoa. O código volta uma vez só, para ela colar no Lambda."""
+    skill = {key: value.strip() for key, value in body.model_dump().items()}
+    try:
+        code = _cloud(request).alexa_save(skill)["code"]
+    except RemoteError as error:
+        raise HTTPException(422, str(error)) from error
+    return {"message": "Guardado na nuvem, cifrado. Agora cole o código no Lambda.", "code": code}
+
+
+@router.post("/integrations/wake/skill/forget")
+def forget_skill(request: Request) -> dict[str, str]:
+    try:
+        _cloud(request).alexa_forget()
+    except RemoteError as error:
+        raise HTTPException(502, str(error)) from error
+    return {"message": "Skill apagada da nuvem. Apague também no console da Amazon."}
+
+
 @router.post("/integrations/wake/test")
 def test_wake(request: Request) -> dict[str, bool | str]:
     """Com o PC ligado, prova o caminho até a Alexa: a rotina tem que rodar."""

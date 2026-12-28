@@ -332,8 +332,29 @@
           <p class="row-title">Ligar o PC <span class="tag tag-gray" data-wake-tag>Conferindo</span></p>
           <p class="row-meta">Com o PC desligado, o celular mostra o botão "Ligar o PC". Quem manda o sinal é a sua Alexa, de dentro de casa.</p>
           <p class="row-meta" data-wake-line>Conferindo a nuvem…</p>
+          <details class="acc" data-acc data-skill-steps>
+            <summary>{{ icon("settings-2") }}<span>Com a sua própria skill</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <p class="row-meta">A Alexa fala direto com a sua nuvem, sem app de terceiros e sem limite por mês. Pede uma conta de desenvolvedor da Amazon e uma da AWS, as duas com plano grátis.</p>
+            <ol class="steps">
+              <li>Siga o <a class="link" href="{{ wake.guide_url() }}" target="_blank" rel="noopener">guia com cada tela da Amazon</a> até ter o Alexa Client Id e o Alexa Client Secret.</li>
+              <li>Preencha abaixo e toque em Gerar código.</li>
+              <li>Cole o código no Lambda e volte ao guia para ativar a skill e criar a rotina.</li>
+            </ol>
+            <form class="key-form" method="post" action="/api/integrations/wake/skill" data-skill-form>
+              <input class="key-input" type="text" name="name" autocomplete="off" value="Computador" aria-label="O nome que você diz à Alexa" required maxlength="60">
+              <input class="key-input" type="text" name="mac" autocomplete="off" spellcheck="false" placeholder="Endereço da placa de rede" aria-label="Endereço da placa de rede" required minlength="12">
+              <input class="key-input" type="text" name="client_id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Alexa Client Id" aria-label="Alexa Client Id" required minlength="8">
+              <input class="key-input" type="password" name="client_secret" autocomplete="off" spellcheck="false" placeholder="Alexa Client Secret" aria-label="Alexa Client Secret" required minlength="8">
+              <button type="submit" class="btn-primary">Gerar código</button>
+            </form>
+            <div data-skill-code hidden>
+              <p class="row-meta">O código leva uma chave só sua e aparece só agora. Gerar de novo desliga o anterior.</p>
+              <button type="button" class="btn" data-copy-text="">Copiar o código do Lambda</button>
+            </div>
+            <button type="button" class="text-btn danger" data-run="/api/integrations/wake/skill/forget" data-skill-on hidden>Apagar a skill</button>
+          </details>
           <details class="acc" data-acc data-wake-steps>
-            <summary>{{ icon("settings-2") }}<span>Configurar com a Alexa</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <summary>{{ icon("settings-2") }}<span>Com RemoteRelay e Voice Monkey</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
             <ol class="steps">
               <li>No <a class="link" href="{{ wake.RELAY_URL }}" target="_blank" rel="noopener">RemoteRelay</a>, crie a conta grátis e cadastre este PC com o nome <strong>Computador</strong> e o endereço <code data-wake-mac>…</code>.</li>
               <li>No app da Alexa, ative a skill <strong>RemoteRelay</strong>, entre na mesma conta e procure dispositivos. Desligue o PC e diga "Alexa, ligar Computador". Só siga se ele ligar.</li>
@@ -348,7 +369,7 @@
             </form>
           </details>
         </div>
-        <button type="button" class="text-btn danger" data-run="/api/integrations/wake/forget" data-wake-on hidden>Apagar</button>
+        <button type="button" class="text-btn danger" data-run="/api/integrations/wake/forget" data-monkey-on hidden>Apagar</button>
         <button type="button" class="btn" data-run="/api/integrations/wake/test" data-wake-on hidden>Testar</button>
       </li>
     </ul>
@@ -399,7 +420,7 @@
         <div>
           <p class="row-title">Widget na tela do iPhone</p>
           {% if remote %}
-          <p class="row-meta">Tarefas, reuniões e dinheiro do dia na tela inicial e na tela de bloqueio, pelo app Scriptable.</p>
+          <p class="row-meta">Tarefas, reuniões e dinheiro do dia na tela inicial e na tela de bloqueio, pelo app Scriptable. <a class="link" href="{{ wake.guide_url("widgets") }}" target="_blank" rel="noopener">Ver o manual com fotos</a></p>
           {% else %}
           <p class="row-meta">Tarefas, reuniões e dinheiro do dia na tela inicial, pelo app Scriptable. Para instalar, abra o Gestão no iPhone e entre em Integrações → Ambientes → Widget na tela do iPhone.</p>
           {% endif %}

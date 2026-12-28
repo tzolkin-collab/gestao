@@ -70,6 +70,27 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
+document.addEventListener("submit", async (event) => {
+  const form = event.target.closest("[data-skill-form]");
+  if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    const result = await api("POST", "/api/integrations/wake/skill", Object.fromEntries(new FormData(form)));
+    form.elements.client_secret.value = "";
+    const box = form.parentElement.querySelector("[data-skill-code]");
+    box.querySelector("[data-copy-text]").dataset.copyText = result.code;
+    box.hidden = false;
+    toast(result.message);
+    await showWake();
+  } catch (error) {
+    if (error instanceof TypeError) toast("O app não respondeu. Confira se ele está aberto e tente de novo.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 let wakeSaid = null;
 
 /** Pergunta à nuvem e à placa de rede; a página não espera por isso. */
@@ -96,11 +117,19 @@ function paintWake() {
   const asked = info.asked_at && new Date(info.asked_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
   find("tag").textContent = info.ready ? "Pronto" : info.reason ? "Sem resposta" : "Falta configurar";
   find("tag").className = `tag ${info.ready ? "tag-green" : info.reason ? "tag-gray" : "tag-yellow"}`;
-  find("line").textContent = info.ready
-    ? `Token terminado em ${info.ending}, gatilho ${info.trigger}.${asked ? ` Último pedido: ${asked}, por ${info.asked_by}.` : ""}`
-    : info.reason || "Falta ligar a Alexa. São cinco passos, uma vez só.";
+  const last = asked ? ` Último pedido: ${asked}, por ${info.asked_by}.` : "";
+  find("line").textContent = info.skill_linked
+    ? `Pela sua skill. Diga: Alexa, ligar ${info.skill_name}.`
+    : info.skill && !info.ready ? "Skill guardada. Falta ativar no app da Alexa."
+    : info.ready
+    ? `Token terminado em ${info.ending}, gatilho ${info.trigger}.${last}`
+    : info.reason || "Falta ligar a Alexa. Escolha um dos dois caminhos, uma vez só.";
   find("mac").textContent = info.mac || "não achei placa com cabo ligada";
   for (const button of wakeRow.querySelectorAll("[data-wake-on]")) button.hidden = !info.ready;
+  wakeRow.querySelector("[data-monkey-on]").hidden = !info.trigger;
+  wakeRow.querySelector("[data-skill-on]").hidden = !info.skill;
+  const { mac } = wakeRow.querySelector("[data-skill-form]").elements;
+  if (!mac.value && info.mac) mac.value = info.mac;
 }
 
 // Com um acordeão aberto a tela não se redesenha sozinha (live.js): fecharia no meio

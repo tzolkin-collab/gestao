@@ -24,7 +24,7 @@
 <div class="page narrow store"{% if aba == 'partes' and not on_phone %} data-modules{% endif %}>
   <header class="store-head">
     <h1 class="page-title">Marketplace</h1>
-    <div>{% if partners %}{{ partner_button(profile, signature, accepted) }}{% endif %}{% if not on_phone %}<button type="button" class="btn-primary" data-store-new>Criar app</button>{% endif %}</div>
+    <div>{% if partners %}{{ partner_button(profile, signature, accepted) }}{% endif %}<button type="button" class="btn-primary" data-store-new>Criar app</button></div>
   </header>
   <nav class="page-tabs" aria-label="Marketplace">
     {% for key, name in (("explorar", "Explorar"), ("instalados", "Instalados"), ("partes", "Partes do app")) %}
@@ -90,8 +90,7 @@
         <p class="row-meta">{{ p.spec.descricao }}</p>
         {% if p.on %}<p><a class="text-btn" href="{{ ('/pagina/' ~ p.key) if p.spec.pagina is defined else ('/c/' ~ p.spec.listas[0].chave) }}">Abrir</a></p>{% endif %}
       </div>
-      {% if on_phone %}<span class="tag {{ 'tag-green' if p.on else 'tag-gray' }}">{{ "Ligado" if p.on else "Desligado" }}</span>
-      {% else %}<label class="switch"><input type="checkbox" role="switch" data-package="{{ p.key }}" aria-labelledby="pacote-{{ p.key }}"{% if p.on %} checked{% endif %}><span></span></label>{% endif %}
+      <label class="switch"><input type="checkbox" role="switch" data-package="{{ p.key }}" aria-labelledby="pacote-{{ p.key }}"{% if p.on %} checked{% endif %}><span></span></label>
     </li>
     {% endfor %}
   </ul>
@@ -145,7 +144,6 @@
     <p>{{ s.descricao }}</p>
     <div class="store-acts">
       {% if p.on and not p.waiting %}<a class="btn-primary" href="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">Abrir</a>
-      {% elif on_phone %}<p class="note">Para instalar, abra esta página no PC.</p>
       {% elif p.waiting or not p.installed %}<button type="button" class="btn-primary" data-package-do="install" data-key="{{ p.key }}" data-goto="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">{{ "Atualizar" if p.installed else "Instalar" }}</button>
       {% else %}<p class="note">Está desligado. Ligue em <a href="/marketplace?aba=instalados">Instalados</a>.</p>{% endif %}
       {% if not site %}<a class="btn" href="/ia?escreva={{ ('Leia o pacote `' ~ p.key ~ '` com a ferramenta pacotes e crie a minha versão dele, com outra chave e outro nome. O que eu quero de diferente: ') | urlencode }}#nova">Criar sua versão</a>{% endif %}
@@ -166,13 +164,11 @@
     {% endfor %}
     {% if s.instrucoes %}<details class="fold"><summary>O que a IA vai seguir</summary><p class="row-meta">{{ s.instrucoes }}</p></details>{% endif %}
     {% endif %}
-    {% if not on_phone %}
     <div class="package-acts">
-      <a class="text-btn" href="/api/packages/{{ p.key }}.json" download="{{ p.key }}.json">{{ icon("download") }}Baixar</a>
+      {% if not on_phone %}<a class="text-btn" href="/api/packages/{{ p.key }}.json" download="{{ p.key }}.json">{{ icon("download") }}Baixar</a>{% endif %}
       {% if p.own_draft %}<button type="button" class="text-btn" data-package-do="discard" data-key="{{ p.key }}">{{ icon("close") }}Descartar proposta</button>{% endif %}
       {% if p.installed %}<button type="button" class="text-btn danger" data-package-do="remove" data-key="{{ p.key }}" data-sure="Remover {{ s.nome }}?{% if p.count %} {{ p.count }} {{ 'registro será apagado' if p.count == 1 else 'registros serão apagados' }}, sem volta.{% endif %}">{{ icon("trash") }}Remover</button>{% endif %}
     </div>
-    {% endif %}
     {% if not on_phone and not site %}
     <details class="fold store-export"><summary>Levar para o Claude</summary>
       <ol>
@@ -194,18 +190,16 @@
 </dialog>
 {% endfor %}
 
-{% if not on_phone %}
 <dialog class="store-new" data-store-create aria-labelledby="criar-app">
   <header><h2 id="criar-app">Criar app</h2><button type="button" class="icon-btn" data-store-close aria-label="Fechar">{{ icon("close") }}</button></header>
   <form action="/ia#nova" method="get">
     <label><span>Diga o que você quer e a IA monta</span><textarea name="escreva" rows="3" required>Monte um pacote do Marketplace, com tela própria e exemplos{% if signature %}, com {{ signature }} como autor{% endif %}, para eu </textarea></label>
     <button type="submit" class="btn-primary">Abrir no chat</button>
   </form>
-  <div class="store-bring">
+  {% if not on_phone %}<div class="store-bring">
     <h3>Trazer uma página pronta</h3>
     <p class="row-meta">Um artefato do Claude, uma página .html ou o .json de um pacote. Você experimenta antes de instalar.</p>
     <a class="btn" href="/marketplace/importar">{{ icon("upload") }}Trazer uma página</a>
-  </div>
+  </div>{% endif %}
 </dialog>
-{% endif %}
 {% endblock %}

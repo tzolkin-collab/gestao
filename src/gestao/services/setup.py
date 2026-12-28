@@ -24,7 +24,7 @@ from urllib.parse import urlsplit
 from pydantic import SecretStr
 
 from gestao.config import Settings
-from gestao.i18n import Ui, t, ui
+from gestao.i18n import Ui, current, t, ui
 from gestao.services import env_file
 
 READY, MISSING, WAITING = "pronto", "falta", "espera"
@@ -358,10 +358,11 @@ def server_command(settings: Settings, domain: str) -> str:
     domain = domain.strip().lower().removeprefix("https://").strip("/")
     if not _DOMAIN.fullmatch(domain):
         raise SetupError("Escreva só o domínio, como gestao.seusite.com.")
+    speaks = "IDIOMA=en " if current() == "en" else ""  # o instalador fala o idioma da tela
     folder = settings.server_source_url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git")
     return (
         f"test -d {folder} || git clone {settings.server_source_url}; cd {folder} && "
-        f"./instalar.sh {domain} {device_code(settings, create=True)}"
+        f"{speaks}./instalar.sh {domain} {device_code(settings, create=True)}"
     )
 
 

@@ -16,7 +16,32 @@
   .ganha .total { color: #3a6fc4; }
   .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
   .veredito { padding-top: 18px; border-top: 1px solid var(--line-strong); font-size: 16px; }
-  @media (max-width: 767px) { .nota5 button { width: 26px; min-height: 30px; } }
+  @media (max-width: 767px) {
+    /* Uma coluna: cada critério vira um bloco, com uma linha por opção. */
+    .folha { display: flex; flex-direction: column; }
+    .pergunta { margin-bottom: 12px; font-size: 25px !important; }
+    .veredito { order: 1; margin-bottom: 18px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--line-strong); }
+    .rola { order: 2; overflow: visible; }
+    .acoes { order: 3; }
+    table { display: flex; flex-direction: column; }
+    thead, tbody, tr { display: block; }
+    thead tr { display: grid; gap: 8px; }
+    th:nth-child(-n + 2), tfoot td:nth-child(2) { display: none; }
+    th { padding: 0; border: 0; }
+    th input { min-height: 42px !important; padding: 0 12px !important; font-size: 16px !important; border: 1px solid var(--line-strong) !important; text-align: left; }
+    tfoot { order: 1; }
+    tbody { order: 2; }
+    tfoot tr { display: flex; gap: 8px; margin-top: 18px; }
+    tfoot td:first-child { display: none; }
+    tfoot td { flex: 1; min-width: 0; padding: 12px; border-radius: 10px; background: var(--bg-hover); text-align: left; }
+    tfoot td::before { content: attr(data-de); display: block; overflow: hidden; margin-bottom: 6px; color: var(--text-2); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    tbody tr { padding: 18px 0 12px; border-bottom: 1px solid var(--line); }
+    tbody td { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 0; border: 0; text-align: left; }
+    tbody td:not(:first-child)::before { content: attr(data-de); min-width: 0; color: var(--text-2); overflow-wrap: anywhere; }
+    td input { font-size: 17px !important; }
+    .nota5 { flex: none; gap: 4px; }
+    .nota5 button { width: 34px; min-height: 34px; border-radius: 6px; }
+  }
 </style>
 <div class="folha">
   <input class="pergunta" id="pergunta" aria-label="O que você precisa decidir" maxlength="90">
@@ -53,8 +78,8 @@
     return i;
   }
   function linha(tag, celulas) {
-    const tr = novo("tr");
-    tr.append(...celulas.map((c) => { const td = novo(tag); td.append(c); return td; }));
+    const tr = novo("tr"), de = ["", "Importância", ...d.opcoes];
+    tr.append(...celulas.map((c, i) => { const td = novo(tag); td.dataset.de = de[i]; td.append(c); return td; }));
     return tr;
   }
   function desenhar() {

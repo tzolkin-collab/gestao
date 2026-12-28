@@ -1,5 +1,5 @@
 {
-  "pacote": 1, "chave": "decisao", "nome": "Decisão", "versao": "1.0", "icone": "scale", "autor": "Tzolkin",
+  "pacote": 1, "chave": "decisao", "nome": "Decisão", "versao": "1.1", "icone": "scale", "autor": "Tzolkin",
   "descricao": "Compare opções pelo que importa para você e veja qual vence. A decisão fica guardada neste aparelho.",
   "pagina": { "nome": "Decisão", "icone": "scale" }
 }

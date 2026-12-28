@@ -1,5 +1,5 @@
 {
-  "pacote": 1, "chave": "preco-certo", "nome": "Preço certo", "versao": "1.0", "icone": "calculator", "autor": "Tzolkin",
+  "pacote": 1, "chave": "preco-certo", "nome": "Preço certo", "versao": "1.1", "icone": "calculator", "autor": "Tzolkin",
   "descricao": "Mexa nas horas, nos gastos e no lucro e descubra o mínimo a cobrar por um trabalho.",
   "listas": [ { "chave": "precos", "nome": "Preços", "singular": "preço", "novo": "Novo preço", "icone": "calculator", "titulo": "Trabalho", "campos": [ { "nome": "Valor", "tipo": "dinheiro" }, { "nome": "Horas", "tipo": "numero" } ] } ],
   "pagina": { "nome": "Preço certo", "icone": "calculator" },

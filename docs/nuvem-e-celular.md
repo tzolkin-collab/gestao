@@ -1,5 +1,7 @@
 # Nuvem e celular
 
+[English](cloud-and-phone.en.md)
+
 Com um servidor seu, o gestão fica na tela de início do celular e os dados continuam à mão com o
 PC desligado. Reserve uns 20 minutos na primeira vez.
 
@@ -63,7 +65,7 @@ Na pasta `gestao-servidor` do servidor:
 | Desligar sem perder nada | `docker compose down` |
 
 Perdeu um celular? Num aparelho que continue conectado, com o PC desligado, abra o menu ›
-**Aparelhos conectados** e toque em **Desconectar** ao lado do que se perdeu.
+**Configurações** › **Aparelhos conectados** e toque em **Desconectar** ao lado do que se perdeu.
 
 ## Se algo não funcionar
 

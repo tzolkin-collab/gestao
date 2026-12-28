@@ -21,8 +21,15 @@
   @media (max-width: 767px) {
     .mesa { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .mesa h1 { display: none; }
-    .lado { order: -1; }
-    .conta { padding: 20px; }
+    /* O preço fica à vista enquanto o dedo mexe nos controles. */
+    .lado { display: contents; }
+    .conta { position: sticky; top: 0; z-index: 1; order: -1; margin: -12px -16px 0; padding: 16px 16px 14px; border-radius: 0 0 18px 18px; }
+    .conta .preco { font-size: 36px; }
+    .barra { height: 12px; margin: 14px 0 8px; }
+    .conta ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+    .conta li { min-height: 24px; gap: 7px; font-size: 13px; }
+    input[type="range"] { height: 32px; }
+    .guardar { margin-top: 0; }
   }
 </style>
 <div class="mesa">

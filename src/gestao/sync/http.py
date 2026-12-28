@@ -106,6 +106,13 @@ class HttpRemote:
     def wake_forget(self) -> dict[str, Any]:
         return self._json("POST", "/api/v1/pc/wake/key/forget", timeout=15)
 
+    def alexa_save(self, skill: dict[str, str]) -> dict[str, Any]:
+        """Guarda a skill própria da pessoa; volta o código do Lambda, já com a chave."""
+        return self._json("POST", "/api/v1/pc/alexa", body=skill, timeout=15)
+
+    def alexa_forget(self) -> dict[str, Any]:
+        return self._json("POST", "/api/v1/pc/alexa/forget", timeout=15)
+
     def wake(self) -> dict[str, Any]:
         """Dispara a rotina da Alexa, como o botão do celular."""
         return self._json("POST", "/api/v1/pc/wake", timeout=30)

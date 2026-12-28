@@ -14,9 +14,10 @@ from gestao.services import creator, owner_gate, package_page, packages, page_im
 
 def _on_screen(request: Request) -> None:
     # As instruções de um pacote vão para a IA: um agente propõe pela ferramenta dele, e
-    # instalar é só pela tela.
-    if request.method != "GET" and not owner_gate.from_screen(request.headers):
-        raise HTTPException(403, "Os pacotes só mudam pela tela do gestão, no PC.")
+    # instalar é só pela tela, no PC ou no celular pareado. Pelo túnel passam só instalar,
+    # ligar, descartar e remover (`remote_control._STORE`).
+    if request.method != "GET" and not owner_gate.trusted(request.headers):
+        raise HTTPException(403, "Os pacotes só mudam pela tela do gestão.")
 
 
 router = APIRouter(prefix="/packages", tags=["pacotes"], dependencies=[Depends(_on_screen)])

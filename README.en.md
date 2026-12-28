@@ -72,7 +72,10 @@ Prefer the terminal? `python -m gestao.verificar`, with the Python in the `.venv
 
 ## On the phone and in the cloud
 
-The server is a [separate repository](https://github.com/tzolkin-collab/gestao-servidor) and starts with one command, which the app writes for you. The [cloud and phone guide](docs/nuvem-e-celular.md) (in Portuguese) goes from the domain to the icon on your home screen.
+The server is a [separate repository](https://github.com/tzolkin-collab/gestao-servidor) and starts with one command, which the app writes for you. The [cloud and phone guide](docs/cloud-and-phone.en.md) goes from the domain to the icon on your home screen.
+
+- **[Widgets](docs/widgets.en.md):** Today, on the desktop, and the iPhone one, with pictures of each step.
+- **[Turn the PC on with Alexa](docs/alexa.en.md):** by voice or from the phone, with your own skill.
 
 ## Security and privacy
 
@@ -90,7 +93,7 @@ The server is a [separate repository](https://github.com/tzolkin-collab/gestao-s
 | "Falta o Python" (Python is missing) even though it is installed | Open another terminal. If it persists, reinstall with **Add python.exe to PATH** ticked |
 | The AI does not appear or does not answer | Sign in through its own program (`claude auth login`) and reopen the app |
 | Google stopped syncing | While your Google app is in testing, the authorisation expires in 7 days. Connect again or publish your app in Google Cloud |
-| The phone does not open the server | Run `docker compose logs --tail 40` on the server and see the [guide](docs/nuvem-e-celular.md#se-algo-não-funcionar) |
+| The phone does not open the server | Run `docker compose logs --tail 40` on the server and see the [guide](docs/cloud-and-phone.en.md#if-something-doesnt-work) |
 
 ## What is still only in Portuguese
 

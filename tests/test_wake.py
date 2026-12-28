@@ -25,6 +25,13 @@ class Nuvem:
     def wake_key(self, token, trigger):
         return self._go("key", token, trigger)
 
+    def alexa_save(self, skill):
+        self._go("skill", skill)
+        return {"ok": True, "code": "const CHAVE = 'abc';"}
+
+    def alexa_forget(self):
+        return self._go("skill-forget")
+
     def wake(self):
         return self._go("wake")
 
@@ -57,6 +64,22 @@ def test_test_and_forget(client, cloud):
     assert client.post("/api/integrations/wake/test").json()["ok"] is True
     assert client.post("/api/integrations/wake/forget").status_code == 200
     assert cloud.seen == [("wake",), ("forget",)]
+
+
+def test_own_skill_returns_the_lambda_code_and_hides_the_secret(client, cloud):
+    skill = {
+        "client_id": " amzn1.cliente ",
+        "client_secret": "segredo-da-skill",
+        "mac": "AA:BB:CC:00:11:22",
+        "name": "Computador",
+    }
+    said = client.post("/api/integrations/wake/skill", json=skill)
+    assert said.status_code == 200 and "CHAVE" in said.json()["code"]
+    assert "segredo-da-skill" not in said.text
+    assert cloud.seen == [("skill", {**skill, "client_id": "amzn1.cliente"})]
+    assert client.post("/api/integrations/wake/skill/forget").status_code == 200
+    cloud.fails = "Confira o Client ID."
+    assert client.post("/api/integrations/wake/skill", json=skill).status_code == 422
 
 
 def test_cloud_refusal_is_shown(client, cloud):

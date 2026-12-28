@@ -16,7 +16,10 @@
   form { display: flex; gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
   form input { flex: 1; min-width: 0; }
   @media (max-width: 767px) {
-    .topo h1 { font-size: 22px; }
+    .topo { margin-bottom: 16px; }
+    .topo h1 { display: none; } /* o nome já está no topo do gestão */
+    .placar { display: flex; align-items: baseline; gap: 8px; text-align: left; }
+    form button { min-height: 42px; }
     .habito { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
     .habito .dias { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
     .dias button:nth-child(-n + 7) { display: none; }
@@ -24,7 +27,7 @@
   }
 </style>
 <div class="folha">
-  <div class="topo"><h1>Hábitos</h1><p class="placar"><b id="feitos"></b><span class="nota">feitos hoje</span></p></div>
+  <div class="topo"><h1>Hábitos</h1><p class="placar" id="placar"><b id="feitos"></b><span class="nota">feitos hoje</span></p></div>
   <div id="lista"></div>
   <form id="novo"><input id="nome" placeholder="Um hábito novo, como Ler 10 páginas" maxlength="60" required aria-label="Nome do hábito"><button class="principal">Adicionar</button></form>
 </div>
@@ -58,6 +61,7 @@
 
   function desenhar() {
     const hoje = iso(new Date());
+    $("placar").hidden = !habitos.length;
     $("feitos").textContent = `${habitos.filter((h) => feito(h, hoje)).length} de ${habitos.length}`;
     $("lista").replaceChildren(...habitos.map((h, i) => {
       const linha = novo("div", "habito"), dias = novo("div", "dias"), fogo = novo("p", "fogo"), n = seguidos(h);
