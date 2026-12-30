@@ -1,4 +1,5 @@
 import "./shell.js";
+import "./sidebar.js";
 import "./search.js";
 import "./window-frame.js";
 import "./database.js";
@@ -25,6 +26,7 @@ import "./setup.js";
 import "./page-import.js";
 import "./library.js";
 import "./package-page.js";
+import "./social.js";
 import "./drive.js";
 import "./whatsapp.js";
 import "./whatsapp-automations.js";

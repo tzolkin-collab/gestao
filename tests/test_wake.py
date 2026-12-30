@@ -68,7 +68,7 @@ def test_test_and_forget(client, cloud):
 
 def test_own_skill_returns_the_lambda_code_and_hides_the_secret(client, cloud):
     skill = {
-        "client_id": " amzn1.cliente ",
+        "client_id": " amzn1.application-oa2-client.teste ",
         "client_secret": "segredo-da-skill",
         "mac": "AA:BB:CC:00:11:22",
         "name": "Computador",
@@ -76,10 +76,22 @@ def test_own_skill_returns_the_lambda_code_and_hides_the_secret(client, cloud):
     said = client.post("/api/integrations/wake/skill", json=skill)
     assert said.status_code == 200 and "CHAVE" in said.json()["code"]
     assert "segredo-da-skill" not in said.text
-    assert cloud.seen == [("skill", {**skill, "client_id": "amzn1.cliente"})]
+    assert cloud.seen == [("skill", {**skill, "client_id": "amzn1.application-oa2-client.teste"})]
     assert client.post("/api/integrations/wake/skill/forget").status_code == 200
     cloud.fails = "Confira o Client ID."
     assert client.post("/api/integrations/wake/skill", json=skill).status_code == 422
+
+
+def test_skill_id_in_place_of_the_client_id_is_refused(client, cloud):
+    skill = {
+        "client_id": "d40487fa-0000-4000-8000-000000000000",
+        "client_secret": "segredo-da-skill",
+        "mac": "AA:BB:CC:00:11:22",
+        "name": "Computador",
+    }
+    said = client.post("/api/integrations/wake/skill", json=skill)
+    assert said.status_code == 422 and "Skill ID" in said.json()["detail"]
+    assert cloud.seen == []
 
 
 def test_cloud_refusal_is_shown(client, cloud):

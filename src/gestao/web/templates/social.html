@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}{{ name }}{% endblock %}
+{% block crumb %}{{ icon(spec.pagina.icone) }}<span>{{ name }}</span>{% endblock %}
+{% set base = "/api/redes/" ~ network %}
+{% set yt = app == "youtube" %}
+{% set many = accounts | length > 1 %}
+
+{% macro badge(table, key) %}{% set label, color = table[key] %}<span class="tag tag-{{ color }}">{{ label }}</span>{% endmacro %}
+
+{% macro rule_form(r) %}
+<form class="social-form" data-social="{{ base }}/regras{{ '/' ~ r.id if r else '' }}">
+  <label><span>Nome da automação</span><input name="name" maxlength="80" value="{{ r.name if r else '' }}" placeholder="Ex.: Mandar o link do guia"></label>
+  <label><span>Quando o comentário tiver a palavra</span><input name="words" maxlength="300" required value="{{ r.words if r else '' }}" placeholder="Ex.: guia, quero o guia"><small>Separe por vírgula. Vale a palavra inteira, com ou sem acento.</small></label>
+  {% if not yt %}
+  <label><span>1. Mandar esta mensagem privada</span><textarea name="dm_text" rows="3" maxlength="900">{{ r.dm_text if r else 'Oi! Me segue aqui e responde QUERO que eu te mando o link.' }}</textarea></label>
+  {% endif %}
+  <label><span>{{ "Responder no comentário" if yt else "2. Responder no comentário" }}</span><textarea name="public_text" rows="2" maxlength="1000">{{ r.public_text if r else ('' if yt else 'Te mandei uma mensagem, dá uma olhada.') }}</textarea>
+    <small>{nome} vira o nome de quem comentou. {% if yt %}Link em Shorts não abre: diga “o link está no perfil”.{% endif %}</small></label>
+  {% if not yt %}
+  <label class="social-check"><input type="checkbox" name="ask_follow" data-social-follow{% if not r or r.ask_follow %} checked{% endif %}><span>Só mandar o link a quem segue a conta</span></label>
+  <div class="social-follow">
+    <label><span>3. Esperar a pessoa responder</span><input name="reply_words" maxlength="200" value="{{ r.reply_words if r else 'quero' }}"></label>
+    <label><span>4. Se segue, mandar</span><textarea name="link_text" rows="2" maxlength="900" placeholder="Aqui está: https://…">{{ r.link_text if r else '' }}</textarea><small>Ponha o link aqui. {video} vira o código do vídeo, para medir de onde veio a visita (ex.: ?utm_content={video}).</small></label>
+    <label><span>Se não segue, lembrar</span><textarea name="remind_text" rows="2" maxlength="900">{{ r.remind_text if r else 'Quase! Falta me seguir. Depois toca no botão.' }}</textarea></label>
+    <label><span>Botão do lembrete</span><input name="remind_button" maxlength="20" value="{{ r.remind_button if r else 'Já segui' }}"></label>
+  </div>
+  {% endif %}
+  <label class="social-check"><input type="checkbox" name="auto"{% if r and r.auto %} checked{% endif %}><span>Responder sozinha<small>Desmarcado, ela prepara a resposta e espera você aprovar cada uma.</small></span></label>
+  <button type="submit" class="btn-primary">Guardar</button>
+</form>
+{% endmacro %}
+
+{% macro post_form(p) %}
+<form class="social-form" data-social="{{ base }}/agenda{{ '/' ~ p.id if p else '' }}">
+  {% if yt %}
+  <label><span>Vídeo</span><input type="file" name="file" accept="video/*,.mkv"{% if not p %} required{% endif %}>{% if p %}<small>Vazio mantém {{ p.media }}.</small>{% endif %}</label>
+  <label><span>Título</span><input name="title" maxlength="100" required value="{{ p.title if p else '' }}"></label>
+  <label><span>Descrição</span><textarea name="text" rows="5" maxlength="4900">{{ p.text if p else '' }}</textarea></label>
+  {% else %}
+  <label><span>Endereço da mídia</span><input name="media" type="url" required pattern="https://.*" value="{{ p.media if p else '' }}" placeholder="https://…/video.mp4"><small>O Instagram busca o arquivo na internet: o link precisa abrir sem login. Vídeo em MP4, imagem em JPEG.</small></label>
+  <label><span>Tipo</span><select name="kind"><option value="video">Reel (vídeo)</option><option value="imagem"{% if p and p.options.kind == "imagem" %} selected{% endif %}>Imagem</option></select></label>
+  <label><span>Legenda</span><textarea name="text" rows="5" maxlength="2200">{{ p.text if p else '' }}</textarea></label>
+  {% endif %}
+  <label><span>Dia e hora</span><input type="datetime-local" name="publish_at" value="{{ local_time(p.publish_at, '%Y-%m-%dT%H:%M') if p and p.publish_at else '' }}"><small>{% if yt %}Vazio, sobe assim que você aprovar. Com hora, o próprio YouTube publica, mesmo com o PC desligado.{% else %}Vazio, sai assim que você aprovar. Com hora, o PC precisa estar ligado nela.{% endif %}</small></label>
+  {% if yt %}
+  <label><span>Quem vê, se não tiver hora</span><select name="privacy">{% for key, label in (("private", "Só eu"), ("unlisted", "Quem tem o link"), ("public", "Todos")) %}<option value="{{ key }}"{% if p and p.options.privacy == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label><span>Feito para crianças?</span><select name="kids" required><option value="">Escolha</option><option value="nao"{% if p and not p.options.kids %} selected{% endif %}>Não</option><option value="sim"{% if p and p.options.kids %} selected{% endif %}>Sim</option></select></label>
+  {% endif %}
+  <label class="social-check"><input type="checkbox" name="synthetic"{% if p and p.options.synthetic %} checked{% endif %}><span>Tem cena realista feita por IA</span></label>
+  <button type="submit" class="btn-primary">Guardar rascunho</button>
+</form>
+{% endmacro %}
+
+{% macro moment(at) %}{{ local_time(at, "%d/%m às %H:%M") }}{% endmacro %}
+
+{% macro face(a) %}{% if a.photo %}<img src="{{ a.photo }}" alt="" width="24" height="24" referrerpolicy="no-referrer">{% else %}<i aria-hidden="true">{{ a.name[:1] | upper }}</i>{% endif %}{% endmacro %}
+
+{# A capa: em pé nos Shorts, deitada nos outros. #}
+{% macro cover(m) %}{% set short = m and m.kind == "short" %}{% if m and m.thumb %}<img class="clip{% if short %} is-short{% endif %}" src="{{ m.thumb }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<i class="clip{% if short %} is-short{% endif %}"></i>{% endif %}{% endmacro %}
+
+{# O Instagram que a pessoa deixou na resposta: abre o perfil para chamar por lá. #}
+{% macro insta(c) %}{% set at = handle(c.last_message) if yt else "" %}{% if at %}<a class="link" href="https://www.instagram.com/{{ at }}/" target="_blank" rel="noopener">@{{ at }} no Instagram</a>{% endif %}{% endmacro %}
+
+{# O texto como ele aparece na rede, com o nome da conta. #}
+{% macro bubble(text) %}<div class="say">{% if account.photo %}<img src="{{ account.photo }}" alt="" width="28" height="28" referrerpolicy="no-referrer">{% endif %}<div><b>{{ (account.extra or {}).get("handle") or account.name }}</b><q>{{ text | replace("{nome}", "@maria") }}</q></div></div>{% endmacro %}
+{% macro chips(text) %}<p class="word-list">{% for w in text.split(",") if w.strip() %}<span>{{ w.strip() }}</span>{% endfor %}</p>{% endmacro %}
+
+{% macro flow(b) %}
+{% set r = b.rule %}
+<section class="auto{% if not r.active %} is-off{% endif %}" id="regra-{{ r.id }}">
+  <header>
+    <div><h2>{{ r.name }}</h2>
+      <p>{% if r.active %}Ligada{% else %}Desligada: nada acontece{% endif %}{% if b.last %} · último pedido {{ moment(b.last) }}{% elif r.active %} · ninguém comentou a palavra ainda{% endif %}</p></div>
+    <label class="switch"><input type="checkbox" role="switch" data-social-switch="{{ base }}/regras/{{ r.id }}/ligar" aria-label="Ligar {{ r.name }}"{% if r.active %} checked{% endif %}><span></span></label>
+  </header>
+  {% if b.clash %}<p class="social-warn">“{{ b.clash }}” usa a mesma palavra e responde primeiro.</p>{% endif %}
+  {% if b.waiting or b.failed %}
+  <p class="auto-todo">{% if b.waiting %}<a class="btn-primary" href="{{ url('comentarios', regra=r.id) }}">{{ "1 resposta espera o seu sim" if b.waiting == 1 else b.waiting ~ " respostas esperam o seu sim" }}</a>{% endif %}
+    {% if b.failed %}<span class="social-warn">{{ "1 não saiu" if b.failed == 1 else b.failed ~ " não saíram" }}</span>{% endif %}</p>
+  {% endif %}
+  <ol class="recipe">
+    {% for s in b.steps %}
+    {% set several, one = step_names[s.key] %}
+    <li>
+      <div class="recipe-when"><b>{{ say[s.key] }}</b><small><strong>{{ s.count | number }}</strong> {{ one if s.count == 1 else several }}</small></div>
+      <div class="recipe-what">
+        {% if s.key in ("asked", "answer") %}{{ chips(s.text) }}{% elif s.key == "handle" %}<p>{{ s.text }}</p>{% else %}{{ bubble(s.text) }}{% endif %}
+        {% if s.also %}<p class="recipe-also">{{ say[s.key ~ "+"] }}</p>{{ bubble(s.also) }}{% endif %}
+      </div>
+      {% if s.key != "handle" %}<button type="button" class="text-btn" data-flow="{{ s.field }}" aria-label="Mudar: {{ say[s.key] }}">Mudar</button>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <fieldset class="auto-send"><legend>Antes de enviar</legend>
+    <label><input type="radio" name="modo-{{ r.id }}" value="" data-social-mode="{{ base }}/regras/{{ r.id }}/modo"{% if not r.auto %} checked{% endif %}><span><b>Pedir o meu sim</b><small>A resposta fica pronta em Comentários e só sai quando você aprovar.</small></span></label>
+    <label><input type="radio" name="modo-{{ r.id }}" value="1" data-social-mode="{{ base }}/regras/{{ r.id }}/modo"{% if r.auto %} checked{% endif %}><span><b>Enviar sozinho</b><small>Sai em até 3 minutos, com o PC ligado.</small></span></label>
+  </fieldset>
+  {% if b.people %}
+  <details class="auto-people" data-acc><summary>Quem pediu</summary>
+    <ul>{% for c in b.people %}<li><b>{{ c.author or "Alguém" }}</b><span>{{ insta(c) or c.text }}</span>{{ badge(states, c.state) }}<time>{{ local_time(c.at, "%d/%m %H:%M") }}</time></li>{% endfor %}</ul>
+    {% if b.more %}<a class="link" href="{{ url('comentarios', ver='todos', regra=r.id) }}">Ver todos</a>{% endif %}
+  </details>
+  {% endif %}
+  <details data-acc data-rule-edit><summary>Editar tudo</summary>{{ rule_form(r) }}
+    <div class="social-acts">
+      {% for a in accounts if a.code != network %}<button type="button" class="btn" data-run="{{ base }}/regras/{{ r.id }}/copiar/{{ a.code }}">Copiar para {{ a.name }}</button>{% endfor %}
+      <button type="button" class="text-btn danger" data-run="{{ base }}/regras/{{ r.id }}/apagar" data-sure="Apagar a automação {{ r.name }}?">Apagar automação</button></div></details>
+</section>
+{% endmacro %}
+
+{% macro example() %}
+  <section class="auto auto-sample">
+    <header><div><h2>Quem comenta a sua palavra recebe a resposta</h2>
+    <p>Este é um exemplo. Troque a palavra e o texto pelos seus.</p></div></header>
+    <ol class="recipe">
+      {% for key, field, text in sample %}
+      <li><div class="recipe-when"><b>{{ say[key] }}</b></div><div class="recipe-what"><q data-sample="{{ field }}">{{ text }}</q></div></li>
+      {% endfor %}
+    </ol>
+    {% if tab == "automacao" %}<button type="button" class="btn-primary" data-social-sample>Começar por este exemplo</button>{% else %}<a class="btn-primary" href="{{ url("automacao") }}#exemplo">Criar a primeira automação</a>{% endif %}
+  </section>
+{% endmacro %}
+
+{# No Resumo: uma linha por automação. O resto fica na aba dela. #}
+{% macro brief(b) %}
+{% set r = b.rule %}
+<section class="auto-brief{% if not r.active %} is-off{% endif %}">
+  <div><h3><a href="{{ url('automacao') }}#regra-{{ r.id }}">{{ r.name }}</a></h3>
+    <p>{% for s in b.steps %}{% set several, one = step_names[s.key] %}{% if not loop.first %} · {% endif %}{{ s.count | number }} {{ one if s.count == 1 else several }}{% endfor %}</p></div>
+  {% if b.waiting %}<a class="btn" href="{{ url('comentarios', regra=r.id) }}">{{ "1 resposta espera o seu sim" if b.waiting == 1 else b.waiting ~ " respostas esperam o seu sim" }}</a>{% endif %}
+  <label class="switch"><input type="checkbox" role="switch" data-social-switch="{{ base }}/regras/{{ r.id }}/ligar" aria-label="Ligar {{ r.name }}"{% if r.active %} checked{% endif %}><span></span></label>
+</section>
+{% endmacro %}
+
+{# O relatório do YouTube: o período, comparado com o anterior do mesmo tamanho. #}
+{% macro numbers(p) %}
+<section class="nums">
+  <header><div><h2>Últimos {{ p.size }} dias</h2><p>De {{ p.start.strftime("%d/%m") }} a {{ p.through.strftime("%d/%m") }}, comparado com os {{ p.size }} dias antes. O YouTube fecha cada dia com cerca de 3 dias de atraso.</p></div>
+    <nav class="pick" aria-label="Período">{% for d in (7, 28) %}<a href="{{ url(dias=d, ordem=order) }}"{% if p.size == d %} aria-current="true"{% endif %}>{{ d }} dias</a>{% endfor %}</nav></header>
+  <dl class="nums-cards">
+    {% for c in p.cards %}<div><dt>{{ c.label }}</dt><dd>{{ c.value | number if c.value is number else c.value }}</dd><dd>{% if c.key == "followers" %}no período{% elif c.change is none %}sem comparação{% elif c.change == 0 %}igual ao período antes{% else %}{{ "▲" if c.change > 0 else "▼" }} {{ c.change | abs | number }}%{% endif %}</dd></div>{% endfor %}
+  </dl>
+  <div class="nums-two">
+    <figure class="days"><figcaption>Visualizações por dia</figcaption>
+      <div class="days-plot"><span class="days-top">{{ p.top | number }}</span>
+        <ol>{% for d in p.chart %}<li tabindex="0" data-tip="{{ d.day.strftime('%d/%m') }}: {{ d.views | number }}" aria-label="{{ d.day.strftime('%d/%m') }}: {{ d.views | number }}"><i style="height: {{ d.high | round(1) }}%"></i></li>{% endfor %}</ol></div>
+      <p class="days-ends"><span>{{ p.start.strftime("%d/%m") }}</span><span>{{ p.through.strftime("%d/%m") }}</span></p>
+    </figure>
+    <div class="from"><h3>De onde vem o público</h3>
+      {% if p.sources %}<ul>{% for s in p.sources %}<li><span>{{ s.label }}</span><b>{{ s.share }}%</b><i><i style="width: {{ s.share }}%"></i></i></li>{% endfor %}</ul>{% else %}<p class="note">Sem visualizações no período.</p>{% endif %}
+      {% if p.percent %}<p class="from-kept">Em média, cada pessoa assistiu <b>{{ p.percent | round | int }}%</b> do vídeo{% if p.seconds %} (<b>{{ p.seconds }}</b>){% endif %}.</p>{% endif %}</div>
+  </div>
+</section>
+{% endmacro %}
+
+{% block content %}
+<div class="page narrow social">
+  {% if many %}
+  <nav class="accounts" aria-label="Contas">
+    {% for a in accounts %}<a href="/pagina/{{ app }}?conta={{ a.number }}{% if tab != 'visao' %}&aba={{ tab }}{% endif %}"{% if a.code == network %} aria-current="page"{% endif %}{% if not a.on %} class="is-off"{% endif %}>{{ face(a) }}<span>{{ a.name }}</span>{% if a.waiting %}<b class="social-count" title="Esperando o seu sim">{{ a.waiting }}</b>{% endif %}{% if not a.on or a.error %}<small>{{ "desconectada" if not a.on else "com erro" }}</small>{% endif %}</a>{% endfor %}
+    {% if not on_phone %}<button type="button" class="accounts-add" {% if yt %}data-run="/api/redes/youtube/conectar"{% else %}data-social-token{% endif %}>{{ icon("plus") }}{{ "Adicionar canal" if yt else "Adicionar conta" }}</button>{% endif %}
+  </nav>
+  {% endif %}
+  <header class="social-head">
+    {% if account.photo %}<img src="{{ account.photo }}" alt="" width="44" height="44" referrerpolicy="no-referrer">{% endif %}
+    <div>
+      <h1 class="page-title">{{ account.name or name }}</h1>
+      {% if linked and synced %}<p>{{ name }} · lido às {{ synced.strftime("%H:%M") }}</p>{% endif %}
+    </div>
+    {% if linked %}
+    <a class="btn" href="{{ account.url or '#' }}" target="_blank" rel="noopener">{{ "Ver canal" if yt else "Ver perfil" }}</a>
+    <button type="button" class="btn" data-run="{{ base }}/sincronizar">Atualizar</button>
+    {% if not many and not on_phone %}<button type="button" class="btn" {% if yt %}data-run="/api/redes/youtube/conectar"{% else %}data-social-token{% endif %}>{{ "Adicionar canal" if yt else "Adicionar conta" }}</button>{% endif %}
+    {% endif %}
+  </header>
+
+  {% if not linked %}
+  <section class="social-start">
+    <h2>{% if account.name %}{{ account.name }} está desconectada{% else %}{{ "Conecte o seu canal" if yt else "Conecte a sua conta" }}{% endif %}</h2>
+    {% if account.name %}<p>As regras e a agenda dela estão guardadas e voltam quando você conectar de novo.</p>{% endif %}
+    {% if yt %}
+    <p>Com o canal ligado você vê os números, responde comentários, cria automações e agenda vídeos. Nada sai sem o seu sim.</p>
+    {% if on_phone %}<p class="note">A conexão é feita no PC: o Google abre no navegador de lá.</p>
+    {% elif has_keys %}
+    <p>O gestão já tem as chaves do Google. Antes de conectar, <a class="link" href="/integracoes?aba=apps#app-youtube">ative as duas APIs do YouTube</a>.</p>
+    <button type="button" class="btn-primary" data-run="/api/redes/youtube/conectar">Conectar canal</button>
+    {% else %}
+    <p>Primeiro cole as chaves do seu projeto no Google. O passo a passo está em Integrações.</p>
+    <a class="btn-primary" href="/integracoes?aba=apps#app-youtube">Colar as chaves</a>
+    {% endif %}
+    {% else %}
+    <p>Com a conta ligada, quem comenta a sua palavra recebe uma mensagem privada, e o link só vai para quem segue. Você também vê os números e agenda publicações.</p>
+    <p>A conta precisa ser profissional e pública. O passo a passo está em Integrações.</p>
+    {% if on_phone %}<p class="note">O token se cola no PC, nesta mesma tela.</p>{% else %}<p><button type="button" class="btn-primary" data-social-token>Colar o token</button></p>{% endif %}
+    <a class="link" href="/integracoes?aba=apps#app-instagram">Ver o passo a passo</a>
+    {% endif %}
+    {% if account.name %}<p class="social-end"><button type="button" class="text-btn danger" data-run="{{ base }}/remover" data-ok="Remover" data-sure="Remover {{ account.name }}? Apaga as regras, os comentários e a agenda dela. Não dá para desfazer.">Remover {{ account.name }}</button></p>{% endif %}
+    {% if state.error %}<p class="social-warn">{{ state.error }}</p>{% endif %}
+  </section>
+  {% else %}
+  {% if state.error or state.renew_error %}
+  <p class="social-warn">{{ state.error or ("Não renovei o acesso: " ~ state.renew_error) }}
+    {% if state.lost and yt and not on_phone %}<button type="button" class="btn" data-run="/api/redes/youtube/conectar">Conectar de novo</button>{% elif state.lost and not yt and not on_phone %}<button type="button" class="btn" data-social-token>Colar outro token</button>{% endif %}</p>
+  {% endif %}
+
+  <nav class="page-tabs" aria-label="{{ name }}">
+    {% for key, label in tabs.items() %}
+    <a href="{{ url(key) }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}{% if key == "comentarios" and waiting %} <b class="social-count">{{ waiting }}</b>{% endif %}</a>
+    {% endfor %}
+  </nav>
+
+  {% if tab == "visao" %}
+  {% if yt %}
+  <section class="nums nums-live"><h2>Agora no canal</h2>
+    <dl class="nums-cards">
+      <div><dt>Inscritos</dt><dd>{{ live.followers | number }}</dd></div>
+      <div><dt>Visualizações</dt><dd>{{ live.views | number }}</dd></div>
+      {% if live.likes is not none %}<div><dt>Curtidas</dt><dd>{{ live.likes | number }}</dd></div>
+      <div><dt>Comentários</dt><dd>{{ live.comments | number }}</dd></div>{% endif %}
+      <div><dt>Vídeos</dt><dd>{{ live.videos | number }}</dd></div>
+    </dl></section>
+  {% if period %}{{ numbers(period) }}
+  {% elif state.note %}<p class="note">{{ state.note }}</p>
+  {% elif report.rows %}<p class="note nums-wait">Tempo assistido, inscritos por vídeo e de onde vem o público aparecem aqui uns 3 dias depois das primeiras visualizações. É o prazo do próprio YouTube.</p>{% endif %}
+  {% else %}
+  <dl class="social-week">
+    <div><dt>Seguidores</dt><dd>{{ account.followers | number }}</dd>{% if report.followers is not none %}<dd>{{ "+" if report.followers >= 0 }}{{ report.followers | number }} em 7 dias</dd>{% endif %}</div>
+    <div><dt>Visualizações em 7 dias</dt><dd>{{ report.views | number }}</dd>{% if report.per_thousand is not none %}<dd>{{ report.per_thousand | number }} seguidores a cada mil</dd>{% endif %}</div>
+    <div><dt>Comentários em 7 dias</dt><dd>{{ report.comments | number }}</dd><dd>{{ report.answered | number }} {{ "respondido" if report.answered == 1 else "respondidos" }}</dd></div>
+    <div><dt>Links enviados em 7 dias</dt><dd>{{ report.links | number }}</dd><dd>a quem segue</dd></div>
+  </dl>
+  {% if report.views is none and report.rows %}<p class="note">O crescimento da semana aparece a partir da segunda leitura, amanhã.</p>{% endif %}
+  {% if state.note %}<p class="note">{{ state.note }}</p>{% endif %}
+  {% endif %}
+  <section class="social-auto" data-live>
+    <header><h2>Automações</h2>{% if rules %}<a class="link" href="{{ url('automacao') }}">Ver e editar</a>{% endif %}</header>
+    {% for b in rules %}{{ brief(b) }}{% else %}{{ example() }}{% endfor %}
+  </section>
+  {% if report.rows %}
+  <header class="social-sub"><h2>{{ "Vídeos" if yt else "Publicações" }}</h2>
+    <nav class="pick" aria-label="Ordem">{% for key, label in (("", "Mais novos"), ("vistos", "Mais vistos")) %}<a href="{{ url(ordem=key, dias=period.size if period else '') }}"{% if order == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav></header>
+  <p class="note social-since">Números de cada {{ "vídeo" if yt else "publicação" }} desde que saiu.</p>
+  <div class="social-videos{% if yt %} is-yt{% endif %}" role="table" aria-label="{{ 'Vídeos' if yt else 'Publicações' }}">
+    <div role="row" class="social-row social-labels"><span role="columnheader">{{ "Vídeo" if yt else "Publicação" }}</span>{% for label in (("Visualizações", "Curtidas", "Comentários", "Assistido", "Inscritos", "Compart.") if yt else ("Visualizações", "7 dias", "Curtidas", "Comentários", "Links")) %}<span role="columnheader">{{ label }}</span>{% endfor %}</div>
+    {% for r in report.rows %}
+    {% set x = per_video(r.media.id) %}
+    <div role="row" class="social-row">
+      <div role="cell" class="social-video">
+        {{ cover(r.media) }}
+        <span><a href="{{ r.media.url }}" target="_blank" rel="noopener">{{ r.media.title }}</a>
+          <small>{% if r.at %}{{ local_time(r.at, "%d/%m/%Y") }}{% endif %}{% if r.media.kind == "short" %} · Short{% endif %}{% if r.media.privacy in ("private", "unlisted", "agendado") %} · {{ {"private": "Privado", "unlisted": "Não listado", "agendado": "Agendado"}[r.media.privacy] }}{% endif %}{% if yt %} · <button type="button" data-social-edit="{{ base }}/videos/{{ r.media.id }}">Editar</button>{% endif %}</small></span>
+      </div>
+      <span role="cell" data-label="Visualizações">{{ r.media.views | number }}</span>
+      {% if not yt %}<span role="cell" data-label="7 dias">{% if r.week is not none %}+{{ r.week | number }}{% else %}–{% endif %}</span>{% endif %}
+      <span role="cell" data-label="Curtidas">{{ r.media.likes | number }}</span>
+      <span role="cell" data-label="Comentários">{% if r.media.comments %}<a class="link" href="{{ url('comentarios', ver='todos', video=r.media.id) }}" aria-label="Ver os comentários de {{ r.media.title }}">{{ r.media.comments | number }}</a>{% else %}{{ r.media.comments | number }}{% endif %}</span>
+      {% if yt %}<span role="cell" data-label="Assistido">{% if r.media.retention is not none %}{{ r.media.retention | round | int }}%{% if x.seconds %}<small>{{ x.seconds }}</small>{% endif %}{% else %}–{% endif %}</span>
+      <span role="cell" data-label="Inscritos">{% if x.followers is none %}–{% else %}{{ "+" if x.followers > 0 }}{{ x.followers | number }}{% endif %}</span>
+      <span role="cell" data-label="Compart.">{{ x.shares | number }}</span>
+      {% else %}<span role="cell" data-label="Links">{{ r.links | number }}</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif synced %}<p class="note">Nenhuma publicação ainda.</p>
+  {% else %}<p class="note">Lendo a conta pela primeira vez. Toque em Atualizar se nada aparecer em um minuto.</p>{% endif %}
+  <p class="social-end">{% if not on_phone or not yt %}<button type="button" class="text-btn danger" data-run="{{ base }}/desconectar" data-ok="Desconectar" data-sure="Desconectar {{ account.name or name }}? O acesso sai deste computador. Regras e agenda ficam guardadas.">Desconectar</button>
+    <button type="button" class="text-btn danger" data-run="{{ base }}/remover" data-ok="Remover" data-sure="Remover {{ account.name or name }}? Apaga as regras, os comentários e a agenda dela. Não dá para desfazer.">Remover conta</button>{% endif %}</p>
+
+  {% elif tab == "comentarios" %}
+  <nav class="social-filter" aria-label="Quais comentários">
+    {% for key, label in (("", "Para responder"), ("respondidos", "Respondidos"), ("todos", "Todos")) + ((("instagram", "Mandaram o Instagram"),) if yt else ()) %}<a href="{{ url('comentarios', ver=key, regra=rule_id, video=video) }}"{% if show == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if rule_name %}<p class="note">Só os da automação “{{ rule_name }}”. <a class="link" href="{{ url('comentarios', ver=show) }}">Ver de todas</a></p>{% endif %}
+  {% if video %}<p class="note">Só os de “{{ media[video].title if video in media else "vídeo fora da lista" }}”. <a class="link" href="{{ url('comentarios', ver=show) }}">Ver de todos os vídeos</a></p>{% endif %}
+  {% set ready = comments | selectattr("state", "equalto", "pending") | list | length %}
+  {% if ready > 1 %}<div class="social-all"><button type="button" class="btn-primary" data-social-all="{{ base }}/comentarios/aprovar">Aprovar as {{ ready }} respostas</button><span>Cada uma sai com o texto que está na tela.</span></div>{% endif %}
+  {% if comments %}
+  <ul class="talks">
+    {% for c in comments %}
+    {% set m = media.get(c.media_id) %}
+    <li class="talk{% if c.state == "pending" %} is-ready{% endif %}">
+      <aside>{% if m %}<a href="{{ m.url }}" target="_blank" rel="noopener" title="Abrir o vídeo">{{ cover(m) }}</a>{% else %}{{ cover(none) }}{% endif %}</aside>
+      <div>
+        <header>
+          <p class="talk-video">{% if m %}<a href="{{ url('comentarios', ver=show, video=m.id) }}">{{ m.title }}</a>{% else %}Um vídeo fora da lista{% endif %}</p>
+          {% if c.state != "new" %}{{ badge(states, c.state) }}{% endif %}
+        </header>
+        <div class="talk-line">{% if c.photo %}<img src="{{ c.photo }}" alt="" width="36" height="36" loading="lazy" referrerpolicy="no-referrer">{% else %}<i>{{ (c.author | replace("@", ""))[:1] | upper }}</i>{% endif %}
+          <div><p><b>{{ c.author }}</b> <time>{{ moment(c.at) }}</time></p><p class="talk-text">{{ c.text }}</p></div></div>
+        {% if c.error %}<p class="social-warn">{{ c.error }}</p>{% endif %}
+        {% if c.state in ("pending", "new", "failed", "unsure", "ignored", "expired") %}
+        <details{% if c.state == "pending" %} open data-busy{% endif %} data-acc>
+          <summary>{{ "Resposta pronta para enviar" if c.state == "pending" else "Responder" }}</summary>
+          <form class="social-form" data-social="{{ base }}/comentarios/{{ c.id }}"{% if c.state == "pending" %} data-ready="{{ c.id }}"{% endif %}>
+            {% if not yt and "dm" not in c.sent %}<label><span>Mensagem privada</span><textarea name="dm_text" rows="2" maxlength="900">{{ c.dm_text }}</textarea></label>{% endif %}
+            {% if "public" not in c.sent %}<label>{% if not yt %}<span>Resposta no comentário</span>{% endif %}<textarea name="public_text" rows="2" maxlength="1000" aria-label="Resposta no comentário">{{ c.public_text }}</textarea></label>{% endif %}
+            {% if c.rule_id and not yt and c.state == "pending" %}<small>Depois que a pessoa responder, o link ou o lembrete da automação vai sozinho.</small>{% endif %}
+            <div><button type="submit" class="btn-primary">{{ "Aprovar e enviar" if c.state == "pending" else "Enviar" }}</button>
+            {% if c.state != "ignored" %}<button type="submit" class="text-btn" name="ignore" value="1">Deixar para lá</button>{% endif %}
+            {% if yt %}<a class="text-btn" href="https://www.youtube.com/watch?v={{ c.media_id }}&amp;lc={{ c.external_id }}" target="_blank" rel="noopener">Ver no YouTube</a>{% endif %}</div>
+          </form>
+        </details>
+        {% elif c.public_text or c.dm_text %}
+        <div class="talk-back">
+          {% for text in (c.dm_text, c.public_text) if text %}{{ bubble(text) }}{% endfor %}
+          {% if "link" in c.sent %}<p class="note">Link enviado.</p>{% endif %}
+          {% if yt and c.last_message %}<div class="say">{% if c.photo %}<img src="{{ c.photo }}" alt="" width="28" height="28" referrerpolicy="no-referrer">{% endif %}<div><b>{{ c.author }}</b><q>{{ c.last_message }}</q>{{ insta(c) }}</div></div>{% endif %}
+          {% if yt %}<a class="text-btn" href="https://www.youtube.com/watch?v={{ c.media_id }}&amp;lc={{ c.external_id }}" target="_blank" rel="noopener">Ver no YouTube</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="note">{{ "Nada esperando resposta." if not show else "Nenhum comentário aqui." }}</p>{% endif %}
+
+  {% elif tab == "automacao" %}
+  <div data-live>
+  {% if rules %}
+  {% for b in rules %}{{ flow(b) }}{% endfor %}
+  <form class="auto-try" data-social-try="{{ base }}/regras/testar">
+    <label><span>Experimente: escreva um comentário e veja o que aconteceria. Nada é enviado.</span><input name="text" maxlength="300" required placeholder="Ex.: quero o guia"></label>
+    <button type="submit" class="btn">Testar</button>
+    <output hidden></output>
+  </form>
+  {% endif %}
+  </div>
+  {% if not rules %}
+  {{ example() }}
+  {% endif %}
+  <details class="social-new" data-acc><summary>Nova automação</summary>
+    <p class="note">{% if yt %}Uma automação responde aos comentários que têm a sua palavra. O YouTube não tem mensagem privada, então a resposta é no próprio comentário.{% else %}Uma automação manda mensagem privada a quem comenta a sua palavra. O Instagram aceita uma por comentário, em até 7 dias, e o resto só depois que a pessoa responde.{% endif %} Com o PC desligado ela espera e continua quando ele voltar.</p>
+    {{ rule_form(none) }}</details>
+
+  {% else %}
+  <details class="social-new" data-acc{% if not posts %} open data-busy{% endif %}><summary>Nova publicação</summary>{{ post_form(none) }}</details>
+  {% if posts %}
+  <ul class="social-comments">
+    {% for p in posts %}
+    <li>
+      {% set m = media.get(p.external_id) if p.external_id else none %}
+      <p class="social-who"><b>{{ (m.title if m) or p.title or p.text.split("\n")[0] or "Sem legenda" }}</b> {{ badge(post_states, p.state) }}</p>
+      <p class="social-where">{% if p.publish_at %}{{ local_time(p.publish_at, "%d/%m/%Y às %H:%M") }}{% elif p.state == "done" %}{{ local_time((m.published_at if m) or p.created_at, "%d/%m/%Y às %H:%M") }}{% else %}Assim que aprovar{% endif %}{% if p.state == "done" and m and m.views is not none %} · {{ m.views | number }} {{ "visualização" if m.views == 1 else "visualizações" }}{% endif %}{% if p.url %} · <a href="{{ p.url }}" target="_blank" rel="noopener">Abrir</a>{% endif %}</p>
+      {% if p.error %}<p class="social-warn">{{ p.error }}</p>{% endif %}
+      {% if p.state in ("draft", "failed", "late", "unsure") %}
+      <div class="social-acts"><button type="button" class="btn-primary" data-social-approve="{{ base }}/agenda/{{ p.id }}/aprovar" data-what="{{ p.title or 'esta publicação' }}" data-when="{{ local_time(p.publish_at, '%d/%m às %H:%M') if p.publish_at else 'agora' }}">Aprovar</button>
+      <button type="button" class="text-btn danger" data-run="{{ base }}/agenda/{{ p.id }}/apagar" data-sure="Apagar este rascunho?">Apagar</button></div>
+      <details data-acc><summary>Editar</summary>{{ post_form(p) }}</details>
+      {% elif p.state == "approved" %}
+      <div class="social-acts"><button type="button" class="btn" data-run="{{ base }}/agenda/{{ p.id }}/apagar" data-sure="Cancelar esta publicação?">Cancelar</button></div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+  {% endif %}
+
+  {% if not yt and not on_phone %}
+  <dialog class="ask-dialog social-dialog" data-social-tokens aria-labelledby="colar-token">
+    <form class="social-form" data-social="/api/redes/instagram/contas">
+      <h2 id="colar-token">Conectar uma conta do Instagram</h2>
+      <p>No site da Meta, abra o seu app, em Gerar tokens de acesso, adicione a conta e copie o token dela. Cada conta tem o seu.</p>
+      <p><a class="btn" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">Abrir meus apps na Meta</a></p>
+      <label><span>Token de acesso</span><input type="password" name="token" autocomplete="off" spellcheck="false" required></label>
+      <div><button type="submit" class="btn-primary">Conectar</button><button type="button" class="text-btn" data-social-close>Cancelar</button></div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if yt %}
+  <dialog class="ask-dialog social-dialog" data-social-video aria-labelledby="editar-video">
+    <form class="social-form" data-social="">
+      <h2 id="editar-video">Editar vídeo</h2>
+      <label><span>Título</span><input name="title" maxlength="100" required></label>
+      <label><span>Descrição</span><textarea name="text" rows="8" maxlength="4900"></textarea></label>
+      <label><span>Quem vê</span><select name="privacy"><option value="private">Só eu</option><option value="unlisted">Quem tem o link</option><option value="public">Todos</option></select></label>
+      <label><span>Capa nova</span><input type="file" name="cover" accept="image/jpeg,image/png"><small>JPG ou PNG de até 2 MB. Vazio mantém a atual.</small></label>
+      <div><button type="submit" class="btn-primary">Mudar no YouTube</button><button type="button" class="text-btn" data-social-close>Cancelar</button></div>
+    </form>
+  </dialog>
+  {% endif %}
+</div>
+{% endblock %}

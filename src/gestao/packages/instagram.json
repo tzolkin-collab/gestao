@@ -1,0 +1,21 @@
+{
+  "pacote": 1,
+  "chave": "instagram",
+  "nome": "Instagram",
+  "versao": "1.0",
+  "icone": "camera",
+  "autor": "Tzolkin",
+  "descricao": "Quem comenta a sua palavra recebe uma mensagem, e o link vai para quem segue. Com números e agenda.",
+  "chaves": [
+    { "chave": "token", "nome": "Token de acesso", "ajuda": "Vale 60 dias, e o gestão renova sozinho toda semana.", "onde": "https://developers.facebook.com/apps/" }
+  ],
+  "passos": [
+    { "texto": "No Instagram, deixe a conta pública e profissional: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.", "link": "https://www.instagram.com/accounts/convert_to_professional_account/", "botao": "Abrir no Instagram" },
+    { "texto": "No Instagram, em Configurações, Mensagens, Ferramentas conectadas, permita o acesso às mensagens. Sem isso o app não lê a resposta de quem comentou." },
+    { "texto": "No site de desenvolvedores da Meta, crie um app e escolha o caso de uso do Instagram (gerenciar mensagens e conteúdo).", "link": "https://developers.facebook.com/apps/creation/", "botao": "Criar app na Meta" },
+    { "texto": "Dentro do app, abra Instagram e depois Configuração da API com login do Instagram. Adicione estas permissões: instagram_business_basic, instagram_business_manage_comments, instagram_business_manage_messages, instagram_business_content_publish.", "link": "https://developers.facebook.com/apps/", "botao": "Abrir meus apps" },
+    { "texto": "Na mesma página, em Gerar tokens de acesso, adicione a sua conta, clique em Gerar token, entre no Instagram e copie o token. Para mais contas, repita: cada uma tem o seu." },
+    { "texto": "Abra o app Instagram no gestão e toque em Colar o token. A primeira leitura leva cerca de um minuto." }
+  ],
+  "pagina": { "nome": "Instagram", "icone": "camera", "nativa": "instagram" }
+}

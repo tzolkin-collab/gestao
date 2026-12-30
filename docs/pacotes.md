@@ -41,6 +41,11 @@ confere o arquivo e recusa, com a frase do motivo, o que não entende.
   as `instrucoes` vão junto delas. `pacotes` lê (e, com `guia: tela`, ensina a fazer uma
   tela) e `pacote_propor` propõe; nenhuma instala. O Claude Code corta em 2 mil letras a
   descrição de uma ferramenta e as instruções do servidor: um teste segura os dois tamanhos.
+- **Calendário:** uma lista com campo de data aparece no Calendário, com a hora se tiver uma, e
+  se arrasta para outro dia. As listas de um app com tela própria ficam fora.
+- **Ligações prontas** (`services/app_links.py`): os hábitos de hoje no Início, o botão "Criar
+  proposta" num preço guardado e o "Lançar a receber" numa proposta aceita. Só um toque da
+  pessoa cria algo, e repetir abre o que já existe.
 - **Só neste PC:** a nuvem não conhece essas listas. No celular elas aparecem com o PC ligado.
 
 Ainda não tem: automações dentro do pacote e instalação a partir de um repositório.
@@ -76,6 +81,24 @@ muda nada do gestão, a moldura só vai àquele site, e o Marketplace mostra qua
 instalar. O site precisa aceitar o gestão no `frame-ancestors` e mandar o cookie de sessão com
 `SameSite=None`; login do Google não abre em moldura nenhuma, então vale e-mail e senha.
 
+**App que usa uma API** declara as próprias chaves, e elas são pedidas em Integrações › Apps
+depois de instalar:
+
+```json
+"chaves": [{"chave": "token", "nome": "Token", "ajuda": "No painel, em API.", "onde": "https://…"}],
+"passos": [{"texto": "Crie a conta de desenvolvedor.", "link": "https://…", "botao": "Abrir o painel"}],
+"api": {
+  "endereco": "https://api.exemplo.com/v1",
+  "envio": {"onde": "cabecalho", "nome": "Authorization", "valor": "Bearer {token}"},
+  "escrever": false
+}
+```
+
+A tela chama `await gestao.chamar("clientes", {parametros: {pagina: 1}})` e recebe
+`{status, dados}`. Quem faz o pedido é o servidor: a tela nunca vê a chave, só alcança aquele
+endereço e só envia dados com `escrever: true`. Mudar o endereço numa atualização apaga a chave,
+para ela não ir parar em outro serviço. Nunca escreva uma chave no pacote.
+
 ### Experimentar antes de instalar
 
 No Marketplace, cada app abre funcionando com dados de exemplo. Nada do que se faz ali é gravado.
@@ -83,10 +106,25 @@ No Marketplace, cada app abre funcionando com dados de exemplo. Nada do que se f
 - `exemplos`: `{"lista": [{"chave do campo": "valor"}]}`, até 40 registros por lista. Datas podem ser
   relativas a hoje (`"+2"`, `"-5"`). Vale para as listas do pacote e para as do gestão que ele lê.
 - `localStorage` funciona na tela do pacote: fica só naquele aparelho e some ao remover o pacote.
+- `escondidos`, em `packages/vitrine/vitrine.json`, tira um app da vitrine. Quem já o tem continua
+  usando.
 - Os apps que vêm com o gestão se arrumam em `packages/vitrine/vitrine.json`, e a capa de cada um é
   `web/static/vitrine/<chave>.webp`. Sem capa, a vitrine usa uma cor e o ícone.
 - Uma página `.html` pronta também vira pacote, por "Criar app". Ela precisa ser um arquivo só:
   a tela não usa a internet, então biblioteca de fora é recusada.
+
+### As telas do gestão que são apps
+
+Contatos, Comunicações e Drive já vêm instalados (`"pagina": {"tela": "drive"}`, aceito só nos
+pacotes do gestão; as telas estão em `SCREENS`, em `domain/packages.py`). Remover ou desligar um
+só o tira da barra e da busca: os dados ficam, o WhatsApp conectado continua recebendo e um
+contato ainda abre pelo projeto dele. O endereço da tela leva ao Marketplace, onde ela volta.
+
+### A barra lateral
+
+`services/sidebar.py` monta as seções. Um app novo entra em Apps. Em Mais › Organizar a barra a
+pessoa muda a ordem e a seção de cada item e esconde o que não usa em Mais; a arrumação fica na
+preferência `barra` e vale no PC e no celular. Quais seções estão recolhidas é de cada aparelho.
 
 ### Trazer uma página pronta
 

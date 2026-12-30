@@ -78,12 +78,11 @@ def note_item(note: Any) -> dict[str, Any]:
 
 def app_item(package: dict, at: datetime | None) -> dict[str, Any]:
     spec = package["spec"]
-    screen = f"/pagina/{package['key']}" if "pagina" in spec else f"/c/{spec['listas'][0]['chave']}"
     return {
         "kind": "app",
         "id": package["key"],
         "title": spec["nome"],
-        "href": screen if package["on"] else f"/marketplace#{package['key']}",
+        "href": package["href"] if package["on"] else f"/marketplace#{package['key']}",
         "at": at,
         "project": "",
         "icon": spec["icone"],

@@ -1,164 +1,164 @@
 {
- "pacote": 1,
- "chave": "jardim",
- "nome": "Jardim",
- "versao": "1.1",
- "icone": "flower-2",
- "autor": "Tzolkin",
- "descricao": "Cada tarefa que você conclui vira uma planta. Toque numa delas para lembrar qual foi.",
- "pagina": {
+  "pacote": 1,
+  "chave": "jardim",
   "nome": "Jardim",
+  "versao": "1.2",
   "icone": "flower-2",
-  "ler": [
-   "tarefas"
-  ]
- },
- "exemplos": {
-  "tarefas": [
-   {
-    "title": "Publicar o site",
-    "status": "Concluída"
-   },
-   {
-    "title": "Gravar o episódio 1",
-    "status": "Concluída"
-   },
-   {
-    "title": "Trocar o logo",
-    "status": "Concluída"
-   },
-   {
-    "title": "Enviar as notas",
-    "status": "Concluída"
-   },
-   {
-    "title": "Ligar para a gráfica",
-    "status": "Concluída"
-   },
-   {
-    "title": "Fechar o contrato",
-    "status": "Concluída"
-   },
-   {
-    "title": "Revisar os textos",
-    "status": "Concluída"
-   },
-   {
-    "title": "Comprar o domínio",
-    "status": "Concluída"
-   },
-   {
-    "title": "Desenhar o cardápio",
-    "status": "Concluída"
-   },
-   {
-    "title": "Responder os e-mails",
-    "status": "Concluída"
-   },
-   {
-    "title": "Montar o estúdio",
-    "status": "Concluída"
-   },
-   {
-    "title": "Editar o vídeo",
-    "status": "Concluída"
-   },
-   {
-    "title": "Pagar os impostos",
-    "status": "Concluída"
-   },
-   {
-    "title": "Escolher as fotos",
-    "status": "Concluída"
-   },
-   {
-    "title": "Testar no celular",
-    "status": "Concluída"
-   },
-   {
-    "title": "Marcar a reunião",
-    "status": "Concluída"
-   },
-   {
-    "title": "Escrever o roteiro",
-    "status": "Concluída"
-   },
-   {
-    "title": "Arrumar a planilha",
-    "status": "Concluída"
-   },
-   {
-    "title": "Criar os anúncios",
-    "status": "Concluída"
-   },
-   {
-    "title": "Entregar a proposta",
-    "status": "Concluída"
-   },
-   {
-    "title": "Limpar a caixa de entrada",
-    "status": "Concluída"
-   },
-   {
-    "title": "Atualizar os preços",
-    "status": "Concluída"
-   },
-   {
-    "title": "Pintar a parede",
-    "status": "Concluída"
-   },
-   {
-    "title": "Treinar a equipe",
-    "status": "Concluída"
-   },
-   {
-    "title": "Fazer o backup",
-    "status": "Concluída"
-   },
-   {
-    "title": "Agendar os posts",
-    "status": "Concluída"
-   },
-   {
-    "title": "Renovar o seguro",
-    "status": "Concluída"
-   },
-   {
-    "title": "Organizar as notas",
-    "status": "Concluída"
-   },
-   {
-    "title": "Pedir o orçamento",
-    "status": "Concluída"
-   },
-   {
-    "title": "Lançar a loja",
-    "status": "Concluída"
-   },
-   {
-    "title": "Ler o contrato",
-    "status": "Concluída"
-   },
-   {
-    "title": "Gravar a chamada",
-    "status": "Concluída"
-   },
-   {
-    "title": "Planejar o mês",
-    "status": "Concluída"
-   },
-   {
-    "title": "Ajustar o som",
-    "status": "Concluída"
-   },
-   {
-    "title": "Visitar o cliente",
-    "status": "Concluída"
-   },
-   {
-    "title": "Mandar os convites",
-    "status": "Concluída"
-   }
-  ]
- }
+  "autor": "Tzolkin",
+  "descricao": "Conclua uma tarefa e nasce uma planta. Toque numa delas para lembrar qual foi.",
+  "pagina": {
+    "nome": "Jardim",
+    "icone": "flower-2",
+    "escrever": [
+      "tarefas"
+    ]
+  },
+  "exemplos": {
+    "tarefas": [
+      {
+        "title": "Publicar o site",
+        "status": "Concluída"
+      },
+      {
+        "title": "Gravar o episódio 1",
+        "status": "Concluída"
+      },
+      {
+        "title": "Trocar o logo",
+        "status": "Concluída"
+      },
+      {
+        "title": "Enviar as notas",
+        "status": "Concluída"
+      },
+      {
+        "title": "Ligar para a gráfica",
+        "status": "Concluída"
+      },
+      {
+        "title": "Fechar o contrato",
+        "status": "Concluída"
+      },
+      {
+        "title": "Revisar os textos",
+        "status": "Concluída"
+      },
+      {
+        "title": "Comprar o domínio",
+        "status": "Concluída"
+      },
+      {
+        "title": "Desenhar o cardápio",
+        "status": "Concluída"
+      },
+      {
+        "title": "Responder os e-mails",
+        "status": "Concluída"
+      },
+      {
+        "title": "Montar o estúdio",
+        "status": "Concluída"
+      },
+      {
+        "title": "Editar o vídeo",
+        "status": "Concluída"
+      },
+      {
+        "title": "Pagar os impostos",
+        "status": "Concluída"
+      },
+      {
+        "title": "Escolher as fotos",
+        "status": "Concluída"
+      },
+      {
+        "title": "Testar no celular",
+        "status": "Concluída"
+      },
+      {
+        "title": "Marcar a reunião",
+        "status": "Concluída"
+      },
+      {
+        "title": "Escrever o roteiro",
+        "status": "Concluída"
+      },
+      {
+        "title": "Arrumar a planilha",
+        "status": "Concluída"
+      },
+      {
+        "title": "Criar os anúncios",
+        "status": "Concluída"
+      },
+      {
+        "title": "Entregar a proposta",
+        "status": "Concluída"
+      },
+      {
+        "title": "Limpar a caixa de entrada",
+        "status": "Concluída"
+      },
+      {
+        "title": "Atualizar os preços",
+        "status": "Concluída"
+      },
+      {
+        "title": "Pintar a parede",
+        "status": "Concluída"
+      },
+      {
+        "title": "Treinar a equipe",
+        "status": "Concluída"
+      },
+      {
+        "title": "Fazer o backup",
+        "status": "Concluída"
+      },
+      {
+        "title": "Agendar os posts",
+        "status": "Concluída"
+      },
+      {
+        "title": "Renovar o seguro",
+        "status": "Concluída"
+      },
+      {
+        "title": "Organizar as notas",
+        "status": "Concluída"
+      },
+      {
+        "title": "Pedir o orçamento",
+        "status": "Concluída"
+      },
+      {
+        "title": "Lançar a loja",
+        "status": "Concluída"
+      },
+      {
+        "title": "Ler o contrato",
+        "status": "Concluída"
+      },
+      {
+        "title": "Gravar a chamada",
+        "status": "Concluída"
+      },
+      {
+        "title": "Planejar o mês",
+        "status": "Concluída"
+      },
+      {
+        "title": "Ajustar o som",
+        "status": "Concluída"
+      },
+      {
+        "title": "Visitar o cliente",
+        "status": "Concluída"
+      },
+      {
+        "title": "Mandar os convites",
+        "status": "Concluída"
+      }
+    ]
+  }
 }

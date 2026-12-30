@@ -25,6 +25,7 @@
     listar: (lista, dados = {}) => ask({ op: "listar", lista, dados }),
     criar: (lista, dados) => ask({ op: "criar", lista, dados }),
     editar: (lista, registro, dados) => ask({ op: "editar", lista, registro, dados }),
+    chamar: async () => { throw new Error("Este app só fala com a internet dentro do gestão."); },
     abrir: async () => say("A ficha do registro só abre dentro do gestão."),
     avisar: async (texto) => say(texto),
     aoMudar: (run) => listeners.add(run),

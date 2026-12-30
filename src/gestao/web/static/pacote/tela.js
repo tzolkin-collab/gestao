@@ -46,6 +46,7 @@
     listar: (lista, dados = {}) => ask("listar", { lista, dados }),
     criar: (lista, dados) => ask("criar", { lista, dados }),
     editar: (lista, registro, dados) => ask("editar", { lista, registro, dados }),
+    chamar: (caminho, pedido = {}) => ask("chamar", { dados: { ...pedido, caminho } }),
     abrir: (lista, registro) => ask("abrir", { lista, registro }),
     avisar: (texto) => ask("avisar", { texto }),
     aoMudar: (run) => listeners.add(run),

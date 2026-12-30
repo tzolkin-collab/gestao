@@ -25,7 +25,11 @@ document.addEventListener("click", (event) => {
   const day = add.dataset.calAdd;
   closeMenu();
   menu.replaceChildren(element("p", "menu-title", "Criar neste dia"));
-  for (const [collection, label, defaults] of CREATE) {
+  // As listas com data dos apps do Marketplace entram depois das do gestão.
+  const apps = JSON.parse(document.querySelector("[data-app-lists]")?.dataset.appLists ?? "[]").map(
+    ([slug, name, field]) => [slug, name.charAt(0).toUpperCase() + name.slice(1), (date) => ({ [field]: date })],
+  );
+  for (const [collection, label, defaults] of [...CREATE, ...apps]) {
     const item = element("button", "menu-item", label);
     item.type = "button";
     item.addEventListener("click", async () => {
@@ -49,6 +53,10 @@ const DATE_FIELD = { tarefas: "due_on", reunioes: "day", lancamentos: "due_on" }
 // O que pode ir para a grade de horas, e o campo da hora de cada um.
 const TIME_FIELD = { reunioes: "time", tarefas: "due_time" };
 const NOUN = { reunioes: "Reunião", tarefas: "Tarefa" };
+// Um item de app traz os nomes dos campos dele.
+const dateField = ({ dataset }) => dataset.dateField || DATE_FIELD[dataset.collection];
+const timeFieldOf = ({ dataset }) => dataset.timeField || TIME_FIELD[dataset.collection];
+const noun = (item) => NOUN[item.dataset.collection] ?? item.querySelector("span").textContent;
 const STEP = 15; // minutos
 let dragged = null;
 let grab = 0; // distância (px) entre o ponteiro e o topo do item, para ele não "pular"
@@ -77,7 +85,7 @@ const clearMarker = () => document.querySelectorAll(".dv-drop").forEach((line) =
 
 document.addEventListener("dragstart", (event) => {
   const item = event.target.closest?.("[data-calendar] .cal-item[data-id]");
-  if (!item || !DATE_FIELD[item.dataset.collection]) return;
+  if (!item || !dateField(item)) return;
   dragged = item;
   const timed = item.closest(".dv-event");
   grab = timed ? event.clientY - timed.getBoundingClientRect().top : 0;
@@ -98,7 +106,7 @@ document.addEventListener("dragover", (event) => {
   const grid = event.target.closest?.("[data-calendar] .dv-grid");
   if (grid) {
     clearDrop();
-    if (!TIME_FIELD[dragged.dataset.collection]) return clearMarker(); // sem hora: não pode soltar aqui
+    if (!timeFieldOf(dragged)) return clearMarker(); // sem hora: não pode soltar aqui
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     const minutes = minutesAt(grid, event);
@@ -133,14 +141,14 @@ document.addEventListener("drop", (event) => {
   if (!dragged) return;
   const item = dragged;
   const grid = event.target.closest?.("[data-calendar] .dv-grid");
-  const timeField = TIME_FIELD[item.dataset.collection];
+  const timeField = timeFieldOf(item);
   if (grid && timeField) {
     event.preventDefault();
     const time = clock(minutesAt(grid, event));
     clearMarker();
     const day = grid.closest("[data-day]").dataset.day;
-    const changes = { [DATE_FIELD[item.dataset.collection]]: day, [timeField]: time };
-    return save(item, changes, `${NOUN[item.dataset.collection]} às ${time}.`);
+    const changes = { [dateField(item)]: day, [timeField]: time };
+    return save(item, changes, `${noun(item)} às ${time}.`);
   }
   const day = event.target.closest?.("[data-calendar] .cal-day[data-day]");
   if (!day) return;
@@ -148,12 +156,12 @@ document.addEventListener("drop", (event) => {
   clearDrop();
   const from = item.closest(".cal-day");
   const timed = item.closest(".dv-event");
-  const changes = { [DATE_FIELD[item.dataset.collection]]: day.dataset.day };
+  const changes = { [dateField(item)]: day.dataset.day };
   // Um item com hora solto em "Dia todo" perde a hora.
   if (timed && timeField && day.matches(".dv-allday")) {
     changes[timeField] = "";
     (day.querySelector(".dv-loose") || day).append(item);
-    return save(item, changes, `${NOUN[item.dataset.collection]} sem hora, no dia todo.`);
+    return save(item, changes, `${noun(item)} sem hora, no dia todo.`);
   }
   if (from === day) return;
   (day.querySelector(".dv-loose") || day).append(item); // já aparece no lugar novo; o servidor confirma

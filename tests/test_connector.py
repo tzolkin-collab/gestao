@@ -21,13 +21,15 @@ from gestao.services.timeline import author_label
 
 
 def test_toda_ferramenta_da_lista_existe_no_mcp():
-    names = {tool["name"] for tool in TOOLS}
+    names = {tool["name"] for tool in all_tools()}
     assert names >= connector.READ_TOOLS | connector.WRITE_TOOLS
 
 
 def test_nada_que_mexe_no_pc_entra_na_lista():
     allowed = connector.READ_TOOLS | connector.WRITE_TOOLS
     local_only = {tool["name"] for tool in all_tools()} - {tool["name"] for tool in TOOLS}
+    # Estas têm a permissão do dono por ação ou por conversa.
+    local_only -= {"acoes", "agir", "redes_ler", "whatsapp_conversas", "whatsapp_ler"}
     assert local_only, "as ferramentas de navegador, computador e sessões sumiram?"
     assert not allowed & local_only
     for name in allowed:

@@ -28,7 +28,10 @@ Amazon may rename the screens below.
    **Gestão**. Language: the one your Echo uses. Type: **Smart Home**. Hosting: **Provision your own**.
 2. On the **Smart Home** page, keep **Payload version** at **v3** and copy the **Skill ID**.
 3. Under **Permissions**, turn on **Send Alexa Events**. Under **Alexa Skill Messaging**, click **Show**
-   and copy the **Alexa Client Id** and the **Alexa Client Secret**.
+   and copy the **Alexa Client Id**, which starts with `amzn1.application-oa2-client`, and the **Alexa
+   Client Secret**. The Skill ID from the previous item is a different number, used only in step 3.
+
+   ![The skill's Permissions page](../src/gestao/web/static/img/alexa/permissions.webp)
 
 ## 2. Generate the code in the app
 
@@ -45,10 +48,21 @@ The code carries a key that is only yours. Don't publish it.
    Australia use other gateways, which are not supported yet.
 2. **Create function › Author from scratch**. Name: `gestao-alexa`. Runtime: the newest **Node.js**.
 3. Under **Code**, open `index.mjs`, delete everything, paste the code and click **Deploy**.
+
+   ![The function's code editor on AWS](../src/gestao/web/static/img/alexa/codigo.webp)
+
 4. Under **Configuration › General configuration**, set the **Timeout** to **8 seconds**.
+
+   ![The function's timeout on AWS](../src/gestao/web/static/img/alexa/tempo.webp)
+
 5. **Add trigger › Alexa**, type **Smart Home**, and paste the **Skill ID**.
+
+   ![The Add trigger screen on AWS](../src/gestao/web/static/img/alexa/gatilho.webp)
+
 6. Copy the **Function ARN**, go back to the skill's **Smart Home** page, paste it in **Default endpoint**
    and save.
+
+   ![The Copy ARN button on the function page](../src/gestao/web/static/img/alexa/arn.webp)
 
 ## 4. Link the account
 
@@ -68,6 +82,8 @@ Alexa requires a login in every smart home skill. Use Amazon's own:
 
 3. Copy the **Redirect URLs** shown on that page. In the Security Profile, under **Web Settings**, paste
    all of them in **Allowed Return URLs** and save.
+
+   ![The skill's Account Linking page](../src/gestao/web/static/img/alexa/linking.webp)
 
 ## 5. Enable it in the Alexa app
 

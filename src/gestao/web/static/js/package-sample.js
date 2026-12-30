@@ -12,6 +12,7 @@ export function sample(frame, lists) {
       let said = null;
       if (data.op === "avisar") toast(String(data.texto).slice(0, 200));
       else if (data.op === "abrir") toast("Depois de instalar, isto abre o registro de verdade.");
+      else if (data.op === "chamar") throw new Error("Depois de instalar e colar a chave, isto fala com o serviço de verdade.");
       else said = answer(data);
       say({ pedido: data.pedido, resposta: structuredClone(said ?? null) });
     } catch (error) {

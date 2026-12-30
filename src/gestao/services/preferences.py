@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from gestao.i18n import LANGUAGES
+from gestao.services import sidebar
 from gestao.services.agent_engines import _MODEL, CLAUDE_MODELS, EFFORTS
 
 FILE = "preferencias.json"
@@ -31,6 +32,7 @@ DEFAULTS: dict[str, Any] = {
     "aviso_windows": True,
     "aviso_segundos": 60,
     "manter_acordado": True,
+    "barra": {},  # a barra lateral arrumada pela pessoa (ver `services/sidebar.py`)
     "fixadas": [],  # conversas presas no topo da lista, na ordem em que foram fixadas
 }
 CHOICES: dict[str, dict[Any, str]] = {
@@ -51,6 +53,8 @@ CHOICES: dict[str, dict[Any, str]] = {
 def _valid(key: str, value: Any) -> bool:
     if type(value) is not type(DEFAULTS[key]):
         return False
+    if key == "barra":
+        return sidebar.valid(value)
     if key == "fixadas":
         return len(value) <= 50 and all(
             isinstance(v, str) and re.fullmatch(r"[0-9a-f]{32}", v) for v in value

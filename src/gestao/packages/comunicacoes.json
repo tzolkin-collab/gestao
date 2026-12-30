@@ -1,0 +1,14 @@
+{
+  "pacote": 1,
+  "chave": "comunicacoes",
+  "nome": "Comunicações",
+  "versao": "1.0",
+  "icone": "message-circle",
+  "autor": "Tzolkin",
+  "descricao": "O seu WhatsApp dentro do gestão, com respostas que só saem com o seu sim.",
+  "pagina": {
+    "nome": "Comunicações",
+    "icone": "message-circle",
+    "tela": "comunicacoes"
+  }
+}

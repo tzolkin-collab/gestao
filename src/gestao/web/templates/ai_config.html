@@ -130,7 +130,7 @@
       </section>
       <section data-config-section="permissoes" hidden>
         <h3>Permissões dos agentes</h3>
-        <p class="config-lead">Escolha uma vez: vale para todas as conversas, as novas e as que já estão abertas, inclusive o {{ brand.assistant }}. Enviar, publicar, comprar, pagar e apagar continuam pedindo o seu sim.</p>
+        <p class="config-lead">Escolha uma vez: vale para todas as conversas, as novas e as que já estão abertas, inclusive o {{ brand.assistant }}.</p>
         <div class="config-row">
           <div><b>Modo das conversas</b><p>No automático, os agentes usam ferramentas, conectores da nuvem e o navegador sem parar a cada passo. "Planejar", escolhido numa conversa, continua valendo nela.</p></div>
           <select class="config-select" data-perm-mode aria-label="Modo das conversas"></select>
@@ -143,6 +143,9 @@
           <div><b>Navegador</b><p>A extensão Tzolkin Agentes vale para todas as conversas; cada site novo é aprovado por você na própria extensão.</p></div>
           <span class="panel-meta" data-perm-ext>…</span>
         </div>
+        <h3 class="perm-title">O que as IAs podem fazer no gestão</h3>
+        <p class="config-lead">Elas têm todas as ações; você escolhe quais esperam o seu sim. Chaves, senhas, conexão de contas e estas permissões ficam só com você. <a class="link" href="/aprovacoes">Ver os pedidos</a></p>
+        <div data-perm-actions></div>
       </section>
       <section data-config-section="instrucoes" hidden>
         <h3>Instruções</h3>

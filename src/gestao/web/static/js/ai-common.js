@@ -1,7 +1,7 @@
 // Peças comuns da IA: visualizador/editor de arquivos dos agentes, seletor de pasta,
 // configurações (settings.json, instruções, memória) e o logo de plugins e conectores.
 
-import { api, element, toast } from "./core.js";
+import { api, ask, element, toast } from "./core.js";
 
 // -- logo ----------------------------------------------------------------------
 
@@ -283,7 +283,41 @@ async function paintPermissions(dialog) {
   const box = dialog.querySelector("[data-perm-desk]");
   box.checked = Boolean(desk?.enabled);
   box.disabled = !desk;
+  api("GET", "/api/ai/permissoes/acoes").then((found) => paintActions(dialog, found)).catch(() => {
+    dialog.querySelector("[data-perm-actions]").replaceChildren(element("p", "hint", "Estas permissões mudam na tela do PC."));
+  });
   dialog.querySelector("[data-perm-ext]").textContent = ext?.paired ? "pareada" : ext ? "não pareada" : "—";
+}
+
+// O modo de cada ação das IAs: perguntar, direto ou desligado.
+function paintActions(dialog, found) {
+  const pick = (key, label, options, value) => {
+    const select = element("select", "config-select");
+    select.dataset.permAction = key;
+    select.setAttribute("aria-label", label);
+    select.append(...Object.entries(options).map(([v, l]) => new Option(l, v)));
+    select.value = value;
+    return select;
+  };
+  const row = (title, about, control) => {
+    const line = element("div", "config-row");
+    const text = element("div");
+    text.append(element("b", "", title));
+    if (about) text.append(element("p", "", about));
+    line.append(text, control);
+    return line;
+  };
+  const all = pick("todas", "Todas as ações", { "": "Escolher", ...found.modes }, "");
+  const box = dialog.querySelector("[data-perm-actions]");
+  box.replaceChildren(
+    row("Todas de uma vez", "Muda todas as ações abaixo.", all),
+    row("Pedidos de fora do PC", "Pelo conector, no claude.ai ou no app do Claude.", pick("remoto", "Pedidos de fora do PC", found.remotes, found.remote)),
+    ...found.groups.map((group) => {
+      const part = element("details", "perm-group");
+      part.append(element("summary", "", group.label), ...group.actions.map((a) => row(a.label, "", pick(a.key, a.label, found.modes, a.mode))));
+      return part;
+    }),
+  );
 }
 
 function configRow(path, title, meta, description) {
@@ -390,6 +424,23 @@ document.addEventListener("change", async (event) => {
     window.globalAgentMode = saved.mode;
     document.dispatchEvent(new CustomEvent("agent-mode-global"));
     return toast(saved.mode ? `Todas as conversas: ${saved.modes[saved.mode]}.` : "Cada conversa volta a escolher o modo.");
+  }
+  const action = event.target.closest("[data-perm-action]");
+  if (action) {
+    const { permAction: key } = action.dataset;
+    if (!action.value) return;
+    const risky = action.value === "direto" && key === "todas" || action.value === "mesmo";
+    const said = key === "todas"
+      ? "As IAs vão excluir, enviar e publicar sem perguntar. Um texto mal-intencionado que elas lerem pode levar a isso. Fazer tudo direto?"
+      : "Quem usar o conector de fora do PC vai seguir os mesmos modos daqui, inclusive os diretos. Mudar?";
+    const open = [...document.querySelectorAll(".perm-group")].map((g) => g.open);
+    const paint = (found) => {
+      paintActions(action.closest("dialog") || document, found);
+      document.querySelectorAll(".perm-group").forEach((g, i) => { g.open = open[i]; });
+    };
+    if (risky && !(await ask(said, { ok: "Mudar" }))) return paint(await api("GET", "/api/ai/permissoes/acoes"));
+    paint(await api("PUT", "/api/ai/permissoes/acoes", { key, mode: action.value }));
+    return toast("Salvo. Já vale para o próximo pedido.");
   }
   const desk = event.target.closest("[data-perm-desk]");
   if (desk) {

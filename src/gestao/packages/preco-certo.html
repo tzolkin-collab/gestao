@@ -1,6 +1,7 @@
 <style>
   .mesa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); max-width: 1020px; margin: 0 auto; }
-  h1 { grid-column: 1 / -1; margin: 0; }
+  .abre { grid-column: 1 / -1; }
+  h1 { margin: 0 0 6px; }
   label { display: block; padding: 14px 0; border-bottom: 1px solid var(--line); }
   label > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
   label output { font: 600 18px/1 var(--font-display); font-variant-numeric: tabular-nums; }
@@ -17,10 +18,11 @@
   .guardar { display: flex; gap: 8px; margin-top: 18px; }
   .guardar input { flex: 1; min-width: 0; }
   h2 { margin-top: 26px; }
+  .linhas button { flex: 1; justify-content: flex-start; min-width: 0; padding: 4px 0; box-shadow: none; font-weight: 400; text-align: left; white-space: normal; }
   .linhas b { margin-left: auto; font-variant-numeric: tabular-nums; }
   @media (max-width: 767px) {
     .mesa { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .mesa h1 { display: none; }
+    .abre { display: none; }
     /* O preço fica à vista enquanto o dedo mexe nos controles. */
     .lado { display: contents; }
     .conta { position: sticky; top: 0; z-index: 1; order: -1; margin: -12px -16px 0; padding: 16px 16px 14px; border-radius: 0 0 18px 18px; }
@@ -33,7 +35,7 @@
   }
 </style>
 <div class="mesa">
-  <h1>Quanto cobrar por isso?</h1>
+  <div class="abre"><h1>Quanto cobrar por isso?</h1><p class="nota">Arraste os controles até ficarem como o seu trabalho. O preço muda na hora.</p></div>
   <form id="campos"></form>
   <div class="lado">
     <section class="conta">
@@ -87,7 +89,7 @@
     const { registros } = await gestao.listar("precos");
     registros.sort((a, b) => b.criado.localeCompare(a.criado));
     $("titulo").hidden = !registros.length;
-    $("feitos").replaceChildren(...registros.slice(0, 6).map((r) => { const li = novo("li", r.titulo); li.append(novo("b", r.textos.valor)); return li; }));
+    $("feitos").replaceChildren(...registros.slice(0, 6).map((r) => { const li = novo("li"), b = novo("button", r.titulo); b.type = "button"; b.onclick = () => gestao.abrir("precos", r.id); b.append(novo("b", r.textos.valor)); li.append(b); return li; }));
   }
   $("guardar").onsubmit = async (e) => {
     e.preventDefault();

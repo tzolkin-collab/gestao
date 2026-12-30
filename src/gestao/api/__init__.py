@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Depends
 
 from gestao.api import (
+    actions,
     ai,
     ai_config,
     ai_customize,
     ai_schedules,
     ai_vault,
+    app_keys,
+    app_links,
     atom,
     browser,
     catalog,
@@ -26,6 +29,7 @@ from gestao.api import (
     records,
     sessions,
     setup,
+    social,
     system,
     timeline,
     whatsapp,
@@ -44,6 +48,10 @@ _same_origin.include_router(modules.router)
 _same_origin.include_router(preferences.router)
 _same_origin.include_router(packages.router)
 _same_origin.include_router(package_page.router)
+_same_origin.include_router(app_links.router)
+_same_origin.include_router(actions.router)
+_same_origin.include_router(app_keys.router)
+_same_origin.include_router(social.router)
 _same_origin.include_router(google.router)
 _same_origin.include_router(meet.router)
 _same_origin.include_router(ai.router)

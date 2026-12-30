@@ -547,3 +547,26 @@ def test_text_in_an_exported_app_does_not_close_the_script():
     spec = parse(copy.deepcopy(VIAGENS) | {"nome": "</script><b>", "autor": "<i>"})
     html = package_page.standalone(spec, lambda name: "")
     assert "</script><b>" not in html and "<i>" not in html
+
+
+def test_an_app_with_a_screen_is_one_entry_in_the_menu(client):
+    client.post("/api/packages/habitos/install", headers=SCREEN)
+    home = client.get("/").text
+    assert 'href="/pagina/habitos"' in home
+    assert 'href="/c/habitos"' not in home and 'href="/c/habitos-marcas"' not in home
+    assert "/c/habitos" not in client.get("/buscar").text
+    # A tabela continua de pé, e leva de volta à tela.
+    assert '<a href="/pagina/habitos">Abrir Hábitos</a>' in client.get("/c/habitos-marcas").text
+    client.post("/api/packages/propostas/install", headers=SCREEN)  # sem tela, fica a lista
+    assert 'href="/c/propostas"' in client.get("/").text
+
+
+def test_trying_an_update_shows_the_new_screen(client, monkeypatch):
+    client.post("/api/packages/habitos/install", headers=SCREEN)
+    ours = packages.bundled()
+    page = {**ours["habitos"]["pagina"], "html": "<p>tela nova</p>"}
+    newer = {**ours, "habitos": {**ours["habitos"], "versao": "9.0", "pagina": page}}
+    monkeypatch.setattr(packages, "bundled", lambda: newer)
+    assert "Versão 9.0" in client.get("/marketplace").text
+    assert "tela nova" in client.get("/marketplace/habitos/tela").text
+    assert "tela nova" not in client.get("/pagina/habitos/tela").text  # até a pessoa atualizar

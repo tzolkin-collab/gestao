@@ -112,39 +112,27 @@
       <button type="button" class="nav-item" data-search>{{ icon("search") }}<span>Buscar</span><kbd>Ctrl K</kbd></button>
       {{ nav("home", "/", "home", "Início") }}
 
-      <p class="nav-label">Trabalho</p>
-      {{ nav("tarefas", "/c/tarefas", "check", "Tarefas") }}
-      {{ nav("projetos", "/c/projetos", "folder", "Projetos") }}
-      {{ nav("reunioes", "/c/reunioes", "video", "Reuniões") }}
-      {{ nav("contatos", "/c/contatos", "users", "Contatos") }}
-      {{ nav("comunicacoes", "/comunicacoes", "chat", "Comunicações") }}
-      {{ nav("calendario", "/calendario", "date", "Calendário") }}
-      {{ nav("linha", "/linha-do-tempo", "timeline", "Linha do tempo") }}
-      {{ nav("drive", "/drive", "drive", "Drive") }}
-
-      <p class="nav-label">Financeiro</p>
-      {{ nav("financeiro", "/financeiro", "chart", "Visão geral") }}
-      {{ nav("lancamentos", "/c/lancamentos", "list", "Lançamentos") }}
-
-      <p class="nav-label">Vida</p>
-      {{ nav("metas", "/c/metas", "target", "Metas") }}
-
-      {% for list in (package_lists() if package_lists is defined else []) %}
-      {% if loop.first %}<p class="nav-label">Pacotes</p>{% endif %}
-      {{ nav(list.slug, "/c/" ~ list.slug, list.icon, list.label) }}
-      {% endfor %}
-
-      {% set screens = package_pages() if package_pages is defined else [] %}
-      {% if screens and not (package_lists() if package_lists is defined else []) %}<p class="nav-label">Pacotes</p>{% endif %}
-      {% for screen in screens %}
-      {{ nav("pagina:" ~ screen.key, "/pagina/" ~ screen.key, screen.icone, screen.nome) }}
-      {% endfor %}
-
-      <p class="nav-label">Sistema</p>
-      {{ nav("pc", "/pc", "monitor", "PC") }}
-      {{ nav("cadastros", "/cadastros", "library", "Cadastros") }}
-      {{ nav("integracoes", "/integracoes", "plug", "Integrações") }}
+{#- As seções vêm de services/sidebar.py. "Mais" fica por último, depois do Marketplace. #}
+      {%- macro section(group) %}
+      {%- for item in group["items"] %}{{ nav(item.key, item.href, item.icon, item.label) }}{% endfor %}
+      {%- endmacro %}
+      {%- for group in sidebar(request, active) %}
+      {%- if group.key == "topo" %}{{ section(group) }}
+      {%- elif group.key == "mais" %}
+      <p class="nav-gap"></p>
       {{ nav("marketplace", "/marketplace", "store", "Marketplace") }}
+      <details class="nav-group nav-more" data-nav-group="mais"{% if group.open %} open{% endif %}>
+        <summary class="nav-item">{{ icon("ellipsis") }}<span>Mais</span>{{ icon("right", "nav-turn") }}</summary>
+        {{ section(group) }}
+        <button type="button" class="nav-item" data-nav-arrange>{{ icon("sliders-horizontal") }}<span>Organizar a barra</span></button>
+      </details>
+      {%- elif group["items"] %}
+      <details class="nav-group" data-nav-group="{{ group.key }}"{% if group.open %} open{% endif %}>
+        <summary class="nav-label"><span>{{ group.label }}</span>{{ icon("right", "nav-turn") }}</summary>
+        {{ section(group) }}
+      </details>
+      {%- endif %}
+      {%- endfor %}
     </nav>
     {% endblock %}
     <a class="credit" href="/sobre" title="Sobre o Tzolkin"><img src="/static/v{{ v }}/img/tzolkin.svg" alt="" width="20" height="20">Tzolkin</a>

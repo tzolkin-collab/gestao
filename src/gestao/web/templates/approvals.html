@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block title %}Pedidos da IA{% endblock %}
+{% block crumb %}{{ icon("shield-check") }}<span>Pedidos da IA</span>{% endblock %}
+{% block content %}
+<div class="page narrow social approvals">
+  <h1 class="page-title">Pedidos da IA</h1>
+  {% if waiting %}
+  <ul class="social-comments">
+    {% for r in waiting %}
+    <li>
+      <h2>{{ label(r.action) }}</h2>
+      <p class="social-where">{{ who(r.author) }} · {{ local_time(r.created_at, "%d/%m %H:%M") }}</p>
+      {% if r.why %}<p class="social-text">{{ r.why }}</p>{% endif %}
+      <dl>{% for name, value in r.shown %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+      <div class="social-acts"><button type="button" class="btn-primary" data-decide="{{ r.id }}" data-yes>Fazer</button><button type="button" class="btn" data-decide="{{ r.id }}">Recusar</button></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="note">Nada esperando você. Quando uma IA precisar do seu sim, o pedido aparece aqui.</p>
+  {% endif %}
+  {% if past %}
+  <h2 class="approvals-past">Últimos pedidos</h2>
+  <ul class="social-comments">
+    {% for r in past %}
+    {% set state, color = states[r.state] %}
+    <li>
+      <p class="social-who"><b>{{ label(r.action) }}</b> <span class="tag tag-{{ color }}">{{ state }}</span></p>
+      <p class="social-where">{{ who(r.author) }} · {{ local_time(r.created_at, "%d/%m %H:%M") }}{% if not r.asked %} · sem perguntar{% endif %}</p>
+      {% if r.result %}<p class="social-text">{{ r.result }}</p>{% endif %}
+      {% if r.shown %}<details data-acc><summary>O que era</summary><dl>{% for name, value in r.shown %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></details>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endblock %}

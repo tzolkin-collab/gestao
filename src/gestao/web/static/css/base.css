@@ -18,6 +18,9 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
 a { color: inherit; text-decoration: none; }
 button, input, textarea { font: inherit; color: inherit; }
+/* A lista aberta é do Windows: com o fundo translúcido do campo ela saía branca, com a letra
+   clara do tema escuro por cima. A cor precisa ser cheia, e em cada opção. */
+select :is(option, optgroup) { background-color: var(--bg-pop); color: var(--text); }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.45; }
 code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.92em; background: var(--bg-hover); padding: 1px 5px; border-radius: 4px; }
@@ -63,6 +66,15 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 .nav-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-item kbd { font: inherit; font-size: 12px; color: var(--text-3); }
 .nav-label { padding: 0 8px; margin: 18px 0 2px; font-size: 12px; color: var(--text-3); }
+/* Seção que recolhe: a seta só aparece com o mouse em cima ou quando ela está fechada. */
+.nav-group > summary { list-style: none; cursor: pointer; }
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > .nav-label { display: flex; align-items: center; gap: 4px; height: 24px; margin: 12px 0 0; border-radius: 6px; }
+.nav-group > .nav-label:hover { color: var(--text-2); }
+.nav-turn { width: 12px; height: 12px; opacity: 0; transition: transform 120ms ease; }
+.nav-group[open] > summary .nav-turn { transform: rotate(90deg); }
+.nav-group > summary:is(:hover, :focus-visible) .nav-turn, .nav-group:not([open]) > summary .nav-turn, .nav-more > summary .nav-turn { opacity: 1; }
+.nav-gap { height: 14px; }
 
 .scrim { display: none; }
 

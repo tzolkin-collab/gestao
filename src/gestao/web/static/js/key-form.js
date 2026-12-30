@@ -70,10 +70,22 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
+/** O engano comum: colar o Skill ID, que também tem cara de código, no lugar do Client Id. */
+function skillMistake(id) {
+  if (id.startsWith("amzn1.application-oa2-client.")) return "";
+  return /^(amzn1\.ask\.skill\.)?[0-9a-f]{8}-[0-9a-f]{4}-/i.test(id)
+    ? "Este é o Skill ID. Aqui vai o Alexa Client Id, que fica em Permissions, no fim da página."
+    : "Este não parece o Alexa Client Id. Ele começa com amzn1.application-oa2-client e fica em Permissions.";
+}
+
 document.addEventListener("submit", async (event) => {
   const form = event.target.closest("[data-skill-form]");
   if (!form) return;
   event.preventDefault();
+  const wrong = form.querySelector("[data-skill-error]");
+  wrong.textContent = skillMistake(form.elements.client_id.value.trim());
+  wrong.hidden = !wrong.textContent;
+  if (!wrong.hidden) return form.elements.client_id.focus();
   const button = form.querySelector("button[type=submit]");
   button.disabled = true;
   try {
@@ -82,6 +94,7 @@ document.addEventListener("submit", async (event) => {
     const box = form.parentElement.querySelector("[data-skill-code]");
     box.querySelector("[data-copy-text]").dataset.copyText = result.code;
     box.hidden = false;
+    box.scrollIntoView({ block: "nearest" });
     toast(result.message);
     await showWake();
   } catch (error) {
@@ -177,7 +190,7 @@ document.addEventListener("submit", async (event) => {
   const body = Object.fromEntries(sent);
   for (const box of form.querySelectorAll("input[type=checkbox]")) body[box.name] = sent.getAll(box.name);
   button.disabled = true;
-  button.textContent = label.startsWith("Testar") ? "Testando…" : "Criando…";
+  button.textContent = label.startsWith("Testar") ? "Testando…" : label === "Guardar" ? "Guardando…" : "Criando…";
   try {
     const result = await api("POST", form.getAttribute("action"), body);
     form.reset(); // o segredo não fica na tela

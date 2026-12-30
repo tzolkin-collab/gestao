@@ -71,6 +71,7 @@ Prefere o terminal? `python -m gestao.verificar`, com o Python da pasta `.venv`,
 O servidor é um [repositório separado](https://github.com/tzolkin-collab/gestao-servidor) e sobe com um comando, que o próprio app monta para você. O [guia da nuvem e do celular](docs/nuvem-e-celular.md) mostra do domínio ao ícone na tela de início.
 
 - **[Widgets](docs/widgets.md):** o Hoje, na área de trabalho, e o do iPhone, com fotos de cada passo.
+- **[Permissões das IAs](docs/permissoes-ia.md):** as IAs têm todas as ações do app, e você escolhe quais esperam o seu sim.
 - **[Ligar o PC pela Alexa](docs/alexa.md):** por voz ou pelo celular, com a sua própria skill.
 
 ## Segurança e privacidade

@@ -182,3 +182,25 @@ tr.selected td { background: color-mix(in srgb, var(--accent) 7%, transparent); 
    em 20 e poucas letras com espaço sobrando embaixo. Agora usa até duas linhas. */
 .related .row-link { padding-block: 5px; }
 .related .row-title { display: -webkit-box; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+
+/* Organizar a barra lateral (sidebar.js). */
+.nav-arrange[open] { display: flex; flex-direction: column; max-height: min(760px, calc(100dvh - 48px)); }
+.nav-arrange > header { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0 18px; }
+.nav-arrange h2 { font-size: 16px; font-weight: 600; }
+.nav-arrange > .row-meta { padding: 2px 18px 8px; white-space: normal; }
+.arrange-list { flex: 1; min-height: 0; padding: 0 10px 8px; overflow-y: auto; }
+.arrange-list h3 { padding: 12px 8px 4px; color: var(--text-3); font-size: 12px; font-weight: 500; }
+.arrange-list section { min-height: 44px; }
+.arrange-row { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 2px; border-radius: 8px; }
+.arrange-row:hover { background: var(--bg-hover); }
+.arrange-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrange-row.moving { background: var(--bg-active); box-shadow: 0 0 0 1px var(--accent); }
+.arrange-grip { display: grid; place-items: center; width: 26px; height: 32px; color: var(--text-3); cursor: grab; touch-action: none; }
+.arrange-row.moving .arrange-grip { cursor: grabbing; }
+[data-arrange-group="mais"] .arrange-row > :is(span, .icon) { opacity: 0.6; }
+.nav-arrange > footer { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px 16px; border-top: 1px solid var(--line); }
+@media (max-width: 767px) {
+  .nav-arrange > .row-meta { display: block; }
+  .arrange-row { height: 48px; font-size: 16px; }
+  .arrange-grip { width: 40px; height: 48px; }
+}

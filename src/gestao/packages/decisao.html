@@ -1,6 +1,10 @@
 <style>
   .folha { max-width: 920px; margin: 0 auto; }
   .pergunta { width: 100%; min-height: 0 !important; margin-bottom: 22px; padding: 0 !important; border: 0 !important; background: none !important; font: 700 clamp(26px, 4vw, 38px)/1.15 var(--font-display) !important; letter-spacing: -0.025em; }
+  .abas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; }
+  .abas button { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .abas [aria-pressed="true"] { background: var(--bg-hover); box-shadow: none; }
+  .como { margin: -12px 0 18px; }
   .rola { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: center; }
@@ -44,9 +48,11 @@
   }
 </style>
 <div class="folha">
+  <div class="abas" id="abas"></div>
   <input class="pergunta" id="pergunta" aria-label="O que você precisa decidir" maxlength="90">
+  <p class="nota como" id="como"></p>
   <div class="rola"><table id="tabela"></table></div>
-  <div class="acoes"><button type="button" id="criterio"><i data-icone="plus"></i>Critério</button><button type="button" id="opcao"><i data-icone="plus"></i>Opção</button><button type="button" id="zerar">Começar outra</button></div>
+  <div class="acoes"><button type="button" id="criterio"><i data-icone="plus"></i>Critério</button><button type="button" id="opcao"><i data-icone="plus"></i>Opção</button><button type="button" id="apagar">Apagar esta</button></div>
   <p class="veredito" id="veredito" aria-live="polite"></p>
 </div>
 <script type="module">
@@ -55,8 +61,27 @@
   const vazia = () => ({ pergunta: "O que você precisa decidir?", opcoes: ["Opção A", "Opção B"], criterios: [{ nome: "Custo", peso: 3, notas: [3, 3] }, { nome: "Tempo", peso: 3, notas: [3, 3] }] });
   const exemplo = { pergunta: "Onde abrir o escritório?", opcoes: ["Centro", "Em casa", "Coworking"], criterios: [
     { nome: "Custo por mês", peso: 5, notas: [2, 5, 4] }, { nome: "Receber clientes", peso: 4, notas: [5, 1, 4] }, { nome: "Tempo no trânsito", peso: 3, notas: [2, 5, 4] }, { nome: "Concentração", peso: 4, notas: [3, 2, 4] }] };
-  let d = JSON.parse(localStorage.getItem("decisao") || "null") || exemplo;
-  const mudou = () => { localStorage.setItem("decisao", JSON.stringify(d)); desenhar(); };
+  // Várias decisões, cada uma na sua aba. Quem usava a versão antiga tinha uma só.
+  const antiga = JSON.parse(localStorage.getItem("decisao") || "null");
+  let todas = JSON.parse(localStorage.getItem("decisoes") || "null") || [antiga || { ...exemplo, exemplo: true }];
+  let d = todas[0], certeza = false;
+  const guardar = () => { localStorage.setItem("decisoes", JSON.stringify(todas)); desenhar(); };
+  const mudou = () => { d.exemplo = false; guardar(); };
+  function abas() {
+    const botoes = todas.map((x) => {
+      const b = novo("button", "", x.pergunta);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(x === d));
+      b.onclick = () => { d = x; certeza = false; desenhar(); };
+      return b;
+    });
+    const mais = novo("button", "principal", "Nova decisão");
+    mais.type = "button";
+    mais.onclick = () => { todas = todas.filter((x) => !x.exemplo); d = vazia(); todas.push(d); certeza = false; guardar(); $("pergunta").select(); };
+    $("abas").replaceChildren(...botoes, mais);
+    $("como").textContent = d.exemplo ? "Isto é um exemplo. Mexa à vontade ou comece a sua em Nova decisão." : "Toque nos nomes para escrever os seus. Nos quadrados, dê de 1 a 5: quanto cada critério importa e como cada opção se sai.";
+    $("apagar").textContent = certeza ? "Apagar mesmo?" : "Apagar esta";
+  }
 
   function cinco(valor, nome, ao, classe = "") {
     const caixa = novo("span", `nota5 ${classe}`);
@@ -83,6 +108,7 @@
     return tr;
   }
   function desenhar() {
+    abas();
     $("pergunta").value = d.pergunta;
     const pesos = d.criterios.reduce((s, c) => s + c.peso, 0) || 1;
     const totais = d.opcoes.map((_, i) => d.criterios.reduce((s, c) => s + c.peso * c.notas[i], 0) / pesos * 20);
@@ -105,6 +131,13 @@
   $("pergunta").onchange = () => { d.pergunta = $("pergunta").value.trim() || d.pergunta; mudou(); };
   $("criterio").onclick = () => { d.criterios.push({ nome: "Novo critério", peso: 3, notas: d.opcoes.map(() => 3) }); mudou(); };
   $("opcao").onclick = () => { d.opcoes.push(`Opção ${"ABCD"[d.opcoes.length]}`); d.criterios.forEach((c) => c.notas.push(3)); mudou(); };
-  $("zerar").onclick = () => { d = vazia(); mudou(); };
+  $("apagar").onclick = () => {
+    if (!certeza) { certeza = true; return desenhar(); }
+    certeza = false;
+    todas = todas.filter((x) => x !== d);
+    if (!todas.length) todas = [vazia()];
+    d = todas[0];
+    guardar();
+  };
   desenhar();
 </script>

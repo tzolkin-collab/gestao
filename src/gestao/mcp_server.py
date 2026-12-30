@@ -6,7 +6,8 @@ Roda pela entrada e saída padrão (sem porta de rede), chamado pelo próprio CL
 
 Lê e escreve no mesmo banco e no mesmo cofre do app, mesmo com o app fechado. A escrita
 (`criar`, `editar`, `concluir`, `desfazer`) passa pelo `RecordService`, como a tela, e
-fica no log com o nome do agente; não há exclusão. O protocolo é JSON-RPC 2.0, uma
+fica no log com o nome do agente. Excluir, enviar e publicar passam por `agir`, com a
+permissão que o dono escolheu (services/agent_actions.py). O protocolo é JSON-RPC 2.0, uma
 mensagem por linha.
 """
 
@@ -30,6 +31,7 @@ from gestao.config import PROJECT_ROOT, Settings
 from gestao.db import Database
 from gestao.domain.collections import COLLECTIONS
 from gestao.services import (
+    action_tools,
     brand,
     browser_tools,
     catalog,
@@ -55,18 +57,18 @@ INSTRUCTIONS = (
     "um cliente ou um projeto ao usuário, procure aqui: `panorama` para o estado geral, "
     "`contexto` para um projeto ou pessoa, `buscar` para o resto. Para mudar o sistema, use "
     "`criar`, `editar` e `concluir`: quando o usuário pedir uma tarefa, um lançamento ou uma "
-    "ata, grave em vez de devolver uma lista do que ele deve clicar. Cada gravação fica no "
-    "histórico com o seu nome e devolve o número da mudança, que `desfazer` reverte. Não há "
-    "exclusão: se algo deve ser apagado, diga ao usuário. "
+    "ata, grave em vez de listar o que ele deve clicar. Cada gravação fica no "
+    "histórico com o seu nome e devolve o número da mudança, que `desfazer` reverte. "
+    "Todo o resto (excluir, enviar, publicar, YouTube, Instagram, apps): `acoes` lista e `agir` "
+    "faz; o usuário escolhe quais esperam o sim dele. "
     "Reunião com transcrição e sem ata (`reunioes_sem_ata`): leia a página dela e grave "
     "com `reuniao_ata`, que liga ao projeto e cria as tarefas combinadas. "
     "As ferramentas `navegador_*` usam o navegador "
     "do usuário pela extensão Tzolkin Agentes: comece por `navegador_abas` ou "
     "`navegador_abrir`; ele aprova cada site e senhas ficam com ele. As `computador_*` "
     "veem a tela e usam mouse e teclado dele, quando ele liga essa chave; use só se arquivo, "
-    "terminal e navegador não resolvem. WhatsApp: `whatsapp_*` lê só as conversas que ele "
-    "liberou e prepara a resposta; quem aprova e envia é ele. `avisar_celular` é para o que "
-    "precisa dele agora."
+    "terminal e navegador não resolvem. `whatsapp_*` lê as conversas que ele "
+    "liberou. `avisar_celular` é para o que precisa dele agora."
 )
 
 _COLLECTION_ARG = {
@@ -450,6 +452,7 @@ class Gestao:
         self.index_path = index_path or PROJECT_ROOT / "data" / "indice.db"
         # Quem grava: o CLI que se apresentar no `initialize`, ou GESTAO_AUTOR.
         self.author = os.environ.get("GESTAO_AUTOR", "").strip() or "agente"
+        self.connector = False  # verdadeiro quando o pedido vem de fora do PC
         self._columns_ready = False
         # Dentro do app as chamadas chegam em threads diferentes ao mesmo tempo: cada
         # uma enxerga só a própria sessão do banco.
@@ -502,6 +505,11 @@ class Gestao:
         if name in panel_tools.NAMES:
             state = Path(self.settings.vault_dir) / ".gestao"
             return panel_tools.call(name, args, self.settings.port, state)
+        if name in action_tools.NAMES:
+            state = Path(self.settings.vault_dir) / ".gestao"
+            return action_tools.call(
+                name, args, self.settings.port, state, self.author, self.connector
+            )
         if name in whatsapp_tools.NAMES:
             state = Path(self.settings.vault_dir) / ".gestao"
             return whatsapp_tools.call(name, args, self.settings.port, state)
@@ -812,6 +820,7 @@ def all_tools() -> list[dict[str, Any]]:
         + preview_tools.TOOLS
         + project_tools.TOOLS
         + whatsapp_tools.TOOLS
+        + action_tools.TOOLS
         + panel_tools.TOOLS
     )
 

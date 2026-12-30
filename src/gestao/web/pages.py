@@ -9,12 +9,13 @@ from datetime import UTC, date, datetime, timedelta
 from functools import cache, lru_cache
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from gestao import i18n
@@ -29,17 +30,19 @@ from gestao.domain.collections import (
     TRANSACTIONS,
     Collection,
 )
-from gestao.domain.formats import format_brl, format_date
+from gestao.domain.formats import format_brl, format_date, format_number
 from gestao.domain.packages import TYPES
 from gestao.domain.properties import Cell, read_cell
 from gestao.i18n import Ui, current, t, ui
 from gestao.integrations import build_connectors, build_google, gemini, wake
 from gestao.integrations.base import last_run
+from gestao.models import AgentRequest, SocialComment, SocialMedia, SocialPost, SocialRule
 from gestao.models.project import family_ids
 from gestao.services import (
     agent_engines,
     agents,
     ai_sheet,
+    app_links,
     brand,
     calendar,
     catalog,
@@ -54,11 +57,18 @@ from gestao.services import (
     packages,
     record_pages,
     setup,
+    sidebar,
+    social,
+    social_numbers,
+    social_rules,
+    social_store,
     tasks,
     webhooks,
 )
+from gestao.services.agent_actions import ACTIONS
 from gestao.services.modules import MODULES, Module
 from gestao.services.records import RecordService
+from gestao.services.timeline import author_label
 from gestao.services.vault import Vault
 from gestao.sync import SyncEngine, build_remote
 from gestao.web.charts import build_charts
@@ -248,12 +258,20 @@ def local_time(moment: datetime, shape: str = "%d/%m/%Y %H:%M") -> str:
     return aware.astimezone().strftime(shape)
 
 
+def _sidebar(request: Request, active: str = "") -> list[dict[str, Any]]:
+    """As seções da barra, com a arrumação da pessoa e o que está recolhido neste aparelho."""
+    from gestao.services import preferences
+
+    saved = preferences.load(request.app.state.settings.vault_dir)["barra"]
+    return sidebar.build(saved, active, request.cookies.get(sidebar.COOKIE, ""))
+
+
 templates.env.globals.update(
+    sidebar=_sidebar,
     local_time=local_time,
     default_icon=default_icon,
     collections=COLLECTIONS,
-    package_lists=packages.menu,
-    package_pages=packages.pages,
+    package_screen=packages.screen_of,
     brl=format_brl,
     long_date=format_date,
     asset_version=_asset_version,
@@ -265,6 +283,7 @@ templates.env.globals.update(
     record_icon=record_icon,
 )
 # Para um rótulo no meio de uma frase: "Uma conta" vira "uma conta", e "API" segue "API".
+templates.env.filters["number"] = lambda n: "–" if n is None else format_number(n)
 templates.env.filters["uncapitalize"] = lambda text: f"{text[:1].lower()}{text[1:]}"
 
 
@@ -348,6 +367,7 @@ def home(request: Request, session: SessionDep) -> HTMLResponse:
         tasks=open_tasks[:8],
         overview=brief.money,
         brief=brief,
+        habits=app_links.habits(session, today),
         fresh=not open_tasks and not RecordService(session).find(PROJECTS),
     )
 
@@ -552,7 +572,13 @@ def calendar_page(
         month=month,
         grid=grid,
         now_minutes=now.hour * 60 + now.minute,
-        kinds=calendar.KIND_LABELS,
+        # Sem app com data ligado, o filtro "Apps" seria um botão que não faz nada.
+        kinds={
+            kind: label
+            for kind, label in calendar.KIND_LABELS.items()
+            if kind != "app" or calendar.app_lists()
+        },
+        app_lists=[[c.slug, c.singular, c.date_field] for c in calendar.app_lists()],
         kind_colors=calendar.KIND_COLORS,
         levels=project_levels(projects, project),
         project=project,
@@ -599,6 +625,11 @@ def timeline_page(
 _DRIVE_CACHE: dict[tuple, tuple[float, list, list]] = {}
 
 
+def _taken_out(key: str) -> RedirectResponse | None:
+    """Tela que a pessoa tirou da barra: o endereço leva ao Marketplace, onde ela volta."""
+    return None if packages.ours_on(key) else RedirectResponse(f"/marketplace#{key}")
+
+
 @router.get("/drive")
 def drive_page(
     request: Request,
@@ -607,7 +638,9 @@ def drive_page(
     pasta: str = "",
     tipo: str = "",
     visao: str = "",
-) -> HTMLResponse:
+) -> Response:
+    if away := _taken_out("drive"):
+        return away
     from gestao.integrations.google import DRIVE_KINDS
     from gestao.integrations.google import Expired as google_expired
 
@@ -721,9 +754,11 @@ def _live_pairing(request: Request) -> dict | None:
 
 
 @router.get("/comunicacoes")
-def communications_page(request: Request, conta: str = "") -> HTMLResponse:
+def communications_page(request: Request, conta: str = "") -> Response:
     """A central de comunicações; hoje, o WhatsApp em duas contas: a pessoal (QR code)
     e a oficial (API da Meta, com automações). Ver `static/js/whatsapp.js`."""
+    if away := _taken_out("comunicacoes"):
+        return away
     from gestao.api.whatsapp import ACCOUNTS
 
     # A conta aberta por último fica lembrada num cookie.
@@ -741,6 +776,7 @@ INTEGRATION_TABS = ui(
     {
         "apis": ("APIs", "plug"),
         "ia": ("Inteligência artificial", "sparkles"),
+        "apps": ("Apps", "store"),
         "ambientes": ("Ambientes", "monitor-smartphone"),
     }
 )
@@ -792,6 +828,12 @@ def integrations_page(request: Request, session: SessionDep, aba: str = "") -> H
         abilities=ai_sheet.ABILITIES,
         role_names=ai_sheet.ROLES,
         ai_services=my_ais.SERVICES,
+        app_keys=packages.with_keys(session) if aba == "apps" else [],
+        instagram_accounts=sum(a["on"] for a in social.accounts(session, "instagram"))
+        if aba == "apps"
+        else 0,
+        youtube_shared=bool(settings.google_client_id and settings.google_client_secret),
+        on_phone=owner_gate.from_device(request.headers),
         hooks=webhooks.public(
             session, settings.remote_url or "", f"http://127.0.0.1:{settings.port}"
         )
@@ -833,10 +875,17 @@ def _shelves(shown: list[dict[str, Any]]) -> dict[str, Any]:
         "sections": [
             {**section, "apps": [by_key[key] for key in section["apps"] if key in by_key]}
             for section in plan["secoes"]
+            if any(key in by_key for key in section["apps"])
         ],
         "yours": [p for p in shown if p["key"] not in placed and not p["waiting"]],
         "installed": [p for p in shown if p["installed"]],
     }
+
+
+@router.get("/barra/organizar")
+def sidebar_arrange(request: Request) -> HTMLResponse:
+    """A janela de arrumar a barra (`static/js/sidebar.js`)."""
+    return render(request, "partials/sidebar_arrange.html", groups=_sidebar(request))
 
 
 @router.get("/marketplace/{key}/tela")
@@ -964,14 +1013,249 @@ def import_page(request: Request) -> HTMLResponse:
 
 
 @router.get("/pagina/{key}")
-def package_page_view(request: Request, key: str) -> HTMLResponse:
+def package_page_view(
+    request: Request,
+    session: SessionDep,
+    key: str,
+    aba: str = "",
+    ver: str = "",
+    conta: int = 0,
+    regra: int = 0,
+    video: str = "",
+    dias: int = 28,
+    ordem: str = "",
+) -> HTMLResponse:
     """A tela própria de um pacote, dentro do gestão."""
     spec = packages.page_of(key)
     if spec is None:
         raise HTTPException(404, "Página não encontrada.")
+    if network := spec["pagina"].get("nativa"):
+        return _social_page(
+            request, session, network, spec, aba, ver, conta, regra, video, dias, ordem
+        )
     page = render(request, "package_page.html", active=f"pagina:{key}", key=key, spec=spec)
     page.headers["Content-Security-Policy"] = package_page.host_csp(spec["pagina"])
     return page
+
+
+@router.get("/aprovacoes", response_class=HTMLResponse)
+def approvals_page(request: Request, session: SessionDep) -> HTMLResponse:
+    """O que as IAs pediram: decidir em cima, o que já foi embaixo."""
+    rows = session.scalars(
+        select(AgentRequest)
+        .where(AgentRequest.state != "pending")
+        .order_by(AgentRequest.id.desc())
+        .limit(40)
+    ).all()
+    waiting = select(AgentRequest).where(AgentRequest.state == "pending")
+    return render(
+        request,
+        "approvals.html",
+        active="aprovacoes",
+        waiting=session.scalars(waiting.order_by(AgentRequest.id)).all(),
+        past=rows,
+        label=lambda key: t(ACTIONS[key].label) if key in ACTIONS else key,
+        who=author_label,
+        states=REQUEST_STATES,
+    )
+
+
+REQUEST_STATES = ui(
+    {
+        "running": ("Rodando", "blue"),
+        "done": ("Feito", "green"),
+        "failed": ("Não deu certo", "red"),
+        "refused": ("Recusado", "gray"),
+        "expired": ("Venceu", "gray"),
+    }
+)
+SOCIAL_TABS = ui(
+    {
+        "visao": "Resumo",
+        "comentarios": "Comentários",
+        "automacao": "Automação",
+        "agenda": "Agenda",
+    }
+)
+# O estado de um comentário e de uma publicação: o nome e a cor da etiqueta.
+SOCIAL_STATES = ui(
+    {
+        "new": ("Sem resposta", "gray"),
+        "pending": ("Espera o seu sim", "yellow"),
+        "queued": ("Na fila", "blue"),
+        "sending": ("Enviando", "blue"),
+        "waiting": ("Esperando a pessoa", "blue"),
+        "done": ("Respondido", "green"),
+        "ignored": ("Deixado para lá", "gray"),
+        "failed": ("Não saiu", "red"),
+        "unsure": ("Confira na rede", "orange"),
+        "expired": ("Prazo passou", "gray"),
+    }
+)
+# Os passos de uma automação, do comentário ao link: com várias pessoas e com uma.
+SOCIAL_STEPS = ui(
+    {
+        "asked": ("comentaram a palavra", "comentou a palavra"),
+        "dm": ("receberam no direct", "recebeu no direct"),
+        "public": ("tiveram resposta no comentário", "teve resposta no comentário"),
+        "answer": ("responderam no direct", "respondeu no direct"),
+        "handle": ("mandaram o Instagram", "mandou o Instagram"),
+        "link": ("ganharam o link porque seguem", "ganhou o link porque segue"),
+    }
+)
+# A automação lida em voz alta: "Quando alguém comentar… o gestão responde…".
+SOCIAL_SAY = ui(
+    {
+        "asked": "Quando alguém comentar",
+        "public": "Responder no comentário",
+        "handle": "Se a pessoa mandar o @ do Instagram",
+        "dm": "Mandar no direct",
+        "answer": "Se ela responder",
+        "link": "E já segue a conta, mandar",
+        "dm+": "E responder no comentário",
+        "link+": "Se ainda não segue, mandar",
+    }
+)
+# A regra que a aba Automação mostra enquanto não há nenhuma: (passo, campo, texto).
+SOCIAL_SAMPLE = {
+    "youtube": (
+        ("asked", "words", "link"),
+        ("public", "public_text", "Oi, {nome}! O link está no perfil do canal."),
+    ),
+    "instagram": (
+        ("asked", "words", "guia"),
+        ("dm", "dm_text", "Oi, {nome}! Me segue e responde QUERO que eu te mando o link."),
+        ("answer", "reply_words", "quero"),
+        ("link", "link_text", "Aqui está: https://seusite.com/guia"),
+    ),
+}
+SOCIAL_POSTS = ui(
+    {
+        "draft": ("Rascunho", "yellow"),
+        "approved": ("Aprovado", "blue"),
+        "sending": ("Enviando", "blue"),
+        "scheduled": ("Agendado no YouTube", "green"),
+        "done": ("Publicado", "green"),
+        "failed": ("Não saiu", "red"),
+        "late": ("Passou da hora", "orange"),
+        "unsure": ("Confira na rede", "orange"),
+    }
+)
+_ANSWERED = ("queued", "sending", "waiting", "done")
+
+
+def _social_page(
+    request: Request,
+    session: Session,
+    app: str,
+    spec: dict[str, Any],
+    tab: str,
+    show: str,
+    number: int,
+    rule_id: int,
+    video: str = "",
+    days: int = 28,
+    order: str = "",
+) -> HTMLResponse:
+    """A tela dos apps YouTube e Instagram (services/social.py), de uma conta por vez."""
+    accounts = social.accounts(session, app)
+    # Sem dizer qual, abre a primeira ligada.
+    picked = next((a for a in accounts if a["number"] == number), None)
+    picked = picked or next((a for a in accounts if a["on"]), accounts[0] if accounts else None)
+    network = picked["code"] if picked else app
+    here = {"conta": picked["number"]} if picked and len(accounts) > 1 else {}
+
+    def url(aba: str = "", **more: Any) -> str:
+        asked = {**here, **({"aba": aba} if aba and aba != "visao" else {}), **more}
+        asked = {name: value for name, value in asked.items() if value}
+        return f"/pagina/{app}" + ("?" + urlencode(asked) if asked else "")
+
+    state = social_store.state(session, network)
+    linked = social.connected(session, network)
+    tab = tab if tab in SOCIAL_TABS else "visao"
+    mine = select(SocialComment).where(SocialComment.network == network)
+    if show == "todos":
+        pass
+    elif show == "respondidos":
+        mine = mine.where(SocialComment.state.in_(_ANSWERED))
+    elif show == "instagram":
+        mine = mine.where(
+            or_(*(SocialComment.last_message.contains(sign) for sign in ("@", "instagram.com/")))
+        )
+    else:
+        mine = mine.where(SocialComment.state.in_(("pending", "new", "failed", "unsure")))
+    if rule_id:
+        mine = mine.where(SocialComment.rule_id == rule_id)
+    if video:
+        mine = mine.where(SocialComment.media_id == video)
+    comments = []
+    if tab == "comentarios":
+        # Primeiro o que espera um sim; depois, do mais novo ao mais antigo.
+        order = (SocialComment.state != "pending", SocialComment.at.desc())
+        comments = session.scalars(
+            mine.where(SocialComment.text != "").order_by(*order).limit(100)
+        ).all()
+    report = social.report(session, network) if linked and tab == "visao" else None
+    clips = [row["media"] for row in report["rows"]] if report else []
+    if report and order == "vistos":
+        report["rows"].sort(key=lambda row: row["media"].views or 0, reverse=True)
+    posts = select(SocialPost).where(SocialPost.network == network)
+    settings = request.app.state.settings
+    keys = social.youtube_keys(session, settings) if app == "youtube" else None
+    return render(
+        request,
+        "social.html",
+        active=f"pagina:{app}",
+        network=network,
+        app=app,
+        url=url,
+        accounts=accounts,
+        number=picked["number"] if picked else 1,
+        rule_id=rule_id,
+        video=video,
+        media={
+            row.id: row
+            for row in session.scalars(select(SocialMedia).where(SocialMedia.network == network))
+        }
+        if tab in ("comentarios", "agenda")
+        else {},
+        spec=spec,
+        name=social.NETWORKS[app],
+        tabs=SOCIAL_TABS,
+        tab=tab,
+        show=show if show in ("todos", "respondidos", "instagram") else "",
+        handle=social.handle,
+        linked=linked,
+        has_keys=keys is not None,
+        account=state.get("account") or {},
+        state=state,
+        synced=datetime.fromtimestamp(state["synced_at"]).astimezone()
+        if state.get("synced_at")
+        else None,
+        report=report,
+        live=social_numbers.live(state.get("account") or {}, clips) if report else None,
+        period=social_numbers.period(state.get("stats"), days),
+        order=order if order == "vistos" else "",
+        per_video=lambda key: social_numbers.video(state.get("stats"), key),
+        waiting=social.pending(session, network),
+        comments=comments,
+        states=SOCIAL_STATES,
+        rules=social_rules.board(session, network)
+        if linked and tab in ("automacao", "visao")
+        else [],
+        rule_name=session.scalar(select(SocialRule.name).where(SocialRule.id == rule_id))
+        if rule_id
+        else "",
+        step_names=SOCIAL_STEPS,
+        say=SOCIAL_SAY,
+        sample=SOCIAL_SAMPLE[app],
+        posts=session.scalars(posts.order_by(SocialPost.id.desc()).limit(60)).all()
+        if tab == "agenda"
+        else [],
+        post_states=SOCIAL_POSTS,
+        on_phone=owner_gate.from_device(request.headers),
+        mark=integration_mark,
+    )
 
 
 @router.get("/pagina/{key}/tela")
@@ -993,7 +1277,10 @@ def collection_page(
     sort: str | None = None,
     dir: str = "asc",
     periodo: str = "",
-) -> HTMLResponse:
+) -> Response:
+    # Um contato aberto pelo projeto dele (`?open=`) continua abrindo.
+    if slug == "contatos" and "open" not in request.query_params and (away := _taken_out(slug)):
+        return away
     collection = _collection(slug)
     today = date.today()
     picked = {
@@ -1119,6 +1406,7 @@ def peek(request: Request, slug: str, record_id: str, session: SessionDep) -> HT
         row=to_row(collection, record),
         options=service.options(collection),
         related=related,
+        step=app_links.next_step(session, slug, record),
         page=page,
         has_page=slug in record_pages.FOLDERS,
     )
@@ -1325,7 +1613,12 @@ def search_rows(request: Request, session: SessionDep) -> HTMLResponse:
         rows = records.find(collection, exclude=dict(collection.done or {}), sort=sort)
         lists.append((kind, collection.icon, slug, rows[:40]))
     own = [(s["icone"], s["nome"], f"/pagina/{s['key']}") for s in packages.pages()]
-    listed = [(c.icon, c.label, f"/c/{c.slug}") for c in COLLECTIONS.values()]
+    gone = {href for key, href in packages.SCREENS.items() if not packages.ours_on(key)}
+    listed = [
+        (c.icon, c.label, f"/c/{c.slug}")
+        for c in COLLECTIONS.values()
+        if not packages.screen_of(c.slug) and f"/c/{c.slug}" not in gone
+    ]
     return render(
         request,
         "partials/search.html",
@@ -1333,7 +1626,7 @@ def search_rows(request: Request, session: SessionDep) -> HTMLResponse:
         items=_library(request, session)[0],
         library_kinds=library.KINDS,
         lists=lists,
-        screens=[*library.SCREENS, *listed, *own],
+        screens=[*[s for s in library.SCREENS if s[2] not in gone], *listed, *own],
         collections=COLLECTIONS.values(),
     )
 

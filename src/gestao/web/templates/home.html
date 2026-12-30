@@ -43,6 +43,26 @@
     {% endif %}
   </section>
 
+  {% if habits %}
+  <section class="block">
+    <header class="block-head">
+      <h2>Hábitos de hoje</h2>
+      <a href="/pagina/habitos">Abrir Hábitos</a>
+    </header>
+    <ul class="rows">
+      {% for h in habits %}
+      <li>
+        <button type="button" class="check" data-habit="{{ h.id }}" aria-pressed="{{ 'true' if h.done else 'false' }}" aria-label="Feito hoje: {{ h.title }}">{% if h.done %}{{ lucide_svg("check") }}{% endif %}</button>
+        <a class="row-link" href="/pagina/habitos">
+          <span class="row-title">{{ h.title }}</span>
+          {% if h.streak %}<span class="row-date">{{ h.streak }} {{ "dia seguido" if h.streak == 1 else "dias seguidos" }}</span>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="block">
     <header class="block-head">
       <h2>Tarefas em aberto</h2>

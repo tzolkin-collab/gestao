@@ -3,6 +3,7 @@
   .topo { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px; }
   .frase { display: block; margin: 0; max-width: 16ch; font: 700 clamp(28px, 4.6vw, 46px)/1.08 var(--font-display); letter-spacing: -0.025em; }
   .frase em { color: var(--cor); font-style: normal; }
+  .conta { display: flex; align-items: end; gap: 8px; }
   .conta span { display: block; margin-bottom: 4px; color: var(--text-2); font-size: 13px; }
   .conta input { width: 170px; font-weight: 600; font-variant-numeric: tabular-nums; }
   svg { display: block; width: 100%; height: auto; margin: 26px 0 8px; overflow: visible; }
@@ -12,16 +13,22 @@
   .linha { fill: none; stroke: var(--cor); stroke-width: 2.5; stroke-linejoin: round; }
   .area { fill: var(--cor); opacity: 0.12; }
   .meses { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); border-top: 1px solid var(--line-strong); }
-  .meses div { padding: 12px 12px 12px 0; font-variant-numeric: tabular-nums; }
+  .meses button { display: block; min-height: 0; border-radius: 0; box-shadow: none; font-weight: 400; text-align: left; padding: 12px 8px; font-variant-numeric: tabular-nums; }
   .meses b { display: block; margin: 2px 0 6px; font: 600 19px/1.2 var(--font-display); }
   .meses span { display: block; color: var(--text-2); font-size: 12.5px; }
+  .meses button[aria-pressed="true"] { box-shadow: inset 0 2px var(--text); }
+  .linhas button { flex: 1; justify-content: space-between; min-width: 0; padding: 4px 0; box-shadow: none; font-weight: 400; text-align: left; white-space: normal; }
+  .linhas b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .falta svg, .falta .meses, .falta #mes, .falta #base { display: none; }
+  .falta .topo { display: grid; justify-content: start; }
   .ruim { color: var(--danger); }
   @media (max-width: 767px) { .meses { grid-template-columns: 1fr 1fr; } }
 </style>
 <div class="folha">
-  <div class="topo"><h1 class="frase" id="frase"></h1><label class="conta"><span>Quanto você tem hoje</span><input id="saldo" inputmode="numeric" placeholder="R$ 0"></label></div>
+  <div class="topo"><h1 class="frase" id="frase"></h1><form class="conta" id="conta"><label><span>Quanto você tem hoje</span><input id="saldo" inputmode="numeric" placeholder="R$ 0"></label><button class="principal">Calcular</button></form></div>
   <svg id="grafico" viewBox="0 0 960 280" role="img" aria-label="Saldo previsto para os próximos seis meses"></svg>
   <div class="meses" id="meses"></div>
+  <section id="mes"></section>
   <p class="nota" id="base"></p>
 </div>
 <script type="module">
@@ -31,33 +38,38 @@
   const brl = (v) => (v / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
   const dias = (data) => Math.round((new Date(`${data}T12:00`) - HOJE) / 864e5);
   let lancamentos = [];
-  let saldo = Number(localStorage.getItem("saldo") ?? 0);
+  let saldo = localStorage.getItem("saldo") === null ? null : Number(localStorage.getItem("saldo"));
+  let mes = 0;
 
   // O que está pendente, e o que repete todo mês depois do último já lançado.
   function previstos() {
     const fila = [], ultimos = new Map();
-    for (const { titulo, valores: v } of lancamentos) {
+    for (const { id, titulo, valores: v } of lancamentos) {
       const valor = (v.kind === "despesa" ? -1 : 1) * (v.amount_cents || 0);
-      if (v.status === "pendente") fila.push({ dia: v.due_on ? Math.max(0, dias(v.due_on)) : 30, valor });
+      if (v.status === "pendente") fila.push({ dia: v.due_on ? Math.max(0, dias(v.due_on)) : 30, valor, id, titulo });
       if (v.recurrence === "mensal" && v.due_on) {
         const chave = `${titulo}|${v.kind}|${v.project_id}`;
-        if (!(ultimos.get(chave)?.data >= v.due_on)) ultimos.set(chave, { data: v.due_on, valor });
+        if (!(ultimos.get(chave)?.data >= v.due_on)) ultimos.set(chave, { data: v.due_on, valor, id, titulo });
       }
     }
-    for (const { data, valor } of ultimos.values()) {
+    for (const { data, valor, id, titulo } of ultimos.values()) {
       const [ano, mes, dia] = data.split("-").map(Number);
       for (let m = 0; m < 24; m++) {
         const d = new Date(ano, mes + m, 1, 12);
         d.setDate(Math.min(dia, new Date(ano, mes + m + 1, 0).getDate()));
         const quando = Math.round((d - HOJE) / 864e5);
         if (quando > DIAS) break;
-        if (quando >= 0) fila.push({ dia: quando, valor });
+        if (quando >= 0) fila.push({ dia: quando, valor, id, titulo });
       }
     }
     return fila.filter((f) => f.dia <= DIAS);
   }
 
   function desenhar() {
+    // No Marketplace os lançamentos são de exemplo, e o saldo também.
+    if (saldo === null && lancamentos.length && lancamentos.every((l) => l.id.startsWith("exemplo-"))) { saldo = 1500000; $("saldo").value = brl(saldo); }
+    document.querySelector(".folha").classList.toggle("falta", saldo === null);
+    if (saldo === null) { $("frase").textContent = "Até quando o seu dinheiro dura?"; return; }
     const fila = previstos(), curva = [];
     let atual = saldo;
     for (let d = 0; d <= DIAS; d++) { atual += fila.filter((f) => f.dia === d).reduce((s, f) => s + f.valor, 0); curva.push(atual); }
@@ -82,16 +94,33 @@
       + `<line class="zero" x1="0" x2="${largo}" y1="${y(0)}" y2="${y(0)}"/><path class="area" d="${tracado}V${y(0)}H0Z"/><path class="linha" d="${tracado}"/>`;
 
     $("meses").replaceChildren(...meses.map(([fimMes, d], i) => {
-      const inicio = i ? meses[i - 1][0] : 0, caixa = novo("div"), ate = Math.min(fimMes - 1, DIAS);
+      const inicio = i ? meses[i - 1][0] : 0, caixa = novo("button"), ate = Math.min(fimMes - 1, DIAS);
       const soma = (sinal) => fila.filter((f) => f.dia >= inicio && f.dia <= ate && Math.sign(f.valor) === sinal).reduce((s, f) => s + Math.abs(f.valor), 0);
       const nome = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
       caixa.append(novo("span", nome), novo("b", brl(curva[ate]), curva[ate] < 0 ? "ruim" : ""), novo("span", `entra ${brl(soma(1))}`), novo("span", `sai ${brl(soma(-1))}`));
+      caixa.type = "button";
+      caixa.setAttribute("aria-pressed", String(i === mes));
+      caixa.onclick = () => { mes = i; desenhar(); };
+      if (i === mes) {
+        const itens = fila.filter((f) => f.dia >= inicio && f.dia <= ate).sort((a, b) => a.dia - b.dia), lista = novo("ul", "", "linhas");
+        lista.append(...itens.map((f) => {
+          const li = novo("li"), b = novo("button", `${quando(f.dia).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(" de ", " ").replace(".", "")}  ${f.titulo}`);
+          b.type = "button";
+          b.append(novo("b", brl(f.valor), f.valor < 0 ? "ruim" : ""));
+          b.onclick = () => gestao.abrir("lancamentos", f.id);
+          li.append(b);
+          return li;
+        }));
+        $("mes").replaceChildren(novo("h2", `O que entra e sai em ${nome}`), itens.length ? lista : novo("p", "Nada previsto neste mês.", "nota"));
+      }
       return caixa;
     }));
-    $("base").textContent = "Conta o que está pendente e o que repete todo mês. Atrasado entra como hoje; sem data, daqui a 30 dias.";
+    $("base").textContent = "Toque num mês para ver o que conta nele. Entra o que está pendente e o que repete todo mês. Atrasado entra como hoje; sem data, daqui a 30 dias.";
   }
   $("saldo").value = saldo ? brl(saldo) : "";
+  $("conta").onsubmit = (e) => { e.preventDefault(); $("saldo").blur(); };
   $("saldo").onchange = () => {
+    if (!$("saldo").value.trim()) return;
     const negativo = $("saldo").value.trim().startsWith("-");
     saldo = (negativo ? -1 : 1) * Math.round((parseFloat($("saldo").value.replace(/[^\d,]/g, "").replace(",", ".")) || 0) * 100);
     localStorage.setItem("saldo", saldo);

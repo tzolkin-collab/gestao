@@ -8,7 +8,7 @@
 {% macro cal_item(item, slot=None) %}
 {% set when = (item.start ~ "–" ~ item.end) if slot else item.detail %}
 {% if item.record_id %}
-<button type="button" data-kind="{{ item.kind }}" class="cal-item tag-{{ item.color }}{{ ' done' if item.done }}{{ ' late' if item.late }}" data-collection="{{ item.collection }}" data-id="{{ item.record_id }}" data-open draggable="true" title="{{ item.title }}">
+<button type="button" data-kind="{{ item.kind }}" class="cal-item tag-{{ item.color }}{{ ' done' if item.done }}{{ ' late' if item.late }}" data-collection="{{ item.collection }}" data-id="{{ item.record_id }}"{% if item.date_field %} data-date-field="{{ item.date_field }}" data-time-field="{{ item.time_field }}"{% endif %} data-open draggable="true" title="{{ item.title }}">
   <i class="key"></i><span>{{ item.title }}</span>{% if when %}<small>{{ when }}</small>{% endif %}
 </button>
 {% elif item.href %}
@@ -22,7 +22,7 @@
 {% endif %}
 {% endmacro %}
 {% block content %}
-<div class="page wide" data-calendar>
+<div class="page wide" data-calendar data-app-lists='{{ app_lists | tojson }}'>
   <header class="fin-head cal-head">
     <h1 class="page-title">{{ icon("date") }}<span class="cal-title">{{ month.title }}</span></h1>
     <nav class="cal-nav" aria-label="Período">

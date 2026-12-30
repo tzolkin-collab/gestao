@@ -16,6 +16,62 @@
     </nav>
   </div>
 
+  {% if tab == "apps" %}
+  <section class="block" id="apps">
+    <header class="block-head"><h2>Chaves dos apps</h2></header>
+    {% if app_keys %}
+    <p class="note">Cada app usa só as chaves dele. Elas ficam neste computador, e a tela mostra só o final.</p>
+    <ul class="rows">
+      {% for app in app_keys %}
+      {% set shared = app.key == "youtube" and youtube_shared and not app.alguma %}
+      <li class="integration" id="app-{{ app.key }}">
+        <span class="mark">{{ mark(app.key, app.icone) }}</span>
+        <div>
+          <p class="row-title">{{ app.nome }}
+            {% if shared %}<span class="tag tag-green">Usa as do Google</span>
+            {% elif app.key == "instagram" and instagram_accounts %}<span class="tag tag-green">{{ "1 conta" if instagram_accounts == 1 else instagram_accounts ~ " contas" }}</span>
+            {% elif app.alguma and app.pronta %}<span class="tag tag-green">Guardadas</span>
+            {% else %}<span class="tag tag-yellow">Faltam as chaves</span>{% endif %}
+          </p>
+          {% if shared %}<p class="row-meta">O gestão já tem um projeto seu no Google Cloud. Falta só ativar nele as duas APIs do passo 2.</p>
+          {% elif app.api %}<p class="row-meta">Fala com {{ app.api }}.</p>{% endif %}
+          {% if app.passos %}
+          <details class="acc" data-acc{% if not app.alguma and not on_phone %} open data-busy{% endif %}>
+            <summary>{{ icon("list") }}<span>Passo a passo</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <ol class="skill-guide">
+              {% for step in app.passos %}
+              <li><p>{{ step.texto }}</p>{% if step.link %}<a class="btn" href="{{ step.link }}" target="_blank" rel="noopener">{{ step.botao }}</a>{% endif %}</li>
+              {% endfor %}
+            </ol>
+          </details>
+          {% endif %}
+          {% if on_phone %}<p class="row-meta">Para colar ou trocar as chaves, abra esta página no PC.</p>
+          {% elif app.key == "instagram" %}<p class="row-meta">Os tokens se colam na tela do app, um por conta.</p>
+          {% else %}
+          <details class="acc" data-acc{% if not app.pronta and not shared %} open data-busy{% endif %}>
+            <summary>{{ icon("key-round") }}<span>{{ "Trocar as chaves" if app.alguma else "Colar as chaves" }}</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
+            <form class="key-form app-keys" method="post" action="/api/chaves/{{ app.key }}" data-add-form>
+              {% for f in app.campos %}
+              <label><span>{{ f.nome }}{% if f.opcional %} (opcional){% endif %}{% if f.guardada %} · {% if not f.segredo %}{{ f.final }}{% elif f.final %}termina em {{ f.final }}{% else %}guardada{% endif %}{% endif %}</span>
+                <input class="key-input" type="{{ 'password' if f.segredo else 'text' }}" name="{{ f.chave }}" autocomplete="off" spellcheck="false" placeholder="{{ 'Deixe vazio para manter' if f.guardada else 'Cole aqui' }}"{% if not f.guardada and not f.opcional %} required{% endif %}>
+                {% if f.ajuda or f.onde %}<small>{{ f.ajuda }}{% if f.onde %} <a class="link" href="{{ f.onde }}" target="_blank" rel="noopener">Onde fica</a>{% endif %}</small>{% endif %}</label>
+              {% endfor %}
+              <button type="submit" class="btn-primary">Guardar</button>
+            </form>
+          </details>
+          {% endif %}
+        </div>
+        {% if app.alguma and not on_phone and app.key != "instagram" %}<button type="button" class="text-btn danger" data-run="/api/chaves/{{ app.key }}/apagar" data-sure="Apagar as chaves de {{ app.nome }}? O app para de funcionar até você colar outras.">Apagar</button>{% endif %}
+        {% if app.key in ("youtube", "instagram") %}<a class="btn" href="/pagina/{{ app.key }}">Abrir o app</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="note">Nenhum app instalado pede chaves. Os que usam a internet aparecem aqui depois de instalados no <a class="link" href="/marketplace">Marketplace</a>.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
   {% if tab == "apis" %}
   <section class="block">
     <header class="block-head"><h2>APIs conectadas</h2></header>
@@ -303,7 +359,7 @@
     </ul>
   </section>
 
-  {% else %}
+  {% elif tab == "ambientes" %}
   <section class="block">
     <header class="block-head"><h2>Nuvem</h2></header>
     <ul class="rows">
@@ -334,23 +390,119 @@
           <p class="row-meta" data-wake-line>Conferindo a nuvem…</p>
           <details class="acc" data-acc data-skill-steps>
             <summary>{{ icon("settings-2") }}<span>Com a sua própria skill</span>{{ icon("chevron-down", "acc-arrow") }}</summary>
-            <p class="row-meta">A Alexa fala direto com a sua nuvem, sem app de terceiros e sem limite por mês. Pede uma conta de desenvolvedor da Amazon e uma da AWS, as duas com plano grátis.</p>
-            <ol class="steps">
-              <li>Siga o <a class="link" href="{{ wake.guide_url() }}" target="_blank" rel="noopener">guia com cada tela da Amazon</a> até ter o Alexa Client Id e o Alexa Client Secret.</li>
-              <li>Preencha abaixo e toque em Gerar código.</li>
-              <li>Cole o código no Lambda e volte ao guia para ativar a skill e criar a rotina.</li>
+            <p class="row-meta">A Alexa fala direto com a sua nuvem, sem app de terceiros e sem limite por mês. São seis passos, uma vez só. Você precisa de uma conta de desenvolvedor da Amazon, com o mesmo login da sua Echo, e de uma conta da AWS.</p>
+            <ol class="skill-guide">
+              <li>
+                <h3>Crie a skill</h3>
+                <p><a class="btn skill-open" href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener">Abrir o console da Alexa</a></p>
+                <p>Clique em <b>Create Skill</b>. Dê um nome, escolha o idioma da sua Echo, o tipo <b>Smart Home</b> e a opção <b>Provision your own</b>. Na página que abre, copie o <b>Your Skill ID</b> e guarde para o passo 3.</p>
+              </li>
+              <li>
+                <h3>Gere o código aqui</h3>
+                <p><a class="btn skill-open" href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener">Abrir o console da Alexa</a></p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/permissions.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/permissions.webp" alt="A página Permissions da skill" width="1240" height="326" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Na sua skill, clique em <b>Permissions</b>, no menu da esquerda.</li>
+                  <li>Ligue <b>Send Alexa Events</b>.</li>
+                  <li>Copie o <b>Alexa Client Id</b> e cole abaixo.</li>
+                  <li>Clique em <b>SHOW</b> e copie o <b>Alexa Client Secret</b> e cole abaixo.</li>
+                </ol>
+                <form class="key-form add-form" method="post" action="/api/integrations/wake/skill" data-skill-form>
+                  <label class="add-field"><span>Nome que você vai dizer à Alexa</span><input class="key-input" type="text" name="name" autocomplete="off" value="Computador" required maxlength="60"></label>
+                  <label class="add-field"><span>Placa de rede deste PC (já preenchida)</span><input class="key-input" type="text" name="mac" autocomplete="off" spellcheck="false" placeholder="00:14:22:01:23:45" required minlength="12"></label>
+                  <label class="add-field wide"><span>Alexa Client Id: começa com amzn1.application-oa2-client. Não é o Skill ID.</span><input class="key-input" type="text" name="client_id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="amzn1.application-oa2-client…" required minlength="8"></label>
+                  <p class="row-meta skill-error" data-skill-error role="alert" hidden></p>
+                  <label class="add-field wide"><span>Alexa Client Secret: clique em SHOW, na linha de baixo, para ver e copiar.</span><input class="key-input" type="password" name="client_secret" autocomplete="off" spellcheck="false" required minlength="8"></label>
+                  <button type="submit" class="btn-primary">Gerar código</button>
+                </form>
+                <div class="skill-code" data-skill-code hidden>
+                  <p><b>Código pronto.</b> Copie agora e cole na AWS, no passo 3. Ele some quando esta página for recarregada; se perder, gere outro.</p>
+                  <button type="button" class="btn-primary" data-copy-text="">Copiar o código do Lambda</button>
+                </div>
+              </li>
+              <li>
+                <h3>Cole o código na AWS</h3>
+                <p><a class="btn skill-open" href="https://us-east-1.console.aws.amazon.com/lambda/home?region=us-east-1#/create/function" target="_blank" rel="noopener">Criar a função na AWS</a></p>
+                <p>Dê o nome <b>gestao-alexa</b>, deixe o Node.js mais novo e crie. Os links abaixo abrem essa função.</p>
+                <h4>O código</h4>
+                <p><a class="btn skill-open" href="https://us-east-1.console.aws.amazon.com/lambda/home?region=us-east-1#/functions/gestao-alexa?tab=code" target="_blank" rel="noopener">Abrir o código da função</a></p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/codigo.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/codigo.webp" alt="O editor de código da função na AWS" width="1280" height="440" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Fique na aba <b>Código</b>.</li>
+                  <li>Clique na área branca, aperte Ctrl+A, Delete e depois Ctrl+V, com o código do passo 2.</li>
+                  <li>Clique em <b>Deploy</b> e espere o aviso verde.</li>
+                </ol>
+                <h4>O tempo limite</h4>
+                <p><a class="btn skill-open" href="https://us-east-1.console.aws.amazon.com/lambda/home?region=us-east-1#/functions/gestao-alexa?tab=configure" target="_blank" rel="noopener">Abrir a configuração da função</a></p>
+                <p>Abra <b>Configuração geral</b> e clique em <b>Editar</b>.</p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/tempo.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/tempo.webp" alt="O tempo limite da função na AWS" width="1290" height="282" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Mude para 0 min e 8 segundos.</li>
+                  <li>Clique em <b>Salvar</b>.</li>
+                </ol>
+                <h4>O gatilho da Alexa</h4>
+                <p>Na página da função, clique em <b>Adicionar gatilho</b>.</p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/gatilho.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/gatilho.webp" alt="A tela Adicionar gatilho na AWS" width="1305" height="351" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Escolha <b>Alexa</b> na lista.</li>
+                  <li>Marque <b>Alexa Smart Home</b>.</li>
+                  <li>Cole o <b>Skill ID</b> do passo 1.</li>
+                  <li>Clique em <b>Adicionar</b>.</li>
+                </ol>
+              </li>
+              <li>
+                <h3>Diga à skill onde está a função</h3>
+                <p><a class="btn skill-open" href="https://us-east-1.console.aws.amazon.com/lambda/home?region=us-east-1#/functions/gestao-alexa?tab=code" target="_blank" rel="noopener">Abrir a função na AWS</a></p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/arn.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/arn.webp" alt="O botão Copiar ARN na página da função" width="1290" height="310" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>No alto da página, clique em <b>Copiar ARN</b>.</li>
+                </ol>
+                <p><a class="btn skill-open" href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener">Abrir o console da Alexa</a></p>
+                <p>Na sua skill, clique em <b>Smart Home</b>, no menu da esquerda.</p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/skill.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/skill.webp" alt="A página Smart Home da skill" width="1282" height="370" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Aqui fica o <b>Skill ID</b>, se precisar copiar de novo.</li>
+                  <li>Cole o ARN em <b>Default endpoint</b>.</li>
+                  <li>Clique em <b>Save</b>.</li>
+                </ol>
+              </li>
+              <li>
+                <h3>Ligue a sua conta</h3>
+                <p>A Amazon exige um login em toda skill de casa. Ele vem de um Security Profile, que tem outro Client ID e outro Client Secret, só para este passo.</p>
+                <h4>Copie do Security Profile</h4>
+                <p><a class="btn skill-open" href="https://developer.amazon.com/loginwithamazon/console/site/lwa/overview.html" target="_blank" rel="noopener">Abrir o Security Profile</a></p>
+                <p>Crie um perfil, ou abra o que já existe pela engrenagem.</p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/security.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/security.webp" alt="A página Web Settings do Security Profile" width="1220" height="344" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Abra <b>Web Settings</b>.</li>
+                  <li>Clique em <b>Show Secret</b> e copie o Client Secret. O Client ID está logo acima.</li>
+                  <li>Deixe as <b>Allowed Return URLs</b> para o fim deste passo.</li>
+                </ol>
+                <h4>Cole na skill</h4>
+                <p><a class="btn skill-open" href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener">Abrir o console da Alexa</a></p>
+                <p>Na sua skill, clique em <b>Account Linking</b>, no menu da esquerda.</p>
+                <a class="skill-shot" href="/static/v{{ asset_version() }}/img/alexa/linking.webp" target="_blank" rel="noopener" title="Ver maior"><img src="/static/v{{ asset_version() }}/img/alexa/linking.webp" alt="A página Account Linking da skill" width="1250" height="655" loading="lazy"></a>
+                <ol class="shot-key">
+                  <li>Endereço de autorização: copie abaixo.</li>
+                  <li>Endereço do token: copie abaixo.</li>
+                  <li>O Client ID do Security Profile.</li>
+                  <li>O Client Secret do Security Profile.</li>
+                  <li>O escopo: copie abaixo.</li>
+                  <li>Copie estes três endereços depois de salvar.</li>
+                </ol>
+                <dl class="skill-values">
+                  {% for label, value in [("Your Web Authorization URI", "https://www.amazon.com/ap/oa"), ("Access Token URI", "https://api.amazon.com/auth/o2/token"), ("Scope", "profile:user_id")] %}
+                  <div><dt>{{ label }}</dt><dd class="copy-line"><code>{{ value }}</code><button type="button" class="icon-btn" data-copy-text="{{ value }}" aria-label="Copiar" title="Copiar">{{ icon("copy") }}</button></dd></div>
+                  {% endfor %}
+                </dl>
+                <p>Clique em <b>Save</b>, no alto. Depois volte ao Security Profile, clique em <b>Edit</b> e cole os três endereços do item 6 em <b>Allowed Return URLs</b>.</p>
+              </li>
+              <li>
+                <h3>Ative e teste a voz</h3>
+                <p>No app da Alexa, abra <b>Mais › Skills e jogos › Suas skills › Dev</b>, ative a skill e entre com a sua conta. Mande procurar dispositivos, desligue o PC e diga “Alexa, ligar Computador”.</p>
+              </li>
             </ol>
-            <form class="key-form" method="post" action="/api/integrations/wake/skill" data-skill-form>
-              <input class="key-input" type="text" name="name" autocomplete="off" value="Computador" aria-label="O nome que você diz à Alexa" required maxlength="60">
-              <input class="key-input" type="text" name="mac" autocomplete="off" spellcheck="false" placeholder="Endereço da placa de rede" aria-label="Endereço da placa de rede" required minlength="12">
-              <input class="key-input" type="text" name="client_id" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Alexa Client Id" aria-label="Alexa Client Id" required minlength="8">
-              <input class="key-input" type="password" name="client_secret" autocomplete="off" spellcheck="false" placeholder="Alexa Client Secret" aria-label="Alexa Client Secret" required minlength="8">
-              <button type="submit" class="btn-primary">Gerar código</button>
-            </form>
-            <div data-skill-code hidden>
-              <p class="row-meta">O código leva uma chave só sua e aparece só agora. Gerar de novo desliga o anterior.</p>
-              <button type="button" class="btn" data-copy-text="">Copiar o código do Lambda</button>
-            </div>
+            <p class="row-meta">Algo não funcionou? <a class="link" href="{{ wake.guide_url() }}" target="_blank" rel="noopener">O guia tem a lista de erros e a rotina do botão do celular</a>.</p>
             <button type="button" class="text-btn danger" data-run="/api/integrations/wake/skill/forget" data-skill-on hidden>Apagar a skill</button>
           </details>
           <details class="acc" data-acc data-wake-steps>

@@ -9,11 +9,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from gestao.domain.collections import TRANSACTIONS
+from gestao.domain.collections import COLLECTIONS, TRANSACTIONS, Collection
 from gestao.domain.formats import format_brl, month_name
+from gestao.domain.properties import Kind
 from gestao.i18n import current, t, ui
 from gestao.models import Event, Meeting, Task, Transaction
 from gestao.models.project import family_ids
+from gestao.services import packages
+from gestao.services.records import RecordService
 
 _WEEK = Calendar(firstweekday=6)  # semana começa no domingo
 WEEKDAYS = ui(("dom", "seg", "ter", "qua", "qui", "sex", "sáb"))
@@ -29,6 +32,7 @@ KIND_COLORS = {
     "expense": "orange",
     "event": "green",
     "schedule": "pink",
+    "app": "brown",
 }
 KIND_LABELS = ui(
     {
@@ -38,6 +42,7 @@ KIND_LABELS = ui(
         "expense": "Contas",
         "event": "Google Agenda",
         "schedule": "Agendados",
+        "app": "Apps",
     }
 )
 
@@ -46,7 +51,7 @@ KIND_LABELS = ui(
 class Item:
     """Uma linha dentro de um dia. `kind` decide a cor da marca."""
 
-    kind: str  # task | meeting | income | expense | event | schedule
+    kind: str  # task | meeting | income | expense | event | schedule | app
     title: str
     color: str = "gray"  # cor de etiqueta: projeto da tarefa, tipo do lançamento
     detail: str = ""  # hora do evento ou valor do lançamento
@@ -58,6 +63,8 @@ class Item:
     start: str = ""  # "14:30": com hora, entra na grade de horas da visão de dia
     end: str = ""
     href: str = ""  # quando abre uma página em vez da ficha (agendado)
+    date_field: str = ""  # nas listas de apps, o campo que muda ao arrastar para outro dia
+    time_field: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +128,16 @@ class Month:
         if self.week:
             return f"visao=semana&dia={self.week + timedelta(days=7)}"
         return f"mes={self.first + timedelta(days=32):%Y-%m}"
+
+
+def app_lists() -> list[Collection]:
+    """As listas dos apps do Marketplace que têm data. As de um app com tela própria ficam
+    fora: são o registro interno dele (cada dia marcado de um hábito), não um compromisso."""
+    return [
+        c
+        for c in COLLECTIONS.values()
+        if c.package and c.date_field and packages.screen_of(c.slug) is None
+    ]
 
 
 def parse_month(raw: str | None, today: date) -> date:
@@ -311,6 +328,32 @@ def between(
                 record_id=entry.id,
             )
         )
+
+    for collection in app_lists():
+        clock = next((p.name for p in collection.properties if p.kind is Kind.TIME), "")
+        for record in RecordService(session).find(
+            collection, between=(collection.date_field, start, end)
+        ):
+            project = record.project
+            if project_id and (project is None or project.id not in family):
+                continue
+            hour = (getattr(record, clock) or "") if clock else ""
+            days[getattr(record, collection.date_field)].append(
+                Item(
+                    "app",
+                    str(record),
+                    project.tone if project else KIND_COLORS["app"],
+                    hour,
+                    done=bool(collection.done)
+                    and all(getattr(record, k) == v for k, v in collection.done.items()),
+                    collection=collection.slug,
+                    record_id=record.id,
+                    start=hour,
+                    end=_plus(hour, _EVENT_MINUTES),
+                    date_field=collection.date_field,
+                    time_field=clock,
+                )
+            )
 
     for schedule in schedules:
         if project_id and (schedule.get("options") or {}).get("project") not in family:

@@ -25,6 +25,7 @@
   .mover .d b { color: var(--text); font-size: 18px; }
   .mover .d.esta { background: var(--accent); }
   .mover .d.esta, .mover .d.esta b { color: var(--accent-fg); }
+  @media (min-width: 768px) { .mover { inset: auto auto 24px 50%; width: 520px; translate: -50% 0; border-radius: 16px; } }
   @media (max-width: 767px) {
     header h1 { font-size: 20px; }
     .dias { grid-template-columns: minmax(0, 1fr); }
@@ -48,7 +49,7 @@
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const CORES = ["blue", "orange", "green", "pink", "purple", "yellow", "red"];
   let tarefas = [], salto = 0, pega = null;
-  // No dedo não há arrastar: tocar na tarefa abre os dias no pé da tela.
+  // Tocar numa tarefa abre os dias no pé da tela. Com mouse, também dá para arrastar.
   const dedo = matchMedia("(pointer: coarse), (max-width: 767px)");
 
   // Cada projeto fica sempre com a mesma cor.
@@ -68,7 +69,6 @@
     b.ondragstart = (e) => { pega = t.id; e.dataTransfer.setData("text/plain", t.id); };
     b.ondragend = () => { pega = null; };
     b.onclick = (e) => { e.stopPropagation(); pega = pega === t.id ? null : t.id; desenhar(); };
-    b.ondblclick = () => gestao.abrir("tarefas", t.id);
     return b;
   }
 
@@ -91,7 +91,7 @@
   }
 
   function escolher(dias) {
-    const t = dedo.matches && tarefas.find((x) => x.id === pega), caixa = $("mover");
+    const t = tarefas.find((x) => x.id === pega), caixa = $("mover");
     caixa.hidden = !t;
     document.body.style.paddingBottom = t ? "230px" : "";
     if (!t) return;
@@ -122,12 +122,13 @@
       return caixa;
     }));
     const soltas = tarefas.filter((t) => !t.valores.due_on || (t.valores.due_on < hoje && t.valores.due_on < iso(segunda)));
-    $("quantas").textContent = pega && !dedo.matches ? "Agora toque no dia" : soltas.length ? `Sem dia ou atrasadas (${soltas.length}): ${dedo.matches ? "toque para escolher o dia" : "arraste para um dia"}` : "Tudo tem dia marcado";
+    $("quantas").textContent = soltas.length ? `Sem dia ou atrasadas (${soltas.length}): ${dedo.matches ? "toque para escolher o dia" : "arraste para um dia ou clique para escolher"}` : "Tudo tem dia marcado";
     $("soltas").replaceChildren(...soltas.map(cartao));
     escolher(dias);
   }
   lugar($("solta"), null);
   async function ler() { tarefas = (await gestao.listar("tarefas", { abertos: true })).registros; desenhar(); }
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && pega) { pega = null; desenhar(); } });
   $("antes").onclick = () => { salto--; desenhar(); };
   $("depois").onclick = () => { salto++; desenhar(); };
   $("agora").onclick = () => { salto = 0; desenhar(); };

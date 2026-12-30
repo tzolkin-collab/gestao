@@ -1,0 +1,22 @@
+{%- from "partials/icons.html" import icon -%}
+<dialog class="ask-dialog nav-arrange" aria-labelledby="organizar-barra">
+  <header><h2 id="organizar-barra">Organizar a barra</h2>
+    <button type="button" class="icon-btn" data-arrange-close aria-label="Fechar">{{ icon("close") }}</button></header>
+  <p class="row-meta">Arraste para mudar a ordem ou a seção. O que estiver em Mais fica recolhido no fim da barra.</p>
+  <div class="arrange-list">
+    {% for group in groups %}
+    <section data-arrange-group="{{ group.key }}" data-hide="{{ "Mostrar" if group.key == "mais" else "Esconder" }}" aria-label="{{ group.label }}">
+      <h3>{{ group.label }}</h3>
+      {% for item in group["items"] %}
+      <div class="arrange-row" data-arrange-key="{{ item.key }}" data-home="{{ item.home }}">
+        <button type="button" class="arrange-grip" aria-label="Mover {{ item.label }}. Use as setas para cima e para baixo.">{{ icon("grip-vertical") }}</button>
+        {{ icon(item.icon) }}<span>{{ item.label }}</span>
+        <button type="button" class="text-btn" data-arrange-hide>{{ "Mostrar" if group.key == "mais" else "Esconder" }}</button>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <footer><button type="button" class="text-btn" data-arrange-reset>Voltar ao padrão</button>
+    <button type="button" class="btn-primary" data-arrange-save>Salvar</button></footer>
+</dialog>

@@ -4,7 +4,10 @@
     { "app": "semana", "cor": "#3b2a63" },
     { "app": "preco-certo", "cor": "#7a2e1d" }
   ],
+  "escondidos": ["youtube", "instagram"],
   "secoes": [
+    { "nome": "Já vêm com o gestão", "frase": "Estão na barra lateral. Tire o que você não usa e traga de volta quando quiser.", "apps": ["comunicacoes", "contatos", "drive"] },
+    { "nome": "Para as suas redes", "frase": "Comentários, respostas e publicações, com a sua conta e a API oficial.", "apps": ["youtube", "instagram"] },
     { "nome": "Para o dia a dia", "frase": "Organize a semana e acompanhe o que você faz.", "apps": ["semana", "habitos", "foco"] },
     { "nome": "Para vender e cobrar", "frase": "Do preço ao dinheiro em conta.", "apps": ["folego", "preco-certo", "propostas"] },
     { "nome": "Para criar e pensar", "frase": "Ideias, conteúdo e escolhas difíceis.", "apps": ["jardim", "conteudo", "decisao"] }

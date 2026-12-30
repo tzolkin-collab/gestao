@@ -1,5 +1,6 @@
 """Ferramentas `whatsapp_*` e `avisar_celular` do servidor MCP. Quem executa é o app
-aberto; nenhuma delas envia mensagem: a resposta fica esperando o usuário."""
+aberto; estas não enviam mensagem: a resposta fica esperando o
+usuário. Enviar é a ação `whatsapp.enviar` de `agir`, com a permissão que ele escolheu."""
 
 import os
 from pathlib import Path

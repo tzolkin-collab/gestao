@@ -154,7 +154,7 @@ def test_claude_code_keys(tmp_path):
 
 def test_the_screen_has_a_control_for_each_option(client):
     page = client.get("/ia").text
-    for key in preferences.DEFAULTS.keys() - {"fixadas"}:  # fixar é na própria lista
+    for key in preferences.DEFAULTS.keys() - {"fixadas", "barra"}:  # cada uma no próprio lugar
         assert f'data-pref="{key}"' in page
     for key in claude_settings.view({}):
         assert f'data-config-key="{key}"' in page

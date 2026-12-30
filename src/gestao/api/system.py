@@ -195,6 +195,8 @@ class SkillIn(BaseModel):
 def save_skill(body: SkillIn, request: Request) -> dict[str, str]:
     """A skill da própria pessoa. O código volta uma vez só, para ela colar no Lambda."""
     skill = {key: value.strip() for key, value in body.model_dump().items()}
+    if not skill["client_id"].startswith("amzn1.application-oa2-client."):
+        raise HTTPException(422, "Cole o Alexa Client Id, de Permissions. Não é o Skill ID.")
     try:
         code = _cloud(request).alexa_save(skill)["code"]
     except RemoteError as error:

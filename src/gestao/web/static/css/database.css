@@ -122,6 +122,7 @@ tr:hover .child-btn, .child-btn:focus-visible { display: flex; }
 .sub-progress i { position: absolute; inset: 0 auto 0 0; background: var(--green, #3d9a5b); border-radius: 2px; }
 .sub-list { display: flex; flex-direction: column; gap: 1px; margin: 6px 0 0; padding: 0; list-style: none; }
 .sub-list li { display: flex; align-items: center; gap: 4px; min-height: 24px; }
+.next-step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0; }
 .sub-list .check.small { width: 14px; height: 14px; margin: 0 2px 0 0; }
 .sub-link { flex: 1; min-width: 0; padding: 2px 4px; border-radius: 4px; color: var(--text-2); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-link:hover { background: var(--bg-hover, var(--bg-active)); color: var(--text); }

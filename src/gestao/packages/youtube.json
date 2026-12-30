@@ -1,0 +1,22 @@
+{
+  "pacote": 1,
+  "chave": "youtube",
+  "nome": "YouTube",
+  "versao": "1.0",
+  "icone": "square-play",
+  "autor": "Tzolkin",
+  "descricao": "Números do canal, respostas a comentários, automações e vídeos agendados, com o seu sim antes de sair.",
+  "chaves": [
+    { "chave": "client_id", "nome": "Client ID", "segredo": false, "opcional": true, "ajuda": "Termina em .apps.googleusercontent.com.", "onde": "https://console.cloud.google.com/auth/clients" },
+    { "chave": "client_secret", "nome": "Client secret", "opcional": true, "ajuda": "Aparece uma vez só, quando você cria o cliente.", "onde": "https://console.cloud.google.com/auth/clients" }
+  ],
+  "passos": [
+    { "texto": "Crie um projeto no Google Cloud ou escolha um que já é seu. Confira o nome dele no topo da página antes de cada passo.", "link": "https://console.cloud.google.com/projectcreate", "botao": "Criar projeto" },
+    { "texto": "Ative a YouTube Data API v3. Clique em Ativar.", "link": "https://console.cloud.google.com/apis/library/youtube.googleapis.com", "botao": "Abrir a Data API" },
+    { "texto": "Ative também a YouTube Analytics API, que traz quanto do vídeo as pessoas assistem.", "link": "https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com", "botao": "Abrir a Analytics API" },
+    { "texto": "Em Público-alvo, escolha Externo. Em modo Teste, ponha o seu e-mail em Usuários de teste; nesse modo o Google pede para conectar de novo a cada 7 dias. Publicar o app em produção tira esse prazo, e o Google passa a mostrar um aviso de app não verificado.", "link": "https://console.cloud.google.com/auth/audience", "botao": "Abrir Público-alvo" },
+    { "texto": "Em Clientes, crie um do tipo App para computador e copie o Client ID e o Client secret para os campos abaixo. Se o gestão já usa a conta Google, pule este passo.", "link": "https://console.cloud.google.com/auth/clients", "botao": "Abrir Clientes" },
+    { "texto": "Abra o app YouTube no gestão e toque em Conectar canal." }
+  ],
+  "pagina": { "nome": "YouTube", "icone": "square-play", "nativa": "youtube" }
+}

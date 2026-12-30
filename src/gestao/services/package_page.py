@@ -34,7 +34,7 @@ from gestao.domain.formats import format_brl, format_date
 from gestao.domain.packages import properties_of, slug
 from gestao.domain.properties import Kind, Property, read_cell
 from gestao.models import Record
-from gestao.services import icon_words, writes
+from gestao.services import app_keys, icon_words, writes
 from gestao.services.knowledge import KnowledgeError
 from gestao.services.records import RecordService
 from gestao.services.vault import Vault
@@ -221,7 +221,7 @@ def preview(spec: Mapping[str, Any], dark: bool, icon: Callable[[str], str]) -> 
     """A tela para experimentar. Sem tela própria, a primeira lista vira um quadro; uma
     página por endereço é outro site e não se experimenta aqui."""
     page = spec.get("pagina") or {}
-    if "endereco" in page:
+    if {"endereco", "nativa", "tela"} & set(page):
         return None
     if not page:
         spec = {**spec, "pagina": {"html": _asset("pacote/quadro.html")}}
@@ -240,7 +240,7 @@ def standalone(spec: Mapping[str, Any], icon: Callable[[str], str]) -> str | Non
     """O app num arquivo só, para abrir no navegador ou levar a outro lugar, como o Claude.
     Leva os registros de exemplo do pacote e nunca os do banco."""
     page = spec.get("pagina") or {}
-    if "endereco" in page:
+    if {"endereco", "nativa", "tela"} & set(page):
         return None
     if page.get("completa"):  # já abre sozinha, como veio
         return page["html"]
@@ -269,6 +269,11 @@ def standalone(spec: Mapping[str, Any], icon: Callable[[str], str]) -> str | Non
 def call(session: Session, vault: Vault, spec: Mapping[str, Any], ask: Mapping[str, Any]) -> Any:
     """Um pedido da tela: `listar`, `criar` ou `editar`."""
     op, data = ask.get("op"), ask.get("dados") or {}
+    if op == "chamar" and isinstance(data, Mapping):
+        try:
+            return app_keys.request(session, spec, data)
+        except app_keys.KeyProblem as error:
+            raise PageError(str(error)) from None
     if op not in ("listar", "criar", "editar") or not isinstance(data, Mapping):
         raise PageError("Pedido desconhecido. Vale listar, criar ou editar.")
     collection = _reach(spec, ask.get("lista"), write=op != "listar")

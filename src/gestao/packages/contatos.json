@@ -1,0 +1,14 @@
+{
+  "pacote": 1,
+  "chave": "contatos",
+  "nome": "Contatos",
+  "versao": "1.0",
+  "icone": "users",
+  "autor": "Tzolkin",
+  "descricao": "Pessoas e empresas, ligadas aos projetos, às reuniões e ao dinheiro.",
+  "pagina": {
+    "nome": "Contatos",
+    "icone": "users",
+    "tela": "contatos"
+  }
+}

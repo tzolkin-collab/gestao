@@ -26,6 +26,8 @@
 {%- endif %}
 <div class="page" data-collection="{{ c.slug }}">
   <h1 class="page-title">{{ icon(c.icon) }}{{ c.label }}</h1>
+  {% set app = package_screen(c.slug) if package_screen is defined else none %}
+  {% if app %}<p class="app-table">Esta é a tabela por trás de um app. O uso do dia a dia é na tela dele. <a href="/pagina/{{ app.key }}">Abrir {{ app.nome }}</a></p>{% endif %}
 
   {% if task_summary %}
   <dl class="figures task-figures">

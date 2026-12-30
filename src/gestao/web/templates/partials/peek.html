@@ -40,6 +40,10 @@
       {% endfor %}
     </dl>
 
+    {% if step %}
+    <p class="next-step"><button type="button" class="btn-primary" data-next-step>{{ step.label }}</button>{% if step.hint %}<span class="hint">{{ step.hint }}</span>{% endif %}</p>
+    {% endif %}
+
     {% for section in related %}
     <section class="related" data-link='{{ (section.defaults or {"project_id": row.record.id}) | tojson }}' data-title-field="{{ section.collection.title.name }}">
       <header><h3>{{ icon(section.collection.icon) }}{{ section.label or section.collection.label }}</h3><span class="count">{{ section.rows | length }}</span></header>

@@ -53,6 +53,7 @@
 [data-hide~="income"] .cal-item[data-kind="income"],
 [data-hide~="expense"] .cal-item[data-kind="expense"],
 [data-hide~="event"] .cal-item[data-kind="event"],
+[data-hide~="app"] .cal-item[data-kind="app"],
 [data-hide~="schedule"] .cal-item[data-kind="schedule"] { display: none; }
 
 /* Semana: dias altos, itens com espaço para o título inteiro */

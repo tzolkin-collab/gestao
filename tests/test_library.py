@@ -57,11 +57,11 @@ def test_every_showcase_app_can_be_tried_without_installing(client):
     plan = packages.showcase()
     keys = {key for section in plan["secoes"] for key in section["apps"]}
     # Um site à parte não entra nas prateleiras; todo app que se experimenta, sim.
-    sites = {k for k, s in packages.bundled().items() if "endereco" in s.get("pagina", {})}
+    sites = {k for k, s in packages.bundled().items() if {"endereco"} & set(s.get("pagina", {}))}
     assert keys == set(packages.bundled()) - sites
     for key, spec in packages.bundled().items():
         screen = client.get(f"/marketplace/{key}/tela")
-        if "endereco" in spec.get("pagina", {}):
+        if {"endereco", "nativa", "tela"} & set(spec.get("pagina", {})):
             assert screen.status_code == 404
             continue
         assert screen.status_code == 200
@@ -76,6 +76,17 @@ def test_the_showcase_shows_covers_and_moves_what_is_installed(client):
     assert "/static/vitrine/jardim.webp" in page and "https://claude.ai/explore" in page
     client.post("/api/packages/jardim/install", headers=SCREEN)
     assert 'id="pacote-jardim"' in client.get("/marketplace?aba=instalados").text
+
+
+def test_a_hidden_app_shows_only_for_who_has_it(client):
+    page = client.get("/marketplace").text
+    assert "Para as suas redes" not in page and "YouTube" not in page and "Instagram" not in page
+    assert "redes." not in client.get("/api/ai/permissoes/acoes").text
+    client.post("/api/packages/youtube/install", headers=SCREEN)
+    page = client.get("/marketplace").text
+    assert "Para as suas redes" in page and "YouTube" in page and "Instagram" not in page
+    assert client.get("/pagina/youtube").status_code == 200
+    assert "redes." in client.get("/api/ai/permissoes/acoes").text
 
 
 def test_the_search_brings_what_is_recent_and_what_to_do(client):

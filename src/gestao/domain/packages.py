@@ -66,6 +66,8 @@ _MAX = {
     "visoes": 8,
     "ler": 6,
     "escrever": 6,
+    "chaves": 6,
+    "passos": 12,
 }
 _MAX_HTML = 300_000
 _MAX_WHOLE = 8_000_000  # uma página trazida de fora, com as bibliotecas dela dentro
@@ -260,13 +262,114 @@ def _address(raw: dict[str, Any]) -> str:
     return urlunsplit(parts)
 
 
-def _page(raw: Any, name: str, icon: str, own: list[str]) -> dict[str, Any]:
+def _site(source: Mapping[str, Any], name: str, where: str, default: str | None = None) -> str:
+    """Um endereço https da internet, nunca de dentro da rede."""
+    text = _text(source, name, where, 300, default)
+    if not text:
+        return ""
+    parts = urlsplit(text)
+    host = parts.hostname or ""
+    if parts.scheme != "https" or "." not in host or parts.username or _PRIVATE.search(host):
+        raise PackageError(
+            f"{where}: “{name}” precisa ser um endereço https, como https://site.com."
+        )
+    return urlunsplit(parts)
+
+
+def _keys(raw: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """As chaves que o app pede em Integrações. O valor nunca entra no arquivo."""
+    found: list[dict[str, Any]] = []
+    for item in _items(raw, "chaves", "O pacote"):
+        item = _map(item, "Chave")
+        _known(item, ("chave", "nome", "segredo", "opcional", "ajuda", "onde"), "Chave")
+        name = _text(item, "nome", "Chave", 60)
+        where = f"Chave “{name}”"
+        key = slug(_text(item, "chave", where, 40, name)).replace("-", "_")
+        if not key or any(k["chave"] == key for k in found):
+            raise PackageError(f"{where}: o nome está repetido ou vazio.")
+        found.append(
+            {
+                "chave": key,
+                "nome": name,
+                # Na dúvida é segredo: a tela mostraria inteiro o que não é.
+                "segredo": item.get("segredo") is not False,
+                "opcional": item.get("opcional") is True,
+                "ajuda": _text(item, "ajuda", where, 300, ""),
+                "onde": _site(item, "onde", where, ""),
+            }
+        )
+    return found
+
+
+def _steps(raw: Mapping[str, Any]) -> list[dict[str, str]]:
+    steps = []
+    for item in _items(raw, "passos", "O pacote"):
+        item = _map({"texto": item} if isinstance(item, str) else item, "Passo")
+        _known(item, ("texto", "link", "botao"), "Passo")
+        link = _site(item, "link", "Passo", "")
+        steps.append(
+            {
+                "texto": _text(item, "texto", "Passo", 500),
+                "link": link,
+                "botao": _text(item, "botao", "Passo", 40, "Abrir a página" if link else ""),
+            }
+        )
+    return steps
+
+
+def _service(raw: Any, keys: list[dict[str, Any]]) -> dict[str, Any]:
+    """O serviço da internet com que a tela fala, sempre pelo servidor (services/app_keys.py)."""
+    where = "Api"
+    raw = _map(raw, where)
+    _known(raw, ("endereco", "envio", "escrever"), where)
+    address = _site(raw, "endereco", where)
+    if urlsplit(address).query or urlsplit(address).fragment:
+        raise PackageError(f"{where}: “endereco” vai sem ? e sem #.")
+    send: dict[str, str] = {}
+    if raw.get("envio"):
+        given = _map(raw["envio"], f"{where}, envio")
+        _known(given, ("onde", "nome", "valor"), f"{where}, envio")
+        send = {
+            "onde": _text(given, "onde", f"{where}, envio", 20, "cabecalho"),
+            "nome": _text(given, "nome", f"{where}, envio", 60),
+            "valor": _text(given, "valor", f"{where}, envio", 200),
+        }
+        if send["onde"] not in ("cabecalho", "parametro"):
+            raise PackageError(f"{where}, envio: “onde” é cabecalho ou parametro.")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", send["nome"]) or not send["valor"].isprintable():
+            raise PackageError(f"{where}, envio: “nome” leva só letras, números, - e _.")
+        wanted = re.findall(r"\{(\w+)\}", send["valor"])
+        if not wanted or any(w not in [k["chave"] for k in keys] for w in wanted):
+            raise PackageError(
+                f"{where}, envio: “valor” usa uma chave de “chaves”, como {{token}}."
+            )
+    return {"endereco": address, "envio": send, "escrever": raw.get("escrever") is True}
+
+
+# Telas que são do próprio gestão, com servidor (services/social.py). Só os pacotes que vêm
+# com ele podem pedir uma: um arquivo de fora nunca ganha código daqui.
+NATIVE = ("youtube", "instagram")
+# Telas que o gestão sempre teve e que viraram apps: já vêm instaladas, e tirar uma só a
+# esconde. Os dados são do gestão, não do pacote.
+SCREENS = {"contatos": "/c/contatos", "comunicacoes": "/comunicacoes", "drive": "/drive"}
+
+
+def _page(raw: Any, name: str, icon: str, own: list[str], ours: bool = False) -> dict[str, Any]:
     """A tela do pacote e o que ela pode alcançar. As listas do próprio pacote não se
     declaram: são dele."""
     where = "Página"
     raw = _map(raw, where)
-    _known(raw, ("nome", "icone", "html", "endereco", "completa", "ler", "escrever"), where)
+    names = ("nome", "icone", "html", "endereco", "completa", "ler", "escrever")
+    _known(raw, (*names, "nativa", "tela") if ours else names, where)
     face = {"nome": _text(raw, "nome", where, 40, name), "icone": _icon(raw, where, icon)}
+    if raw.get("tela"):
+        if raw["tela"] not in SCREENS:
+            raise PackageError("Página: esta tela do gestão não existe.")
+        return {**face, "tela": raw["tela"]}
+    if raw.get("nativa"):
+        if raw["nativa"] not in NATIVE:
+            raise PackageError("Página: esta tela do gestão não existe.")
+        return {**face, "nativa": raw["nativa"]}
     if raw.get("endereco"):
         return {**face, "endereco": _address(raw)}
     html = raw.get("html")
@@ -321,7 +424,7 @@ def _examples(raw: Any, own: list[str]) -> dict[str, list[dict[str, Any]]]:
     return found
 
 
-def parse(raw: Any) -> dict[str, Any]:
+def parse(raw: Any, ours: bool = False) -> dict[str, Any]:
     """Confere o pacote e devolve ele completo. Recusa o que não conhece: um campo com o
     nome errado seria ignorado em silêncio, e quem escreveu acharia que funcionou."""
     raw = _map(raw, "O pacote")
@@ -329,7 +432,7 @@ def parse(raw: Any) -> dict[str, Any]:
         raw,
         (
             "pacote", "chave", "nome", "versao", "icone", "descricao", "autor", "listas",
-            "pagina", "instrucoes", "exemplos",
+            "pagina", "instrucoes", "exemplos", "chaves", "passos", "api",
         ),
         "O pacote",
     )  # fmt: skip
@@ -390,9 +493,17 @@ def parse(raw: Any) -> dict[str, Any]:
         "instrucoes": _text(raw, "instrucoes", "O pacote", 4000, ""),
     }
     if raw.get("pagina"):
-        spec["pagina"] = _page(raw["pagina"], name, icon, [x["chave"] for x in lists])
+        spec["pagina"] = _page(raw["pagina"], name, icon, [x["chave"] for x in lists], ours)
     if raw.get("exemplos"):
         spec["exemplos"] = _examples(raw["exemplos"], [x["chave"] for x in lists])
+    if keys := _keys(raw):
+        spec["chaves"] = keys
+    if steps := _steps(raw):
+        spec["passos"] = steps
+    if raw.get("api"):
+        if "html" not in spec.get("pagina", {}):
+            raise PackageError("Api: só um pacote com tela própria fala com um serviço.")
+        spec["api"] = _service(raw["api"], keys)
     return spec
 
 

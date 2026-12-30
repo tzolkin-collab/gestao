@@ -88,7 +88,7 @@
       <div>
         <p class="row-title" id="pacote-{{ p.key }}">{{ p.spec.nome }}{% if p.waiting %} <span class="tag tag-yellow">Atualização</span>{% endif %}</p>
         <p class="row-meta">{{ p.spec.descricao }}</p>
-        {% if p.on %}<p><a class="text-btn" href="{{ ('/pagina/' ~ p.key) if p.spec.pagina is defined else ('/c/' ~ p.spec.listas[0].chave) }}">Abrir</a></p>{% endif %}
+        {% if p.on %}<p><a class="text-btn" href="{{ p.href }}">Abrir</a></p>{% endif %}
       </div>
       <label class="switch"><input type="checkbox" role="switch" data-package="{{ p.key }}" aria-labelledby="pacote-{{ p.key }}"{% if p.on %} checked{% endif %}><span></span></label>
     </li>
@@ -131,9 +131,11 @@
 {% for p in packages %}
 {% set s = p.spec %}
 {% set site = s.pagina.endereco if s.pagina is defined else none %}
+{% set native = s.pagina.nativa if s.pagina is defined else none %}
+{% set ours = s.pagina.tela if s.pagina is defined else none %}
 <dialog class="store-app" data-store-app="{{ p.key }}" aria-labelledby="app-{{ p.key }}">
   <div class="store-stage">
-    {% if site %}{{ cover(p) }}
+    {% if site or native or ours %}{{ cover(p) }}
     {% else %}<p>Experimente à vontade: os dados são de exemplo e nada é salvo.</p>
     <iframe data-store-frame title="{{ s.nome }}, com dados de exemplo" sandbox="allow-scripts allow-forms"></iframe>{% endif %}
   </div>
@@ -143,18 +145,28 @@
     <h2 id="app-{{ p.key }}">{{ s.nome }}</h2>
     <p>{{ s.descricao }}</p>
     <div class="store-acts">
-      {% if p.on and not p.waiting %}<a class="btn-primary" href="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">Abrir</a>
-      {% elif p.waiting or not p.installed %}<button type="button" class="btn-primary" data-package-do="install" data-key="{{ p.key }}" data-goto="{{ ('/pagina/' ~ p.key) if s.pagina is defined else ('/c/' ~ s.listas[0].chave) }}">{{ "Atualizar" if p.installed else "Instalar" }}</button>
+      {% if p.on and not p.waiting %}<a class="btn-primary" href="{{ p.href }}">Abrir</a>
+      {% elif p.waiting or not p.installed %}<button type="button" class="btn-primary" data-package-do="install" data-key="{{ p.key }}" data-goto="{{ p.href }}">{{ "Atualizar" if p.installed else "Instalar" }}</button>
       {% else %}<p class="note">Está desligado. Ligue em <a href="/marketplace?aba=instalados">Instalados</a>.</p>{% endif %}
-      {% if not site %}<a class="btn" href="/ia?escreva={{ ('Leia o pacote `' ~ p.key ~ '` com a ferramenta pacotes e crie a minha versão dele, com outra chave e outro nome. O que eu quero de diferente: ') | urlencode }}#nova">Criar sua versão</a>{% endif %}
+      {% if not site and not native and not ours %}<a class="btn" href="/ia?escreva={{ ('Leia o pacote `' ~ p.key ~ '` com a ferramenta pacotes e crie a minha versão dele, com outra chave e outro nome. O que eu quero de diferente: ') | urlencode }}#nova">Criar sua versão</a>{% endif %}
     </div>
     {% if p.waiting %}<p class="tag tag-yellow">{{ "Atualização" if p.installed else "Espera o seu sim" }}</p>{% endif %}
 
     <h3>O que ele alcança</h3>
     <ul class="store-facts">
-      {% for a in p.access %}<li>{% if a.site %}{{ icon("globe") }}Abre {{ a.site }}{% else %}{{ icon("pencil" if a.write else "eye") }}{{ "Lê e muda" if a.write else "Só lê" }} {{ a.list.label }}{% endif %}{% if a.new %} <span class="tag tag-yellow">novo</span>{% endif %}</li>{% endfor %}
-      {% if site %}<li>{{ icon("eye-off") }}Tem conta própria e não lê nada do seu gestão</li>
-      {% else %}{% if not p.access %}<li>{{ icon("eye-off") }}{{ "Só as listas dele" if s.listas else "Não lê nada do seu gestão" }}</li>{% endif %}<li>{{ icon("lock") }}Não usa a internet</li>{% endif %}
+      {% for a in p.access %}<li>{% if a.api %}{{ icon("globe") }}{{ "Troca dados com" if a.write else "Lê dados de" }} {{ a.api }}, com a sua chave{% elif a.site %}{{ icon("globe") }}Abre {{ a.site }}{% else %}{{ icon("pencil" if a.write else "eye") }}{{ "Lê e muda" if a.write else "Só lê" }} {{ a.list.label }}{% endif %}{% if a.new %} <span class="tag tag-yellow">novo</span>{% endif %}</li>{% endfor %}
+      {% if native %}<li>{{ icon("globe") }}Usa a API oficial, com a sua conta</li>
+      <li>{{ icon("circle-check") }}Nada é respondido nem publicado sem o seu sim</li>
+      <li>{{ icon("lock") }}As chaves ficam neste computador</li>
+      {% elif ours %}
+      {% if ours == "contatos" %}<li>{{ icon("lock") }}Fica guardado neste gestão</li>
+      <li>{{ icon("users") }}Projetos, reuniões e lançamentos usam estes contatos</li>
+      {% elif ours == "comunicacoes" %}<li>{{ icon("globe") }}Usa o WhatsApp que você conectar</li>
+      <li>{{ icon("circle-check") }}A IA só lê as conversas que você liberar</li>
+      {% else %}<li>{{ icon("globe") }}Lê o Google Drive da conta que você conectar</li>
+      <li>{{ icon("eye") }}Só lê: não muda nem apaga arquivos</li>{% endif %}
+      {% elif site %}<li>{{ icon("eye-off") }}Tem conta própria e não lê nada do seu gestão</li>
+      {% else %}{% if not p.access %}<li>{{ icon("eye-off") }}{{ "Só as listas dele" if s.listas else "Não lê nada do seu gestão" }}</li>{% endif %}{% if not s.api %}<li>{{ icon("lock") }}Não usa a internet</li>{% endif %}{% if s.chaves %}<li>{{ icon("key-round") }}Pede chaves suas em Integrações</li>{% endif %}{% endif %}
     </ul>
     {% if s.listas or s.instrucoes %}
     <h3>O que ele traz</h3>
@@ -165,11 +177,11 @@
     {% if s.instrucoes %}<details class="fold"><summary>O que a IA vai seguir</summary><p class="row-meta">{{ s.instrucoes }}</p></details>{% endif %}
     {% endif %}
     <div class="package-acts">
-      {% if not on_phone %}<a class="text-btn" href="/api/packages/{{ p.key }}.json" download="{{ p.key }}.json">{{ icon("download") }}Baixar</a>{% endif %}
+      {% if not on_phone and not native and not ours %}<a class="text-btn" href="/api/packages/{{ p.key }}.json" download="{{ p.key }}.json">{{ icon("download") }}Baixar</a>{% endif %}
       {% if p.own_draft %}<button type="button" class="text-btn" data-package-do="discard" data-key="{{ p.key }}">{{ icon("close") }}Descartar proposta</button>{% endif %}
-      {% if p.installed %}<button type="button" class="text-btn danger" data-package-do="remove" data-key="{{ p.key }}" data-sure="Remover {{ s.nome }}?{% if p.count %} {{ p.count }} {{ 'registro será apagado' if p.count == 1 else 'registros serão apagados' }}, sem volta.{% endif %}">{{ icon("trash") }}Remover</button>{% endif %}
+      {% if p.installed %}<button type="button" class="text-btn danger" data-package-do="remove" data-key="{{ p.key }}" data-sure="Remover {{ s.nome }}?{% if ours == 'comunicacoes' %} Sai da barra e da busca. As conversas ficam guardadas e o WhatsApp conectado continua recebendo.{% elif ours %} Sai da barra e da busca. Seus dados ficam guardados.{% elif p.count %} {{ p.count }} {{ 'registro será apagado' if p.count == 1 else 'registros serão apagados' }}, sem volta.{% endif %}">{{ icon("trash") }}Remover</button>{% endif %}
     </div>
-    {% if not on_phone and not site %}
+    {% if not on_phone and not site and not native and not ours %}
     <details class="fold store-export"><summary>Levar para o Claude</summary>
       <ol>
         <li><a class="btn" href="/api/packages/{{ p.key }}.html" download="{{ p.key }}.html">{{ icon("download") }}Baixar o app em HTML</a></li>

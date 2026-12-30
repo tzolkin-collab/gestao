@@ -9,6 +9,7 @@ from gestao.db import Database
 from gestao.domain.collections import COLLECTIONS
 from gestao.mcp_server import TOOLS, Gestao, handle
 from gestao.services import (
+    action_tools,
     browser_tools,
     catalog,
     desktop_tools,
@@ -120,6 +121,7 @@ def test_handshake_and_tool_list(gestao):
         | preview_tools.NAMES
         | project_tools.NAMES
         | whatsapp_tools.NAMES
+        | action_tools.NAMES
         | panel_tools.NAMES
         == {
             "painel_mostrar",
@@ -134,6 +136,9 @@ def test_handshake_and_tool_list(gestao):
             "painel_camera",
             "painel_abrir",
             "painel_documento",
+            "acoes",
+            "agir",
+            "redes_ler",
             "pacotes",
             "pacote_propor",
             "panorama",

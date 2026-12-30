@@ -1,0 +1,14 @@
+{
+  "pacote": 1,
+  "chave": "drive",
+  "nome": "Drive",
+  "versao": "1.0",
+  "icone": "hard-drive",
+  "autor": "Tzolkin",
+  "descricao": "Os arquivos do seu Google Drive, por pasta e por tipo, sem sair do gestão.",
+  "pagina": {
+    "nome": "Drive",
+    "icone": "hard-drive",
+    "tela": "drive"
+  }
+}

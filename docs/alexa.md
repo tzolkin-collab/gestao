@@ -29,7 +29,10 @@ Os nomes das telas abaixo estão em inglês, como nos sites da Amazon, e podem m
    **Gestão**. Idioma: **Portuguese (BR)**. Tipo: **Smart Home**. Hospedagem: **Provision your own**.
 2. Na página **Smart Home**, deixe **Payload version** em **v3** e copie o **Skill ID**.
 3. Em **Permissions**, ligue **Send Alexa Events**. Em **Alexa Skill Messaging**, clique em **Show** e
-   copie o **Alexa Client Id** e o **Alexa Client Secret**.
+   copie o **Alexa Client Id**, que começa com `amzn1.application-oa2-client`, e o **Alexa Client
+   Secret**. O Skill ID do item anterior é outro número: ele só entra no passo 3.
+
+   ![A página Permissions da skill](../src/gestao/web/static/img/alexa/permissions.webp)
 
 ## 2. Gere o código no app
 
@@ -46,10 +49,21 @@ O código leva uma chave só sua. Não o publique.
 2. **Create function › Author from scratch**. Nome: `gestao-alexa`. Runtime: **Node.js**, a versão mais
    nova.
 3. Em **Code**, abra `index.mjs`, apague tudo, cole o código e clique em **Deploy**.
+
+   ![O editor de código da função na AWS](../src/gestao/web/static/img/alexa/codigo.webp)
+
 4. Em **Configuration › General configuration**, mude o **Timeout** para **8 segundos**.
+
+   ![O tempo limite da função na AWS](../src/gestao/web/static/img/alexa/tempo.webp)
+
 5. **Add trigger › Alexa**, tipo **Smart Home**, e cole o **Skill ID**.
+
+   ![A tela Adicionar gatilho na AWS](../src/gestao/web/static/img/alexa/gatilho.webp)
+
 6. Copie o **Function ARN**, volte à página **Smart Home** da skill, cole em **Default endpoint** e
    salve.
+
+   ![O botão Copiar ARN na página da função](../src/gestao/web/static/img/alexa/arn.webp)
 
 ## 4. Ligue a conta
 
@@ -69,6 +83,8 @@ A Alexa exige um login em toda skill de casa inteligente. Use o da própria Amaz
 
 3. Copie as **Redirect URLs** que a página mostra. No Security Profile, em **Web Settings**, cole todas
    em **Allowed Return URLs** e salve.
+
+   ![A página Account Linking da skill](../src/gestao/web/static/img/alexa/linking.webp)
 
 ## 5. Ative no app da Alexa
 

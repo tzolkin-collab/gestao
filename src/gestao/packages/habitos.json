@@ -2,7 +2,7 @@
   "pacote": 1,
   "chave": "habitos",
   "nome": "Hábitos",
-  "versao": "1.1",
+  "versao": "1.2",
   "icone": "flame",
   "autor": "Tzolkin",
   "descricao": "Marque o que você fez hoje e veja há quantos dias seguidos está firme.",
@@ -41,6 +41,11 @@
               "cor": "cinza"
             }
           ]
+        },
+        {
+          "chave": "codigo",
+          "nome": "Código do hábito",
+          "tipo": "texto"
         }
       ],
       "visoes": [
@@ -56,7 +61,7 @@
     "nome": "Hábitos",
     "icone": "flame"
   },
-  "instrucoes": "Hábitos tem um registro por hábito. Dias marcados tem um registro por hábito e por dia, com o nome do hábito no título. Para desmarcar, mude Feito para Não. Só marque um dia quando o usuário disser que fez.",
+  "instrucoes": "Hábitos tem um registro por hábito. Dias marcados tem um registro por hábito e por dia, com o nome do hábito no título e o id dele em Código do hábito. Para desmarcar, mude Feito para Não. Só marque um dia quando o usuário disser que fez.",
   "exemplos": {
     "habitos": [
       {

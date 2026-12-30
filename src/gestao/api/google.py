@@ -42,6 +42,10 @@ def connect(request: Request) -> dict[str, bool | str]:
 def callback(
     request: Request, session: SessionDep, code: str = "", state: str = "", error: str = ""
 ) -> HTMLResponse:
+    from gestao.api import social  # evita import circular
+
+    if social.is_youtube(request, state):
+        return social.finish_youtube(request, session, code, error, _page)
     expected = getattr(request.app.state, "google_oauth", None)
     if error or not code or expected is None or not secrets.compare_digest(state, expected[0]):
         return _page(

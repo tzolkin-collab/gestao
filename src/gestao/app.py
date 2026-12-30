@@ -9,6 +9,7 @@ import time
 from contextlib import asynccontextmanager, contextmanager, suppress
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -105,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             asyncio.create_task(_whatsapp_forever(settings, database)),
             asyncio.create_task(_whatsapp_triage_forever(settings, database)),
             asyncio.create_task(_awake_forever(settings, app)),
+            asyncio.create_task(_social_forever(settings, database, app)),
         ]
         # O executor das sessões sobe com o app: é ele que marca como interrompido o
         # turno que o app anterior deixou rodando e retoma os relatórios por entregar.
@@ -131,6 +133,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = database
     app.state.connector = connector.Server(settings, database)
+    app.state.social_notify = _social_notify(settings, app)
     quota.configure(settings.vault_dir / ".gestao" / "cota.json", settings.ai_antigravity_command)
 
     slowness.configure(Path(settings.vault_dir).parent / "lentidao.log")
@@ -277,6 +280,53 @@ async def _whatsapp_forever(settings: Settings, database: Database) -> None:
                 await asyncio.to_thread(once, evolution, turn)
         turn += 1
         await asyncio.sleep(max(settings.whatsapp_sync_seconds, 2))
+
+
+def _social_notify(settings: Settings, app: FastAPI):
+    """O aviso dos apps de redes: no Windows e, com nuvem, no celular. Falhar não atrapalha."""
+    from gestao.api.modules import board_of
+    from gestao.sync import build_remote
+
+    def notify(title: str, text: str, url: str) -> None:
+        with _logged("aviso das redes"):
+            board_of(SimpleNamespace(app=app)).tell(title, text)
+            if remote := build_remote(settings):
+                tag = f"redes-{url}"[:40]
+                remote.notify(
+                    {"kind": "ia", "title": title, "body": text[:400], "url": url, "tag": tag}
+                )
+
+    return notify
+
+
+async def _social_forever(settings: Settings, database: Database, app: FastAPI) -> None:
+    """Lê YouTube e Instagram a cada poucos minutos, só com o app ligado e a conta conectada."""
+    from gestao.services import agent_actions, packages, social
+
+    def tidy() -> None:
+        with database.session() as session:
+            agent_actions.sweep(session)
+
+    def codes(network: str) -> list[str]:
+        with database.session() as session:
+            if not packages.page_of(network):
+                return []
+            return [a["code"] for a in social.accounts(session, network) if a["on"]]
+
+    def once(code: str) -> None:
+        with database.session() as session:
+            social.sync(session, settings, code, app.state.social_notify)
+
+    await asyncio.sleep(_FIRST_SYNC_DELAY * 2)
+    while True:
+        with _logged("pedidos das IAs"):
+            await asyncio.to_thread(tidy)
+        for network in social.NETWORKS:
+            with _logged(f"contas do {network}"):
+                for code in await asyncio.to_thread(codes, network):
+                    with _logged(f"leitura do {code}"):  # uma conta com erro não para as outras
+                        await asyncio.to_thread(once, code)
+        await asyncio.sleep(social.EVERY)
 
 
 async def _whatsapp_triage_forever(settings: Settings, database: Database) -> None:

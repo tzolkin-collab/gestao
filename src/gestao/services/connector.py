@@ -3,8 +3,9 @@
 Esses clientes rodam na nuvem da Anthropic e falam com a nossa nuvem, que repassa cada
 pedido ao PC pelo túnel (`remote_control`). Aqui fica o lado do PC:
 
-- a lista fixa do que um conector pode chamar: só as ferramentas de registro e notas,
-  nunca as que mexem no PC (navegador, computador, sessões, previews);
+- a lista fixa do que um conector pode chamar: registros, notas, WhatsApp liberado, redes e
+  as ações com permissão, nunca as que mexem no PC (navegador, computador, sessões,
+  previews). Uma ação pedida de fora sempre pergunta, a não ser que o dono mude;
 - a gravação, que só vale com a chave `connector_write` ligada no PC e com o escopo de
   gravação dado pela nuvem;
 - a marca que separa um pedido de conector de qualquer outro pedido ao app.
@@ -44,9 +45,23 @@ READ_TOOLS = frozenset(
         "notas_ligacoes",
         "projetos_conferir",
         "reunioes_sem_ata",
+        "acoes",
+        "redes_ler",
     }
 )
-WRITE_TOOLS = frozenset({"criar", "editar", "concluir", "reuniao_ata", "desfazer"})
+# As conversas de WhatsApp são de terceiros: um acesso só de leitura não chega nelas.
+WRITE_TOOLS = frozenset(
+    {
+        "criar",
+        "editar",
+        "concluir",
+        "reuniao_ata",
+        "desfazer",
+        "agir",
+        "whatsapp_conversas",
+        "whatsapp_ler",
+    }
+)
 
 # Cabeçalhos que só o túnel põe. Qualquer um com este começo que venha de fora é apagado.
 MARK = "x-gestao-conector"
@@ -67,8 +82,8 @@ _BASE_INSTRUCTIONS = (
 _READ_ONLY = "Este acesso é só de leitura: não há ferramentas para criar ou mudar registros."
 _WRITE = (
     "Para mudar o sistema, use `criar`, `editar` e `concluir`. Cada gravação fica no "
-    "histórico com o seu nome e devolve o número da mudança, que `desfazer` reverte. Não "
-    "há exclusão: se algo deve ser apagado, diga ao usuário."
+    "histórico com o seu nome e devolve o número da mudança, que `desfazer` reverte. O "
+    "resto (excluir, enviar, publicar): `acoes` lista e `agir` faz, com o sim do usuário."
 )
 
 
@@ -99,10 +114,10 @@ def author(client: str | None) -> str:
 
 
 def tools(write: bool) -> list[dict[str, Any]]:
-    from gestao.mcp_server import TOOLS
+    from gestao.mcp_server import all_tools
 
     allowed = READ_TOOLS | (WRITE_TOOLS if write else frozenset())
-    return [tool for tool in TOOLS if tool["name"] in allowed]
+    return [tool for tool in all_tools() if tool["name"] in allowed]
 
 
 class Server:
@@ -176,7 +191,7 @@ class Server:
             return "Os argumentos precisam ser um objeto.", True
         with self._lock:
             gestao = self._server()
-            gestao.author = author(client)
+            gestao.author, gestao.connector = author(client), True
             try:
                 # Direto em `_call`: sem a carona da mesa, que é conversa interna dos
                 # agentes do PC e não sai daqui.

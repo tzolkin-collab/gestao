@@ -451,6 +451,24 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  const habit = on("[data-habit]"); // Início: o hábito de hoje
+  if (habit) {
+    habit.disabled = true;
+    await api("POST", `/api/ligacoes/habitos/${habit.dataset.habit}`, { feito: habit.getAttribute("aria-pressed") !== "true" }).catch(() => null);
+    return refresh();
+  }
+
+  const step = on("[data-next-step]"); // o preço vira proposta, a proposta aceita vira lançamento
+  if (step) {
+    const { collection, id } = recordOf(step);
+    step.disabled = true;
+    const made = await api("POST", `/api/ligacoes/${collection}/${id}/passo`).catch(() => null);
+    if (!made) return refresh();
+    await refresh();
+    if (made.aviso) toast(made.aviso);
+    return openPeek(made);
+  }
+
   const copier = on("[data-duplicate]");
   if (copier) {
     const record = recordOf(copier);
@@ -530,7 +548,7 @@ document.addEventListener("click", async (event) => {
 
   const runner = on("[data-run]");
   if (runner) {
-    if (runner.dataset.sure && !(await ask(runner.dataset.sure, { ok: "Apagar", danger: true }))) return;
+    if (runner.dataset.sure && !(await ask(runner.dataset.sure, { ok: runner.dataset.ok || "Apagar", danger: true }))) return;
     runner.disabled = true;
     const result = await api("POST", runner.dataset.run).catch(() => null);
     if (result) toast(result.message);

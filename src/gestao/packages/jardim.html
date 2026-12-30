@@ -9,6 +9,25 @@
   .nome { min-height: 0; box-shadow: none; white-space: normal; position: absolute; left: 50%; bottom: 18px; translate: -50% 0; max-width: min(90%, 520px); padding: 9px 16px; border-radius: 8px; background: #17382b; color: #fff; font-weight: 500; text-align: center; }
   .planta { cursor: pointer; transform-box: fill-box; transform-origin: bottom center; transition: transform 0.2s; }
   .planta:hover, .planta:focus-visible { transform: scale(1.12); outline: none; }
+  .planta.nova { animation: nascer 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  @keyframes nascer { from { transform: scale(0); } }
+  .plantar { position: absolute; top: clamp(16px, 4vw, 40px); right: clamp(16px, 4vw, 44px); width: min(330px, 46%); padding: 14px 8px 8px; border-radius: 14px; background: #fffdf6; color: #17382b; box-shadow: 0 10px 34px rgba(23, 56, 43, 0.2); }
+  .plantar h2 { margin: 0 10px 6px; font-size: 14px; }
+  .plantar button { justify-content: flex-start; gap: 10px; width: 100%; min-height: 38px; padding: 6px 10px; box-shadow: none; font-weight: 500; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .plantar button:hover:not(:disabled) { background: #e6f0df; }
+  .plantar button::before { content: ""; flex: none; width: 16px; height: 16px; border: 2px solid #4b9054; border-radius: 50%; }
+  .plantar p { margin: 0 10px 8px; font-size: 13.5px; }
+  @media (max-width: 767px) {
+    .placa { top: 14px; }
+    body { grid-template-rows: minmax(0, 1fr); }
+    .cena { display: flex; flex-direction: column; }
+    .cena svg { position: static; flex: 1; min-height: 0; }
+    .plantar { position: static; width: auto; border-radius: 0; box-shadow: none; }
+    .plantar button:nth-of-type(n + 4) { display: none; }
+    .nome { bottom: auto; top: 128px; }
+  }
+  :root[data-theme="dark"] .plantar { background: #1b3029; color: #e8f1e4; }
+  :root[data-theme="dark"] .plantar button:hover:not(:disabled) { background: #274438; }
   :root[data-theme="dark"] body { background: #14243a; }
   :root[data-theme="dark"] .placa { color: #e8f1e4; }
   :root[data-theme="dark"] .sol { fill: #f1ead2; }
@@ -20,6 +39,7 @@
   <svg id="cena" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Um jardim com uma planta por tarefa concluída"></svg>
   <p class="placa"><b id="total"></b><span id="frase"></span></p>
   <button type="button" class="nome" id="nome" hidden></button>
+  <section class="plantar"><h2>Conclua uma tarefa para plantar</h2><div id="abertas"></div></section>
 </div>
 <script type="module">
   const $ = (id) => document.getElementById(id);
@@ -43,29 +63,48 @@
     return s;
   }
 
-  let dita = null;
-  function dizer(t) { dita = t; $("nome").textContent = t?.titulo ?? ""; $("nome").hidden = !t; }
+  let dita = null, nova = null;
+  function dizer(t) { dita = t; $("nome").textContent = t ? `${t.titulo} · abrir` : ""; $("nome").hidden = !t; }
   $("nome").onclick = () => dita && gestao.abrir("tarefas", dita.id);
+
+  async function plantar(t, botao) {
+    botao.disabled = true;
+    try {
+      nova = t.id;
+      await gestao.editar("tarefas", t.id, { status: "Concluída" });
+      await ler();
+      dizer(t);
+    } catch { botao.disabled = false; }
+    nova = null;
+  }
 
   async function ler() {
     const { registros } = await gestao.listar("tarefas");
     const feitas = registros.filter((t) => t.valores.status === "concluida").sort((a, b) => a.criado.localeCompare(b.criado));
     $("total").textContent = feitas.length;
+    const abertas = registros.filter((t) => !["concluida", "cancelada"].includes(t.valores.status)).sort((a, b) => (a.valores.due_on || "9999").localeCompare(b.valores.due_on || "9999"));
+    $("abertas").replaceChildren(...abertas.slice(0, 5).map((t) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: t.titulo });
+      b.onclick = () => plantar(t, b);
+      return b;
+    }));
+    if (!abertas.length) $("abertas").append(Object.assign(document.createElement("p"), { textContent: "Nenhuma tarefa aberta. Crie uma em Tarefas." }));
     // A cena toma a forma da tela: em pé, no celular, nenhuma planta fica de fora.
     const cena = $("cena"), largo = Math.round(Math.min(1800, Math.max(380, 760 * (cena.clientWidth / cena.clientHeight || 1.6))));
     const cabem = Math.min(160, Math.round(largo / 6));
     cena.setAttribute("viewBox", `0 0 ${largo} 760`);
     $("frase").textContent = feitas.length === 1 ? "tarefa concluída, uma planta" : feitas.length ? (feitas.length > cabem ? `tarefas concluídas, as últimas ${cabem} no jardim` : "tarefas concluídas, uma planta para cada") : "Conclua uma tarefa e a primeira planta nasce";
     cena.innerHTML = `<circle class="sol" cx="${largo * 0.82}" cy="150" r="${largo < 700 ? 44 : 66}" fill="#f6c84c"/><g transform="scale(${largo / 1200} 1)"><path class="longe" d="M0 420Q240 320 520 400T1200 350V760H0z" fill="#8fbf8b"/><path class="meio" d="M0 500Q330 410 640 485T1200 450V760H0z" fill="#6aa869"/><path class="perto" d="M0 600Q420 530 780 585T1200 560V760H0z" fill="#4b9054"/></g>`;
-    const mostradas = feitas.slice(-cabem), plantas = mostradas.map((t, i) => {
+    // O lugar vem da ordem entre todas as tarefas: concluir outra não muda as que já nasceram.
+    const lugar = new Map(registros.toSorted((a, b) => a.criado.localeCompare(b.criado)).map((t, i) => [t.id, i]));
+    const mostradas = feitas.slice(-cabem), plantas = mostradas.map((t) => {
       const r = sorte(t.id + t.titulo), fundo = r();
-      // A proporção áurea espalha sem deixar duas plantas no mesmo lugar.
-      return { t, r, x: 40 + ((i * 0.618034 + 0.13) % 1) * (largo - 80), y: 500 + fundo * 235, escala: 0.62 + fundo * 0.75 };
+      return { t, r, x: 40 + ((lugar.get(t.id) * 0.618034 + 0.13) % 1) * (largo - 80), y: 500 + fundo * 235, escala: 0.62 + fundo * 0.75 };
     }).sort((a, b) => a.y - b.y);
     for (const { t, r, x, y, escala } of plantas) {
-      const lugar = document.createElementNS(NS, "g"), g = document.createElementNS(NS, "g");
-      lugar.setAttribute("transform", `translate(${x} ${y}) scale(${escala})`);
-      g.setAttribute("class", "planta");
+      const ponto = document.createElementNS(NS, "g"), g = document.createElementNS(NS, "g");
+      ponto.setAttribute("transform", `translate(${x} ${y}) scale(${escala})`);
+      g.setAttribute("class", t.id === nova ? "planta nova" : "planta");
       g.setAttribute("tabindex", "0");
       g.innerHTML = planta(r); // só formas daqui; o nome da tarefa entra como texto
       // No dedo, o toque mostra o nome, e tocar no nome abre a tarefa.
@@ -74,8 +113,8 @@
       g.onclick = (e) => { dizer(t); if (e.pointerType === "mouse") gestao.abrir("tarefas", t.id); };
       g.onkeydown = (e) => { if (e.key === "Enter") gestao.abrir("tarefas", t.id); };
       g.onfocus = () => dizer(t);
-      lugar.append(g);
-      $("cena").append(lugar);
+      ponto.append(g);
+      $("cena").append(ponto);
     }
   }
   gestao.aoMudar(ler);

@@ -1,15 +1,80 @@
 {
-  "pacote": 1, "chave": "folego", "nome": "Fôlego de caixa", "versao": "1.1", "icone": "trending-up", "autor": "Tzolkin",
+  "pacote": 1,
+  "chave": "folego",
+  "nome": "Fôlego de caixa",
+  "versao": "1.2",
+  "icone": "trending-up",
+  "autor": "Tzolkin",
   "descricao": "Até quando o dinheiro dura, com o que você tem a receber, a pagar e o que repete todo mês.",
-  "pagina": { "nome": "Fôlego de caixa", "icone": "trending-up", "ler": ["lancamentos"] },
-  "exemplos": { "lancamentos": [
-    { "description": "Projeto da loja, 2ª parte", "kind": "Receita", "amount_cents": 9800, "status": "Pendente", "due_on": "+2" },
-    { "description": "Site da padaria", "kind": "Receita", "amount_cents": 6400, "status": "Pendente", "due_on": "+48" },
-    { "description": "Mensalidade do cliente", "kind": "Receita", "amount_cents": 2200, "status": "Pago", "due_on": "-9", "recurrence": "Todo mês" },
-    { "description": "Consultoria", "kind": "Receita", "amount_cents": 7500, "status": "Pendente", "due_on": "+104" },
-    { "description": "Aluguel", "kind": "Despesa", "amount_cents": 2400, "status": "Pendente", "due_on": "+4", "recurrence": "Todo mês" },
-    { "description": "Freelancer", "kind": "Despesa", "amount_cents": 1900, "status": "Pendente", "due_on": "+19", "recurrence": "Todo mês" },
-    { "description": "Ferramentas", "kind": "Despesa", "amount_cents": 640, "status": "Pago", "due_on": "-3", "recurrence": "Todo mês" },
-    { "description": "Notebook novo", "kind": "Despesa", "amount_cents": 5200, "status": "Pendente", "due_on": "+75" }
-  ] }
+  "pagina": {
+    "nome": "Fôlego de caixa",
+    "icone": "trending-up",
+    "ler": [
+      "lancamentos"
+    ]
+  },
+  "exemplos": {
+    "lancamentos": [
+      {
+        "description": "Projeto da loja, 2ª parte",
+        "kind": "Receita",
+        "amount_cents": 9800,
+        "status": "Pendente",
+        "due_on": "+2"
+      },
+      {
+        "description": "Site da padaria",
+        "kind": "Receita",
+        "amount_cents": 6400,
+        "status": "Pendente",
+        "due_on": "+48"
+      },
+      {
+        "description": "Mensalidade do cliente",
+        "kind": "Receita",
+        "amount_cents": 2200,
+        "status": "Pago",
+        "due_on": "-9",
+        "recurrence": "Todo mês"
+      },
+      {
+        "description": "Consultoria",
+        "kind": "Receita",
+        "amount_cents": 7500,
+        "status": "Pendente",
+        "due_on": "+104"
+      },
+      {
+        "description": "Aluguel",
+        "kind": "Despesa",
+        "amount_cents": 2400,
+        "status": "Pendente",
+        "due_on": "+4",
+        "recurrence": "Todo mês"
+      },
+      {
+        "description": "Freelancer",
+        "kind": "Despesa",
+        "amount_cents": 1900,
+        "status": "Pendente",
+        "due_on": "+19",
+        "recurrence": "Todo mês"
+      },
+      {
+        "description": "Ferramentas",
+        "kind": "Despesa",
+        "amount_cents": 640,
+        "status": "Pago",
+        "due_on": "-3",
+        "recurrence": "Todo mês"
+      },
+      {
+        "description": "Notebook novo",
+        "kind": "Despesa",
+        "amount_cents": 5200,
+        "status": "Pendente",
+        "due_on": "+75"
+      }
+    ]
+  }
 }

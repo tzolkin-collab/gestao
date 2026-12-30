@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from gestao.integrations import google
-from gestao.models import Contact, Credential
+from gestao.models import AgentRequest, Contact, Credential
 from gestao.models.system import Change
 from gestao.services import quota
 
@@ -115,6 +115,24 @@ def mail_permission(session: Session) -> list[dict[str, Any]]:
     ]
 
 
+def agent_requests(session: Session) -> list[dict[str, Any]]:
+    """O que as IAs pediram e espera o sim do dono."""
+    waiting = select(AgentRequest).where(AgentRequest.state == "pending")
+    rows = session.scalars(waiting.order_by(AgentRequest.id.desc())).all()
+    if not rows:
+        return []
+    many = "1 pedido da IA espera" if len(rows) == 1 else f"{len(rows)} pedidos da IA esperam"
+    return [
+        {
+            "key": f"pedidos:{rows[0].id}",
+            "level": "info",
+            "text": f"{many} o seu sim.",
+            "href": "/aprovacoes",
+            "action": "Ver",
+        }
+    ]
+
+
 def current(now: datetime | None = None, session: Session | None = None) -> list[dict[str, Any]]:
     notices: list[dict[str, Any]] = []
     for row in quota.claude(now or datetime.now(UTC))["rows"]:
@@ -154,6 +172,7 @@ def current(now: datetime | None = None, session: Session | None = None) -> list
             }
         )
     if session is not None:
+        notices.extend(agent_requests(session))
         notices.extend(found_contacts(session, now))
         notices.extend(mail_permission(session))
     return notices
