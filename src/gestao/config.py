@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     server_source_url: str = "https://github.com/tzolkin-collab/gestao-servidor.git"
     host: str = "127.0.0.1"
     port: int = 8400
+    # Nomes próprios pelos quais o app também atende, separados por vírgula (ex.: um proxy da
+    # rede). `localhost` e números de IP já valem; o resto é recusado (services/known_host.py).
+    allowed_hosts: str = ""
     database_url: str = f"sqlite:///{(PROJECT_ROOT / 'data' / 'gestao.db').as_posix()}"
 
     # Aplicativo de desktop: reinicia o servidor e recarrega a janela quando o código muda.

@@ -27,6 +27,7 @@ from gestao.services import (
     catalog,
     connector,
     contact_identity,
+    known_host,
     logo_variants,
     preferences,
     pty_sessions,
@@ -170,6 +171,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if response.status_code == 200:
                 response.headers["Cache-Control"] = _media_cache(path)
         return response
+
+    # Entra por último para ficar por fora de tudo: vale para telas, API, mídia e prévias.
+    app.add_middleware(
+        known_host.KnownHost, names=[settings.host, *settings.allowed_hosts.split(",")]
+    )
 
     @app.get("/static/css/app.css", include_in_schema=False)
     def stylesheet(request: Request) -> Response:

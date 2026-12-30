@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -5,6 +6,9 @@ from fastapi.testclient import TestClient
 
 from gestao.app import create_app
 from gestao.config import Settings
+
+# O cliente de testes chama o app por este nome; fora daqui ele é recusado.
+os.environ["GESTAO_ALLOWED_HOSTS"] = "testserver"
 
 
 class _Screen(TestClient):
