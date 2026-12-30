@@ -1,27 +1,62 @@
-# Tzolkin Gestão
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/capa-en-escuro.webp">
+  <img src="docs/imagens/leiame/capa-en-claro.webp" alt="Atom: tasks, projects, finances and notes in one app on your computer. Below, the home screen." width="100%">
+</picture>
+</h1>
 
-[Português](README.md) · **English**
+Atom is free and open source. The AIs you already use read and update the data alongside you, and every change is kept in the history with the name of who made it and an undo button.
 
-**Tasks, projects, finances, notes and the AIs you already use, in one open app that runs on your computer.**
+The data is yours: a SQLite database and a folder of Markdown notes, on your machine.
 
-![Home screen of Tzolkin Gestão](docs/imagens/inicio-en.png)
+**[Install](#install)** · [Website](https://atom.tzolkin.cloud) (in Portuguese) · [Contributing](CONTRIBUTING.md) · [Ler em português](README.md)
 
-The data is yours: a SQLite database and a folder of Markdown notes, on your machine. The AIs read and write there, and every change is kept in the history with the name of who made it and an undo button.
+> The app is made in Brazil. "Gestão", which you will still see in some places, is Portuguese for "management". The screens are in English or Portuguese, but some of the pictures below were taken in Portuguese; see [what is still only in Portuguese](#what-is-still-only-in-portuguese).
 
-> "Gestão" is Portuguese for "management". The app is made in Brazil. The screens are in English or Portuguese; see [what is still only in Portuguese](#what-is-still-only-in-portuguese).
+## All of your work in one place
 
-## What it does
+Tasks, projects, calendar, contacts, meetings, goals and cash flow. The same list becomes a table or a board, and you filter it by project, due date or person.
 
-- **Organises your work.** Tasks, projects, calendar, contacts, meetings, goals and cash flow, with tables, boards and filters.
-- **Talks to your AIs.** Claude Code and Antigravity through your own subscription, any service through an API key, or a model running on your PC.
-- **Keeps your notes.** Markdown with `[[links]]`, search and a graph. It is an ordinary folder: open it in Obsidian if you like.
-- **Goes with you on the phone.** With a server of your own, the app sits on your home screen and keeps working with the PC off.
-- **Looks the way you want.** [Your own name, logo and colours](docs/personalizar.md), and [new apps in the Marketplace](docs/pacotes.md) made by you, by an AI or brought in from an HTML page.
-- **Speaks with you, if you want.** Atom is a voice assistant for Windows that listens and answers without sending your audio anywhere.
+![Tasks by due date](docs/imagens/tarefas-en.png)
 
-| AI | Tasks |
-|---|---|
-| ![Chat with the AIs](docs/imagens/ia-en.png) | ![Tasks by due date](docs/imagens/tarefas-en.png) |
+## The AIs you already pay for work in here
+
+Use Claude Code and Antigravity through your own subscription, any service through an API key, or a model running on your PC. They can answer in the same conversation: one does the work, another checks it. You choose [which actions wait for your yes](docs/permissoes-ia.md).
+
+![Chat with the AIs](docs/imagens/ia-en.png)
+
+## Your notes are still files
+
+They are Markdown files with `[[links]]`, search and a graph, in an ordinary folder. Open the same folder in Obsidian if you like.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/notas-escuro.webp">
+  <img src="docs/imagens/leiame/notas-claro.webp" alt="Graph of the notes, with clients, processes and ideas linked together" width="100%">
+</picture>
+
+## It goes with you on the phone
+
+With a server of your own, Atom sits on your home screen and keeps working with the PC off.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/celular-escuro.webp">
+  <img src="docs/imagens/leiame/celular-claro.webp" alt="Tasks, finances and calendar in Atom on three phones" width="100%">
+</picture>
+
+## It looks the way you want
+
+Change the [name, logo and colours](docs/personalizar.md). Something missing? Describe it to an AI, bring in an HTML page or [build it yourself](docs/pacotes.md): the result becomes an app in the Marketplace.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/marketplace-escuro.webp">
+  <img src="docs/imagens/leiame/marketplace-claro.webp" alt="The Marketplace, featuring the Garden app: every finished task becomes a plant" width="100%">
+</picture>
+
+## And it speaks with you, if you want
+
+On Windows, a voice assistant hears your request, calls your AI and answers out loud, in Brazilian Portuguese. The audio never leaves the PC. While it works, the wallpaper shows each step.
+
+<img src="docs/imagens/leiame/assistente.webp" alt="Recording of the Atom wallpaper while the assistant works: the graph of notes turns in the centre and the AI's steps appear on the right" width="100%">
 
 ## Install
 
@@ -46,7 +81,7 @@ cd gestao
 .venv/bin/python -m gestao
 ```
 
-Then open `http://127.0.0.1:8400` in your browser. The app's own window, the widgets, the wallpaper and Atom only exist on Windows.
+Then open `http://127.0.0.1:8400` in your browser. The app's own window, the widgets, the wallpaper and the voice assistant only exist on Windows.
 
 **Language:** the app follows your browser or Windows. To choose, open **AI › Settings › General › Language**.
 
@@ -66,7 +101,7 @@ The app works as soon as it opens. Turn on the rest when you need it, on the set
 | Google | calendar, files and contacts | a Google account |
 | WhatsApp | chats inside the app | an Evolution API |
 | Stripe | charges in finance | a Stripe account |
-| Voice and transcription | dictation, audio to text and Atom | 2 GB of disk |
+| Voice and transcription | dictation, audio to text and the voice assistant | 2 GB of disk |
 
 Prefer the terminal? `python -m gestao.verificar`, with the Python in the `.venv` folder, tells you what is ready and what is missing.
 
@@ -87,6 +122,9 @@ The server is a [separate repository](https://github.com/tzolkin-collab/gestao-s
 
 ## Common problems
 
+<details>
+<summary>The installer, the AI, Google or the phone did not work</summary>
+
 | What happened | What to do |
 |---|---|
 | Windows does not let the installer run | Use the full command, with `-ExecutionPolicy Bypass` |
@@ -94,6 +132,8 @@ The server is a [separate repository](https://github.com/tzolkin-collab/gestao-s
 | The AI does not appear or does not answer | Sign in through its own program (`claude auth login`) and reopen the app |
 | Google stopped syncing | While your Google app is in testing, the authorisation expires in 7 days. Connect again or publish your app in Google Cloud |
 | The phone does not open the server | Run `docker compose logs --tail 40` on the server and see the [guide](docs/cloud-and-phone.en.md#if-something-doesnt-work) |
+
+</details>
 
 ## What is still only in Portuguese
 
@@ -110,6 +150,12 @@ Want to help? The English text lives in [`src/gestao/idiomas/en.json`](src/gesta
 
 The app is Python (FastAPI and SQLite), with plain JavaScript screens and no build step. The server is written in Rust. The heavy parts of the app are also moving to Rust, one at a time ([rust/](rust/README.md)).
 
+## Support the project
+
+Atom is free. A donation helps development continue and makes you a supporting member. See how it works at [atom.tzolkin.cloud/apoiadores](https://atom.tzolkin.cloud/apoiadores) (in Portuguese).
+
 ## Licence
 
 [AGPL-3.0](LICENSE), with the terms in [NOTICE](NOTICE): you may use, change, distribute and charge for it. Whoever distributes a modified version, or offers it over a network, publishes its code.
+
+Made in Brazil by [Tzolkin](https://tzolkin.cloud).

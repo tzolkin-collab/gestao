@@ -1,25 +1,63 @@
-# Tzolkin Gestão
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/capa-escuro.webp">
+  <img src="docs/imagens/leiame/capa-claro.webp" alt="Atom: tarefas, projetos, financeiro e notas em um app no seu computador. Ao fundo, o financeiro no PC e a tela inicial no celular." width="100%">
+</picture>
+</h1>
 
-**Tarefas, projetos, financeiro, notas e as IAs que você já usa, num app aberto que roda no seu computador.**
+O Atom é gratuito e de código aberto. As IAs que você já usa consultam e atualizam os dados junto com você, e cada mudança fica no histórico com o nome de quem fez e um botão de desfazer.
 
-![Tela inicial do Tzolkin Gestão](docs/imagens/inicio.png)
+Os dados são seus: um banco SQLite e uma pasta de notas em Markdown, na sua máquina.
 
-Os dados são seus: um banco SQLite e uma pasta de notas em Markdown, na sua máquina. As IAs leem e gravam neles, e cada mudança fica no histórico com o nome de quem fez e um botão de desfazer.
+**[Instalar](#instalar)** · [Site](https://atom.tzolkin.cloud) · [Documentação](https://atom.tzolkin.cloud/docs) · [Contribuir](CONTRIBUTING.md) · [Read in English](README.en.md)
 
-> **English:** read the [README in English](README.en.md). The app opens in English when your browser or Windows is not in Portuguese.
+## O trabalho inteiro num lugar só
 
-## O que ele faz
+Tarefas, projetos, calendário, contatos, reuniões, metas e o caixa da empresa. A mesma lista vira tabela ou quadro, e você filtra por projeto, prazo ou responsável.
 
-- **Organiza o trabalho.** Tarefas, projetos, calendário, contatos, reuniões, metas e o caixa da empresa, com tabelas, quadros e filtros.
-- **Conversa com as suas IAs.** Claude Code e Antigravity pela sua assinatura, ou qualquer serviço por chave de API, ou um modelo rodando no próprio PC.
-- **Guarda suas notas.** Markdown com `[[ligações]]`, busca e grafo. É uma pasta comum: abra no Obsidian se quiser.
-- **Vai no celular.** Com um servidor seu, o app fica na tela de início e continua funcionando com o PC desligado.
-- **Fica com a sua cara.** [Nome, logo e cores próprios](docs/personalizar.md), e [apps novos no Marketplace](docs/pacotes.md) feitos por você, por uma IA ou trazidos de uma página HTML.
-- **Fala com você, se quiser.** O Atom é um assistente de voz para Windows que ouve e responde sem mandar o áudio para fora.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/tarefas-escuro.webp">
+  <img src="docs/imagens/leiame/tarefas-claro.webp" alt="Tarefas do Estúdio Aurora em quadro, separadas em a fazer, em andamento e concluída" width="100%">
+</picture>
 
-| IA | Marketplace |
-|---|---|
-| ![Conversa com as IAs](docs/imagens/ia.png) | ![Marketplace](docs/imagens/marketplace.png) |
+## As IAs que você já paga trabalham aqui dentro
+
+Use o Claude Code e o Antigravity pela sua assinatura, qualquer serviço por chave de API ou um modelo rodando no próprio PC. Elas podem responder na mesma conversa: uma faz, outra confere. Você escolhe [quais ações esperam o seu sim](docs/permissoes-ia.md).
+
+<img src="docs/imagens/leiame/conversa.webp" alt="Uma conversa em que o Claude Code monta um orçamento, o Antigravity confere no celular e o GPT responde sobre um pagamento em atraso" width="100%">
+
+## Suas notas continuam sendo arquivos
+
+São arquivos Markdown com `[[ligações]]`, busca e grafo, numa pasta comum. Abra a mesma pasta no Obsidian se quiser.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/notas-escuro.webp">
+  <img src="docs/imagens/leiame/notas-claro.webp" alt="Grafo das notas, com clientes, processos e ideias ligados entre si" width="100%">
+</picture>
+
+## Vai com você no celular
+
+Com um servidor seu, o Atom fica na tela de início e continua funcionando com o PC desligado.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/celular-escuro.webp">
+  <img src="docs/imagens/leiame/celular-claro.webp" alt="Tarefas, financeiro e calendário do Atom em três celulares" width="100%">
+</picture>
+
+## Fica com a sua cara
+
+Troque [nome, logo e cores](docs/personalizar.md). Falta alguma coisa? Descreva para uma IA, traga uma página HTML ou [faça você](docs/pacotes.md): o resultado vira um app no Marketplace.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/leiame/marketplace-escuro.webp">
+  <img src="docs/imagens/leiame/marketplace-claro.webp" alt="Marketplace do Atom, com o app Jardim em destaque: cada tarefa concluída vira uma planta" width="100%">
+</picture>
+
+## E fala com você, se quiser
+
+No Windows, um assistente de voz ouve o pedido, chama a sua IA e responde em voz alta. O áudio não sai do PC. Enquanto ele trabalha, o papel de parede mostra cada passo.
+
+<img src="docs/imagens/leiame/assistente.webp" alt="Gravação do papel de parede do Atom enquanto o assistente trabalha: o grafo das notas gira no centro e os passos da IA aparecem à direita" width="100%">
 
 ## Instalar
 
@@ -44,7 +82,7 @@ cd gestao
 .venv/bin/python -m gestao
 ```
 
-Depois abra `http://127.0.0.1:8400` no navegador. A janela própria, os widgets, o wallpaper e o Atom só existem no Windows.
+Depois abra `http://127.0.0.1:8400` no navegador. A janela própria, os widgets, o papel de parede e o assistente de voz só existem no Windows.
 
 **Atualizar:** rode `git pull` e o instalador de novo. Seus dados e suas chaves ficam como estão.
 
@@ -62,7 +100,7 @@ O app funciona assim que abre, em português ou em inglês, conforme o idioma do
 | Google | agenda, arquivos e contatos | conta do Google |
 | WhatsApp | conversas dentro do app | uma Evolution API |
 | Stripe | cobranças no financeiro | conta no Stripe |
-| Voz e transcrição | ditado, áudios em texto e o Atom | 2 GB de disco |
+| Voz e transcrição | ditado, áudios em texto e o assistente de voz | 2 GB de disco |
 
 Prefere o terminal? `python -m gestao.verificar`, com o Python da pasta `.venv`, diz o que está pronto e o que falta.
 
@@ -84,6 +122,9 @@ O servidor é um [repositório separado](https://github.com/tzolkin-collab/gesta
 
 ## Problemas comuns
 
+<details>
+<summary>O instalador, a IA, o Google ou o celular não funcionou</summary>
+
 | O que aconteceu | O que fazer |
 |---|---|
 | O Windows não deixa rodar o instalador | Use o comando completo, com `-ExecutionPolicy Bypass` |
@@ -92,12 +133,20 @@ O servidor é um [repositório separado](https://github.com/tzolkin-collab/gesta
 | O Google parou de sincronizar | Com o app em teste no Google, a autorização vence em 7 dias. Conecte de novo ou publique o seu app no Google Cloud |
 | O celular não abre o servidor | Rode `docker compose logs --tail 40` no servidor e veja o [guia](docs/nuvem-e-celular.md#se-algo-não-funcionar) |
 
+</details>
+
 ## Para quem programa
 
 [Guia técnico](docs/tecnico.md) · [Partes do sistema](docs/partes.md) · [Criar um app do Marketplace](docs/pacotes.md) · [Contribuir](CONTRIBUTING.md)
 
 O app é Python (FastAPI e SQLite), com telas em JavaScript puro, sem etapa de build. O servidor é em Rust. As partes pesadas do app também estão passando para Rust, uma de cada vez ([rust/](rust/README.md)).
 
+## Apoie o projeto
+
+O Atom é gratuito. Quem faz uma doação ajuda o desenvolvimento a continuar e se torna membro apoiador. Veja como funciona em [atom.tzolkin.cloud/apoiadores](https://atom.tzolkin.cloud/apoiadores).
+
 ## Licença
 
 [AGPL-3.0](LICENSE), com os termos de [NOTICE](NOTICE): pode usar, mudar, distribuir e cobrar por isso. Quem distribui ou oferece pela rede uma versão modificada publica o código dela.
+
+Feito no Brasil pela [Tzolkin](https://tzolkin.cloud).
